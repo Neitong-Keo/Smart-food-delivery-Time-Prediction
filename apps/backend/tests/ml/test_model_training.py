@@ -6,8 +6,25 @@ import pandas as pd
 
 from app.services.prediction.features import DeliveryFeatures
 from app.services.prediction.model import MODEL_INPUT_DTYPES, TrainedModelPredictor
+from ml.evaluate import evaluate_eta_range
 from ml.manifest import load_dataset_config
 from ml.model_training import fit_models
+
+
+def test_eta_range_counts_orders_on_the_bounds_and_misses_on_each_side() -> None:
+    errors = np.array([-2.5, 4.5])
+    predicted = np.array([20.0, 20.0, 20.0, 1.0, 35.0])
+    actual = np.array([17.0, 24.0, 25.0, 1.0, 40.0])
+    bengaluru = np.array([True, False, True, False, False])
+
+    summary = evaluate_eta_range(errors, actual, predicted, bengaluru)
+
+    np.testing.assert_allclose([summary["lower_offset_minutes"], summary["upper_offset_minutes"]], [-1.8, 3.8])
+    assert summary["coverage"]["all"] == {
+        "orders": 5, "covered": 2, "early": 1, "late": 2, "mean_width_minutes": 5.6,
+    }
+    assert summary["coverage"]["bengaluru"]["covered"] == 0
+    assert summary["coverage"]["long_deliveries"]["late"] == 1
 
 
 def test_winning_pipeline_can_score_an_app_order(tmp_path) -> None:

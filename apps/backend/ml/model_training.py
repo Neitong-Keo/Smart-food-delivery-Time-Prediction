@@ -21,7 +21,7 @@ from sklearn.tree import DecisionTreeRegressor
 from xgboost import XGBRegressor
 
 from ml import DEFAULT_DATASET_CONFIG_PATH
-from ml.evaluate import evaluate_predictions
+from ml.evaluate import evaluate_eta_range, evaluate_predictions
 from ml.manifest import load_dataset_config, resolve_dataset_paths
 from ml.pipeline import build_training_pipeline
 from ml.train import TIMESTAMP_COLUMN, split_routed_orders
@@ -191,6 +191,22 @@ def fit_models(
         "test": models[selected_id]["test"],
         "models": models,
     }
+    # The dataset encodes the city in the rider ID. Use it to audit the model,
+    # while keeping the identifier out of training and the prediction export.
+    bengaluru = np.zeros(len(actual), dtype=bool)
+    if "Delivery_person_ID" in split.test:
+        bengaluru = split.test["Delivery_person_ID"].str.startswith("BANGRES", na=False).to_numpy(dtype=bool)
+    if bengaluru.any():
+        report["bengaluru"] = {
+            "orders": int(bengaluru.sum()),
+            "models": {
+                model_id: float(np.abs(predictions[f"predicted_{model_id}"].to_numpy()[bengaluru] - actual[bengaluru]).mean())
+                for model_id in models
+            },
+        }
+
+    calibration_errors = val_y.to_numpy(dtype=float) - tuned_on_training[selected_name].predict(val_x)
+    report["eta_range"] = evaluate_eta_range(calibration_errors, actual, selected_predicted, bengaluru)
     return TrainingResult(pipelines[selected_id], pipelines, report, predictions)
 
 

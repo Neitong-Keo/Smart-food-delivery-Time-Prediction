@@ -26,6 +26,12 @@ const METRICS = [
 
 type Bucket = { mae: number; bias: number };
 
+const ETA_RANGE_SLICES = [
+  { id: "all", label: "All test orders" },
+  { id: "bengaluru", label: "Bengaluru" },
+  { id: "long_deliveries", label: "Orders taking 40 minutes or more" },
+] as const;
+
 export default function EvaluationPage() {
   const { models, evaluation, limits } = modelReport;
   const colorOf = (model: ModelReportEntry) => MODEL_COLORS[model.id] ?? "var(--series-1)";
@@ -37,6 +43,7 @@ export default function EvaluationPage() {
   const shortest = evaluation.by_actual[0];
   const shortestBias = shortest[selectedModel.id] as Bucket;
   const hours = limits.supported_order_hours;
+  const { bengaluru, experimental_models: experiments, eta_range: etaRange } = evaluation;
 
   return (
     <>
@@ -109,6 +116,87 @@ export default function EvaluationPage() {
           {formatSigned(selectedModel.test.mean_signed_error_minutes)} min means it&apos;s almost unbiased overall.
         </p>
       </section>
+
+      {experiments && experiments.length > 0 && (
+        <section className="tech-section" aria-labelledby="experiments-title">
+          <h2 id="experiments-title">Linear Regression and Random Forest</h2>
+          <p>These experiments used the same inputs and chronological split as the served models.</p>
+          <DataTable
+            table={{
+              columns: [
+                { label: "Model" },
+                { label: "Validation MAE", numeric: true },
+                { label: "Test MAE", numeric: true },
+              ],
+              rows: experiments.map((model) => [
+                model.name,
+                `${formatFixed(model.validation_mae)} min`,
+                `${formatFixed(model.test_mae)} min`,
+              ]),
+            }}
+          />
+        </section>
+      )}
+
+      {bengaluru && (
+        <section className="tech-section" aria-labelledby="bengaluru-title">
+          <h2 id="bengaluru-title">Accuracy in Bengaluru</h2>
+          <p>
+            The dataset&apos;s Bengaluru city code identifies {formatCount(bengaluru.orders)} of the test orders.
+            The same models were trained on orders across the dataset.
+          </p>
+          <DataTable
+            table={{
+              columns: [
+                { label: "Model" },
+                { label: "Bengaluru MAE", numeric: true },
+                { label: "Overall MAE", numeric: true },
+              ],
+              rows: models.map((model) => [
+                model.name,
+                `${formatFixed(bengaluru.models[model.id])} min`,
+                `${formatFixed(model.test.mae)} min`,
+              ]),
+            }}
+          />
+        </section>
+      )}
+
+      {etaRange && (
+        <section className="tech-section" aria-labelledby="eta-range-title">
+          <h2 id="eta-range-title">How often an ETA range covers the delivery</h2>
+          <p>
+            We used signed errors from {formatCount(etaRange.calibration_orders)} validation orders to set the two bounds.
+            The bounds target {formatFixed(etaRange.nominal_coverage * 100, 0)}% coverage. We then applied them to{" "}
+            {selectedModel.name}&apos;s predictions on the newer test orders and rounded outward to whole minutes.
+            The demo still displays a point estimate.
+          </p>
+          <DataTable
+            table={{
+              columns: [
+                { label: "Test group" },
+                { label: "Orders", numeric: true },
+                { label: "Within range", numeric: true },
+                { label: "Before range", numeric: true },
+                { label: "After range", numeric: true },
+                { label: "Mean width", numeric: true },
+              ],
+              rows: ETA_RANGE_SLICES.flatMap(({ id, label }) => {
+                const result = etaRange.coverage[id];
+                if (!result) return [];
+                return [[
+                  label,
+                  formatCount(result.orders),
+                  `${formatFixed(result.covered * 100 / result.orders, 1)}%`,
+                  `${formatFixed(result.early * 100 / result.orders, 1)}%`,
+                  `${formatFixed(result.late * 100 / result.orders, 1)}%`,
+                  `${formatFixed(result.mean_width_minutes, 1)} min`,
+                ]];
+              }),
+            }}
+          />
+        </section>
+      )}
 
       <ChartFigure
         title="Predicted against actual delivery time"
@@ -232,8 +320,8 @@ export default function EvaluationPage() {
             the customer orders, so the model can&apos;t use them.
           </li>
           <li>
-            <strong>Long deliveries are underestimated.</strong> A customer would rather be told 45 minutes and get the food
-            in 35 than the reverse. A future version could predict a range or a high percentile instead of the average.
+            <strong>Long deliveries are underestimated.</strong> Check the coverage for orders taking 40 minutes or more
+            before using the range in the demo.
           </li>
           <li>
             <strong>The data is from 2022 and covers {formatCount(modelReport.split.rows_in_source)} orders in Indian cities.</strong>{" "}

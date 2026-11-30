@@ -4,10 +4,9 @@ services:
     image: smart-food-delivery-api:${RELEASE_SHA:?}
     build:
       context: ${SOURCE_DIR:?}/apps/backend
+      target: release
     environment:
       PREDICTION_MODE: model
-    volumes:
-      - ./model:/app/ml/artifacts/v1:ro
     restart: unless-stopped
     mem_limit: 768m
     cap_drop: [ALL]

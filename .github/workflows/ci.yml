@@ -25,9 +25,17 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: apps/backend/requirements.txt
+          cache-dependency-path: |
+            apps/backend/requirements.txt
+            apps/backend/requirements-training.txt
+            apps/backend/model-constraints.txt
       - name: Install backend dependencies
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements-training.txt -c model-constraints.txt
+      - name: Train the model bundle
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '2'
+        run: python -m ml.scripts.train_models
       - name: Run pytest
         run: python -m pytest
 

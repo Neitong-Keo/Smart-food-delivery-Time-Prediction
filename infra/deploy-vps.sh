@@ -41,14 +41,14 @@ trap 'rm -rf -- "$SOURCE_DIR"' EXIT
 git --git-dir="$base/source.git" archive "$revision" | tar -x -C "$SOURCE_DIR"
 
 export RELEASE_SHA=$revision
-compose=(docker compose --project-directory "$base" -f "$base/compose.vps.yml")
+compose=(docker compose --project-directory "$base" -f "$SOURCE_DIR/infra/compose.vps.yml")
 current=$(cat "$base/current" 2>/dev/null || true)
 previous=$(cat "$base/previous" 2>/dev/null || true)
 
 smoke_test() {
   curl -fsS --max-time 15 "http://$WEB_BIND:$WEB_PORT/restaurants" >/dev/null &&
-    curl -fsS --max-time 15 "http://$WEB_BIND:$WEB_PORT/api/model" | python3 -c \
-      'import json, sys; assert json.load(sys.stdin)["model_status"] == "live"'
+    python3 "$SOURCE_DIR/infra/check-model-release.py" "http://$WEB_BIND:$WEB_PORT" \
+      "$SOURCE_DIR/apps/web/public/report/model.json"
 }
 
 if [[ $current == "$revision" ]] && smoke_test; then
@@ -56,14 +56,11 @@ if [[ $current == "$revision" ]] && smoke_test; then
   exit 0
 fi
 
-test -s "$base/model/model.joblib"
-test -s "$base/model/metrics.json"
-
 # Build separately so the shared VPS only runs one image build at a time.
 "${compose[@]}" build api
 "${compose[@]}" build web
 "${compose[@]}" run --rm --no-deps api python -c \
-  'from app.main import app; assert app.state.predictor.status == "live", app.state.predictor.detail'
+  'from app.main import app; models = app.state.models; assert all(m.predictor.status == "live" for m in models.models)'
 
 if "${compose[@]}" up -d --no-build --wait --wait-timeout 120 && smoke_test; then
   if [[ $current != "$revision" ]]; then
@@ -84,7 +81,9 @@ fi
 if [[ $current =~ ^[0-9a-f]{40}$ ]]; then
   echo "Restoring $current." >&2
   export RELEASE_SHA=$current
-  "${compose[@]}" up -d --no-build --wait --wait-timeout 120
+  git --git-dir="$base/source.git" show "$current:infra/compose.vps.yml" >"$SOURCE_DIR/rollback-compose.yml"
+  docker compose --project-directory "$base" -f "$SOURCE_DIR/rollback-compose.yml" \
+    up -d --no-build --wait --wait-timeout 120
 else
   "${compose[@]}" down
 fi

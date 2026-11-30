@@ -1,9 +1,14 @@
 """Check the report export against the prepared dataset and training artifacts."""
 
 import json
+from pathlib import Path
+from runpy import run_path
 
 import pytest
+from fastapi.testclient import TestClient
 
+from app.core.config import Settings
+from app.main import create_app
 from ml.manifest import resolve_dataset_paths
 from ml.report import export_report
 
@@ -27,7 +32,27 @@ def test_report_export_matches_the_training_manifest(tmp_path) -> None:
     )
     histogram = model["evaluation"]["error_histogram"]
     assert all(sum(row[model_id] for row in histogram) <= model["evaluation"]["test_orders"] for model_id in manifest["models"])
+    evaluation = model["evaluation"]
+    bengaluru = evaluation["bengaluru"]
+    assert 0 < bengaluru["orders"] < evaluation["test_orders"]
+    assert set(bengaluru["models"]) == set(manifest["models"])
+    ranges = evaluation["eta_range"]
+    assert ranges["calibration_orders"] == manifest["split"]["Validation"]["Rows"]
+    assert ranges["coverage"]["all"]["orders"] == evaluation["test_orders"]
+    assert ranges["coverage"]["bengaluru"]["orders"] == bengaluru["orders"]
+    for result in ranges["coverage"].values():
+        assert result["covered"] + result["early"] + result["late"] == result["orders"]
     funnel = written["outliers.json"]["funnel"]
     assert [step["rows"] for step in funnel] == sorted((step["rows"] for step in funnel), reverse=True)
     eda = written["eda.json"]
     assert sum(row["orders"] for row in eda["target_histogram"]) == eda["rows"]
+
+    repo = Path(__file__).resolve().parents[4]
+    committed_report = json.loads((repo / "apps/web/public/report/model.json").read_text(encoding="utf-8"))
+    check_release = run_path(str(repo / "infra/check-model-release.py"))["check_model_release"]
+    client = TestClient(create_app(Settings(prediction_mode="model")))
+    info = client.get("/api/model").json()
+    catalog = client.get("/api/models").json()
+    check_release(committed_report, info, catalog)
+    with pytest.raises(ValueError, match="catalog does not match"):
+        check_release(committed_report, info, {**catalog, "models": catalog["models"][:1]})

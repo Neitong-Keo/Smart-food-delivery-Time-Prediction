@@ -15,9 +15,10 @@ def main() -> int:
     parser.add_argument(
         "--output", type=Path, default=DEFAULT_OUTPUT, help=f"Folder to write to (default: {DEFAULT_OUTPUT})."
     )
+    parser.add_argument("--comparison", type=Path, help="Manifest from the separate regressor comparison.")
     args = parser.parse_args()
     try:
-        written = export_report(args.output)
+        written = export_report(args.output, comparison_path=args.comparison)
     except (OSError, ValueError, KeyError) as exc:
         print(f"[ml.scripts.export_report] {exc}", file=sys.stderr)
         return 1

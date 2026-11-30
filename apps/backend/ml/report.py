@@ -542,6 +542,8 @@ def build_model(routed: pd.DataFrame, manifest: dict, predictions: pd.DataFrame,
         },
         "evaluation": {
             "test_orders": int(len(predictions)),
+            "bengaluru": manifest.get("bengaluru"),
+            "eta_range": manifest.get("eta_range"),
             "error_histogram": histogram,
             "by_actual": by_actual,
             "by_minute": by_minute,
@@ -551,7 +553,9 @@ def build_model(routed: pd.DataFrame, manifest: dict, predictions: pd.DataFrame,
     }
 
 
-def export_report(output_dir: Path, config_path: Path = DEFAULT_DATASET_CONFIG_PATH) -> list[Path]:
+def export_report(
+    output_dir: Path, config_path: Path = DEFAULT_DATASET_CONFIG_PATH, *, comparison_path: Path | None = None
+) -> list[Path]:
     """Write eda.json, outliers.json and model.json, and return their paths."""
     config = load_dataset_config(config_path)
     paths = resolve_dataset_paths(config_path)
@@ -581,6 +585,21 @@ def export_report(output_dir: Path, config_path: Path = DEFAULT_DATASET_CONFIG_P
         "outliers.json": build_outliers(cleaned, routed, dataset_report, manifest, target, config),
         "model.json": build_model(routed, manifest, predictions, config),
     }
+    if comparison_path is not None:
+        comparison = json.loads(comparison_path.read_text(encoding="utf-8"))
+        if not manifest.get("dataset_sha256") or any(
+            comparison.get(key) != manifest[key] for key in ("dataset_sha256", "features", "target", "split")
+        ):
+            raise ValueError("The comparison must use the same routed data, inputs and split as the main run.")
+        reports["model.json"]["evaluation"]["experimental_models"] = [
+            {
+                "name": model["name"],
+                "validation_mae": _round(model["validation"]["mae"], 4),
+                "test_mae": _round(model["test"]["mae"], 4),
+            }
+            for model_id, model in comparison["models"].items()
+            if model_id not in manifest["models"]
+        ]
     output_dir.mkdir(parents=True, exist_ok=True)
     written = []
     for name, payload in reports.items():

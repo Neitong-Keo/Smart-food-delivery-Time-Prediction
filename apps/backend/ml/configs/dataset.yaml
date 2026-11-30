@@ -8,7 +8,7 @@
 base_dir: ".."
 
 paths:
-  raw_csv: "data/raw/dataset.csv"
+  raw_csv: "data/raw/Zomato Dataset.csv"
   processed_parquet: "data/processed/dataset.parquet"
   routed_parquet: "data/processed/dataset_with_routes.parquet"
   prepared_parquet: "data/processed/dataset_prepared.parquet"
