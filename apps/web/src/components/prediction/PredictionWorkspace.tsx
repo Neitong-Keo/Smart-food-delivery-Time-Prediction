@@ -8,6 +8,7 @@ import { useState } from "react";
 import { RouteSteps } from "@/components/flow/RouteSteps";
 import { WorkspaceSkeleton } from "@/components/flow/WorkspaceSkeleton";
 import { DeliveryMap } from "@/components/maps/DeliveryMap";
+import { DeliveryScenarios } from "@/components/prediction/DeliveryScenarios";
 import { ModelPicker, type ModelOption } from "@/components/prediction/ModelPicker";
 import { OrderTimePicker } from "@/components/prediction/OrderTimePicker";
 import { PredictionInputs } from "@/components/prediction/PredictionInputs";
@@ -315,6 +316,16 @@ export function PredictionWorkspace() {
                     ? "Predict again"
                     : "Predict delivery time"}
             </button>
+          )}
+
+          {routeReady && !isBlocked && (
+            <DeliveryScenarios
+              distanceKm={route.distanceKm}
+              area={restaurant.city_type}
+              festival={draft.isFestival}
+              orderPlacedAt={draft.orderPlacedAt}
+              timeZone={restaurant.time_zone}
+            />
           )}
         </div>
 
