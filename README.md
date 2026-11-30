@@ -86,6 +86,12 @@ Press `Ctrl+C` in each terminal to stop the app.
 - The app warns when an order is outside the range of the training data, and declines deliveries beyond the limits in [`dataset.yaml`](apps/backend/ml/configs/dataset.yaml).
 - Drive time is shown for reference. It doesn't include live traffic and isn't a model input by default.
 
+### Try a delivery scenario
+
+On the prediction screen, open **Compare drivers and delivery conditions** to change the historical driver profile, the number of additional deliveries, weather, and traffic for the same route. The scenario estimate comes from a separate model fitted to Bengaluru orders. It uses the number of deliveries grouped into one trip.
+
+After updating the route-enriched dataset, regenerate the scenario model from `apps/backend` with `.\.venv\Scripts\python.exe -m ml.scripts.export_delivery_scenarios`.
+
 ## Connect the trained model
 
 The API serves every model the training command saves. Use model mode for the demo, so predictions come from the trained models instead of the demo rule.
