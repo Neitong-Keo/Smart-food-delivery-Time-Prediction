@@ -89,7 +89,7 @@ Press `Ctrl+C` in each terminal to stop the app.
 
 ### Try a delivery scenario
 
-On the prediction screen, open **Compare drivers and delivery conditions** to change the historical driver profile, the number of additional deliveries, weather, and traffic for the same route. The scenario estimate comes from a separate model fitted to Bengaluru orders. It uses the number of deliveries grouped into one trip.
+On the prediction screen, open **Compare drivers and delivery conditions** to change the historical driver profile, rider rating, additional deliveries, weather, and traffic for the same route. The scenario estimate comes from a separate model fitted to Bengaluru orders. Rider rating defaults to the selected driver's median historical rating. Additional deliveries are orders grouped into one trip.
 
 After updating the route-enriched dataset, regenerate the scenario model from `apps/backend` with `.\.venv\Scripts\python.exe -m ml.scripts.export_delivery_scenarios`.
 
