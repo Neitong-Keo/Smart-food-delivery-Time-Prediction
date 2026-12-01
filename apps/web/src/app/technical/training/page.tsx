@@ -45,18 +45,19 @@ export default function TrainingPage() {
     <>
       <header>
         <p className="tech-eyebrow">5. Features and training</p>
-        <h1 className="page-heading">Features, pipeline and tuning</h1>
+        <h1 className="page-heading">Delivery estimate inputs and training</h1>
         <p className="tech-lede">
-          Each checkout model gets the same inputs and the same preprocessing. Only the final regressor
-          changes. Settings are chosen on the validation orders, never on the test orders.
+          The checkout ETA answers “How long will this order take?” The demo scenario ETA answers
+          “What if I change the rider or delivery conditions?”
         </p>
       </header>
 
       <section className="tech-section" aria-labelledby="features-title">
-        <h2 id="features-title">Checkout model inputs ({checkoutInputCount})</h2>
+        <h2 id="features-title">Checkout ETA inputs ({checkoutInputCount})</h2>
         <p>
-          The {modelReport.models.length} checkout models share these inputs, which the app has when the customer
-          presses predict. Importance shows how many minutes of validation error an input adds when shuffled between orders.
+          Tap <strong>Predict delivery time</strong> to compare {modelReport.models.length} models for your order.
+          They all use the {checkoutInputCount} details available at checkout. Importance shows how many minutes of
+          validation error an input adds when shuffled between orders.
         </p>
         <DataTable
           table={{
@@ -86,10 +87,11 @@ export default function TrainingPage() {
       </section>
 
       <section className="tech-section" aria-labelledby="scenario-inputs-title">
-        <h2 id="scenario-inputs-title">Demo scenario inputs ({scenarioInputCount})</h2>
+        <h2 id="scenario-inputs-title">Demo scenario ETA inputs ({scenarioInputCount})</h2>
         <p>
-          The scenario model uses the {checkoutInputCount} checkout inputs above plus the {SCENARIO_INPUTS.length} choices
-          below. Changing them updates the scenario ETA for the same route.
+          Open <strong>Compare drivers and delivery conditions</strong> to try a what-if estimate for the same order.
+          A separate model uses the {checkoutInputCount} checkout inputs above plus the {SCENARIO_INPUTS.length} choices
+          below. For example, switch traffic from Low to Jam to see the scenario ETA change for the same route.
         </p>
         <ul className="bullets">
           {SCENARIO_INPUTS.map(({ name, description }) => (
@@ -120,9 +122,8 @@ export default function TrainingPage() {
       <section className="tech-section" aria-labelledby="pipeline-title">
         <h2 id="pipeline-title">The preprocessing pipeline</h2>
         <p>
-          <code>ml/pipeline.py</code> builds one scikit-learn pipeline. During tuning, it learns
-          from the training orders. The refitted pipeline is saved whole so the API applies the same
-          transformations.
+          The checkout models share the preprocessing in <code>ml/pipeline.py</code>. During tuning, it learns from
+          the training orders. The refitted pipeline is saved whole so the API applies the same transformations.
         </p>
         <div
           className="pipeline"
