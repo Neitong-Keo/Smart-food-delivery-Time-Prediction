@@ -32,6 +32,7 @@ The project estimates food delivery duration in minutes using only information a
 | `apps/backend/ml/data/raw/Zomato Dataset.csv` | Source CSV from Kaggle. |
 | `apps/backend/ml/data/processed/dataset.parquet` | Cleaned dataset with the `delivery_time_minutes` target and `order_timestamp` for splitting. |
 | `apps/backend/ml/data/processed/dataset_with_routes.parquet` | Cleaned dataset plus the OSRM `road_distance_km` for each order. This is the training file. |
+| `apps/backend/ml/data/processed/dataset_prepared.parquet` | The chronological partitions encoded with preprocessing fitted on training orders. |
 | `apps/backend/ml/data/manifests/dataset.json` | Data-quality report covering row counts, rule results, nulls and schema. |
 | `apps/backend/ml/artifacts/v1/` | Selected pipeline (`model.joblib`), every refitted candidate (`models/`), `manifest.json`, `metrics.json`, test predictions and the evaluation chart. Git-ignored. |
 | `apps/web/public/report/` | `eda.json`, `outliers.json` and `model.json` for the technical pages. |
@@ -40,10 +41,11 @@ Run these from `apps/backend/` with the backend Python environment:
 
 1. `python -m ml.scripts.ingest` cleans the CSV and writes the quality report.
 2. `python -m ml.scripts.enrich_routes` adds the actual road distance for each order.
-3. `python -m ml.scripts.train_models` trains and compares the models and saves all of them.
-4. `python -m ml.scripts.export_report` writes the JSON for the technical pages.
+3. `python -m ml.scripts.prepare` exports the encoded partitions.
+4. `python -m ml.scripts.train_models` trains and saves the served models. `python -m ml.scripts.compare_regressors` runs the separate Linear Regression and Random Forest experiment.
+5. `python -m ml.scripts.export_report --comparison ml/experiments/linear-random-forest/manifest.json` writes the JSON for the technical pages.
 
-Training uses `serving.model_features` in [`dataset.yaml`](../apps/backend/ml/configs/dataset.yaml): order type, festival, city type, order hour, day of the week and road distance. Weather, traffic and rider fields aren't used because they aren't known when the customer orders.
+Training uses festival status, city type, order hour and road distance, as configured in [`dataset.yaml`](../apps/backend/ml/configs/dataset.yaml). These four inputs are available at order placement.
 
 ## Models and results
 
@@ -52,10 +54,10 @@ Three models are trained on the same chronological split: 25,489 training, 5,464
 | Model | Settings | Validation MAE | Test MAE | Test RMSE | Test R² |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Median baseline | Training median | 7.77 | 7.30 | 9.17 | -0.01 |
-| Decision Tree | Depth 8, at least 20 orders per leaf | 6.25 | 6.11 | 7.64 | 0.30 |
-| **XGBoost** (selected) | Depth 5, learning rate 0.03, 300 trees | **6.16** | **6.04** | **7.56** | **0.32** |
+| Decision Tree | Depth 8, at least 20 orders per leaf | 6.23 | 6.09 | 7.63 | 0.30 |
+| **XGBoost** (selected) | Depth 3, learning rate 0.1, 150 trees | **6.16** | **6.02** | **7.54** | **0.32** |
 
-XGBoost has the lowest validation error, so the API serves it by default. Order hour matters most, then road distance and festival. All models underestimate the longest deliveries; see the [evaluation page](../apps/web/src/app/technical/evaluation/page.tsx) and the [integration guide](ml-integration.md).
+XGBoost has the lowest validation error, so the API serves it by default. Its test MAE in Bengaluru was 5.82 minutes across 519 orders. The experimental ETA range covered 85.5% of all test orders and 43.6% of orders that took at least 40 minutes. The [evaluation page](../apps/web/src/app/technical/evaluation/page.tsx) shows the complete breakdown.
 
 ## Status
 

@@ -27,9 +27,9 @@ certbot certonly --standalone --non-interactive --agree-tos --register-unsafely-
   --http-01-address "$(docker network inspect -f '{{(index .IPAM.Config 0).Gateway}}' camcyber-ai-ingress)" \
   --http-01-port 38680 --key-type ecdsa -d ml-final-projecct.saovisal.me
 ./ingress-sync.sh
-``` The model and its summary metrics are mounted read-only from `model/`, outside Git. Keep those artifacts on the VPS across deployments.
+```
 
-Provision the deployment directory once. Install `deploy-vps.sh`, `compose.vps.yml` and `ingress-sync.sh` from this directory, install and enable the units in `systemd/`, clone this public repository as `source.git` using `git clone --bare`, and copy the trusted `model.joblib` and `metrics.json` into `model/`. For the demo's model picker and the per-model scores, also copy `manifest.json` and the `models/` folder from `apps/backend/ml/artifacts/v1/`. Without them the API serves only the selected model. The VPS needs Docker Compose, Bash, Git, curl, flock, and Python 3.
+Provision the deployment directory once. Install `deploy-vps.sh` and `ingress-sync.sh` from this directory, install and enable the units in `systemd/`, and clone this public repository as `source.git` using `git clone --bare`. The VPS needs Docker Compose, Bash, Git, curl, flock, and Python 3. The deploy script reads Compose from the release revision and builds the API image with all three trained models. Keep the existing `model/` directory while the previous deployment still depends on it for rollback.
 
 For an initial release from a review branch, run the installed script with the full commit SHA and branch ref:
 
@@ -43,5 +43,5 @@ For CI, provision a dedicated SSH key restricted to the deployment command. Keep
 restrict,command="/opt/smart-food-delivery/deploy-vps.sh --github" ssh-ed25519 <public-key>
 ```
 
-Once the workflow is on `main`, a push to `main` deploys the tested commit after the backend and frontend jobs pass. The VPS verifies the commit against the branch tip and builds the images before switching containers. It keeps the previous images available for rollback if the release fails its health checks. Changes to the installed deployment script or Compose configuration are applied explicitly on the VPS after review.
+Once the workflow is on `main`, a push to `main` deploys the tested commit after the backend and frontend jobs pass. The VPS verifies the commit against the branch tip and builds the images before switching containers. The release check verifies the served report, selected model, model IDs, inputs, and scores. If the check fails, the script restores the previous revision's images and Compose file. Install updates to `deploy-vps.sh` on the VPS as part of releasing a change to the deployment script.
 

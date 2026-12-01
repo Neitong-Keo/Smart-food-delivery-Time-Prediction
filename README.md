@@ -78,8 +78,7 @@ Press `Ctrl+C` in each terminal to stop the app.
 | Model input | Where it comes from |
 | --- | --- |
 | Road distance | Actual route from the restaurant to the customer, from OSRM |
-| Order hour and weekday | The chosen order time, or now, in the restaurant's local time |
-| Order type | Meal, snack, drinks, or buffet |
+| Order hour | The chosen order time, or now, in the restaurant's local time |
 | Festival | Checkbox on the prediction page |
 | Area type | Metropolitan, urban, or semi-urban, stored on the restaurant |
 
@@ -121,7 +120,7 @@ Run these commands from `apps/backend`.
 **1. Clean the dataset**
 
 ```powershell
-.\.venv\Scripts\python.exe -m ml.scripts.ingest --input "ml/data/raw/Zomato Dataset.csv"
+.\.venv\Scripts\python.exe -m ml.scripts.ingest
 ```
 
 This writes `ml/data/processed/dataset.parquet` and a data-quality report.
@@ -155,7 +154,7 @@ Completed routes are cached, so you can stop and rerun the command. The route fi
 **4. Train and evaluate the models**
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-training.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-training.txt -c model-constraints.txt
 .\.venv\Scripts\python.exe -m ml.scripts.train_models
 ```
 
@@ -177,10 +176,10 @@ This saves the fitted pipelines, test metrics, and evaluation charts under `ml/e
 **5. Export the report data**
 
 ```powershell
-.\.venv\Scripts\python.exe -m ml.scripts.export_report
+.\.venv\Scripts\python.exe -m ml.scripts.export_report --comparison ml/experiments/linear-random-forest/manifest.json
 ```
 
-This writes `eda.json`, `outliers.json` and `model.json` to `apps/web/public/report/` for the technical pages. Commit them after retraining, then rebuild the website.
+This writes `eda.json`, `outliers.json` and `model.json` to `apps/web/public/report/`. The evaluation page includes Bengaluru scores and a test of ETA-range coverage. Commit the updated reports after retraining. The VPS builds the model bundle from the same commit as the website and checks that the loaded models agree with the report.
 
 The original median baseline also runs on the cleaned data before routing:
 

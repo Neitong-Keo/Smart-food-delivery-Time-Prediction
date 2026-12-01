@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.12-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -15,4 +15,15 @@ COPY pyproject.toml ./
 EXPOSE 8600
 
 CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8600"]
+
+FROM runtime AS training
+COPY requirements-training.txt ./
+RUN pip install --no-cache-dir -r requirements-training.txt -c model-constraints.txt
+RUN OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 python -m ml.scripts.train_models
+
+FROM runtime AS release
+COPY --from=training /app/ml/artifacts/v1/model.joblib /app/ml/artifacts/v1/manifest.json /app/ml/artifacts/v1/metrics.json /app/ml/artifacts/v1/
+COPY --from=training /app/ml/artifacts/v1/models/ /app/ml/artifacts/v1/models/
+
+FROM runtime AS local
 

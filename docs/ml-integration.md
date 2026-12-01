@@ -51,7 +51,7 @@ Follow [Prepare the training data](../README.md#prepare-the-training-data). Mode
 Run this from `apps/backend`:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-training.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-training.txt -c model-constraints.txt
 .\.venv\Scripts\python.exe -m ml.scripts.train_models
 ```
 
@@ -66,7 +66,7 @@ The trainer uses orders with usable road distances inside the app's supported de
 | `test_predictions.csv` | Actual minutes and `predicted_<id>` for every test order |
 | `evaluation.png` | Actual against predicted, and the error histogram, for the selected model |
 
-After training, run `python -m ml.scripts.export_report` to refresh the technical pages' data in `apps/web/public/report/`.
+After training, run `python -m ml.scripts.compare_regressors` and `python -m ml.scripts.export_report --comparison ml/experiments/linear-random-forest/manifest.json` to refresh the technical pages' data in `apps/web/public/report/`.
 
 #### Evaluation on the Zomato dataset
 
@@ -88,7 +88,7 @@ Every model is refitted and scored on the same test orders:
 | Decision Tree | 6.09 | 7.63 | 0.303 | +0.12 |
 | XGBoost | 6.02 | 7.54 | 0.319 | +0.11 |
 
-These results measure performance on the held-out Zomato orders from multiple Indian cities. See [Before presenting model results](#before-presenting-model-results) for the dataset's location limitations.
+The dataset's `BANGRES` identifier marks 519 Bengaluru test orders. XGBoost averaged 5.82 minutes of absolute error on those orders. For the experimental ETA range, the 10th and 90th percentiles of validation residuals set the offsets around the selected model's point estimate. After applying the offsets to test predictions and rounding outward to whole minutes, the range covered 85.5% of all test orders, 85.9% of Bengaluru orders and 43.6% of orders lasting 40 minutes or more. The demo displays a point estimate. See [Before presenting model results](#before-presenting-model-results) for the dataset's location limitations.
 
 ### 3. Start the API in model mode
 

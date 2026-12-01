@@ -7,7 +7,7 @@ venv/
 .env.*
 
 # The dataset table (GET /api/dataset) reads the source CSV and the prepared Parquet
-# files. Model artifacts stay out of the image and are mounted at runtime.
+# files. Exclude models from the build context. The release build trains its own.
 ml/data/raw/*
 !ml/data/raw/*.csv
 ml/data/processed/*
