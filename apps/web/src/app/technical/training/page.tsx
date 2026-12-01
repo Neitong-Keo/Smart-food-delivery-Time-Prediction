@@ -21,9 +21,19 @@ const GRIDS: Record<string, string> = {
   xgboost: "Depth 3 or 5 × learning rate 0.03 or 0.1 × 150 or 300 trees: 8 combinations.",
 };
 
+const SCENARIO_INPUTS = [
+  { name: "Driver", description: "Choose a historical Bengaluru rider profile." },
+  { name: "Rider rating", description: "Use the driver’s median historical rating or choose another rating." },
+  { name: "Weather", description: "Choose a condition such as sunny or fog." },
+  { name: "Traffic", description: "Choose a level such as low traffic or a traffic jam." },
+  { name: "Additional deliveries", description: "Choose how many other orders are grouped on the same trip." },
+];
+
 export default function TrainingPage() {
   const tuned = modelReport.models.filter((model) => model.trials.length > 0);
   const baseline = modelReport.models.find((model) => model.id === "median");
+  const checkoutInputCount = modelReport.features.length;
+  const scenarioInputCount = checkoutInputCount + SCENARIO_INPUTS.length;
 
   const road = eda.correlation.find((row) => row.column === "road_distance_km");
   const straight = eda.correlation.find((row) => row.column === "distance_km");
@@ -43,11 +53,10 @@ export default function TrainingPage() {
       </header>
 
       <section className="tech-section" aria-labelledby="features-title">
-        <h2 id="features-title">Selected inputs</h2>
+        <h2 id="features-title">Checkout model inputs ({checkoutInputCount})</h2>
         <p>
-          Every input is something the app knows the moment the customer presses predict. Importance
-          is how much the validation error grows, in minutes, when that input&apos;s values are
-          shuffled between orders.
+          The {modelReport.models.length} checkout models share these inputs, which the app has when the customer
+          presses predict. Importance shows how many minutes of validation error an input adds when shuffled between orders.
         </p>
         <DataTable
           table={{
@@ -74,6 +83,19 @@ export default function TrainingPage() {
             }),
           }}
         />
+      </section>
+
+      <section className="tech-section" aria-labelledby="scenario-inputs-title">
+        <h2 id="scenario-inputs-title">Demo scenario inputs ({scenarioInputCount})</h2>
+        <p>
+          The scenario model uses the {checkoutInputCount} checkout inputs above plus the {SCENARIO_INPUTS.length} choices
+          below. Changing them updates the scenario ETA for the same route.
+        </p>
+        <ul className="bullets">
+          {SCENARIO_INPUTS.map(({ name, description }) => (
+            <li key={name}><strong>{name}.</strong> {description}</li>
+          ))}
+        </ul>
       </section>
 
       <section className="tech-section" aria-labelledby="road-title">
