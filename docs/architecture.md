@@ -5,7 +5,7 @@ The project estimates food delivery duration in minutes using only information a
 ## Application architecture
 
 - **Next.js frontend** runs on port `3600`. [Frontend source](../apps/web/src/)
-  - **Demo**: `/` (landing) → `/restaurants` → `/delivery` (map) → `/predict`. The predict page lets you choose the order time and compare the three models for the same order. `/history` (browser-stored past predictions) and `/explore` (an illustrative route explorer that doesn't use the model) are linked from the footer.
+  - **Demo**: `/` (landing) → `/restaurants` → `/delivery` (map) → `/predict`. The predict page lets you choose the order time and compare five checkout models for the same order. `/history` (browser-stored past predictions) and `/explore` (an illustrative route explorer that doesn't use the model) are linked from the footer.
   - **Technical**: `/technical` and seven sections in reading order: `/data`, `/eda`, `/outliers`, `/split`, `/training`, `/evaluation` and `/slides`. They share a sidebar layout in [`app/technical/layout.tsx`](../apps/web/src/app/technical/layout.tsx). Charts read precomputed JSON from [`public/report/`](../apps/web/public/report/). The dataset table reads pages from the API.
   - API, map and history access live in `src/services/`, with state in `src/hooks/`. Chart components are plain SVG in `src/components/charts/`.
 - **FastAPI backend** runs on port `8600`. It exposes health, restaurants, predictions, the model list and the dataset table. Restaurants sit behind a repository. Predictions sit behind a `Predictor` interface with demo and trained-model implementations, and a `ModelRegistry` holds every model the API serves. [FastAPI application](../apps/backend/app/)
@@ -42,19 +42,21 @@ Run these from `apps/backend/` with the backend Python environment:
 1. `python -m ml.scripts.ingest` cleans the CSV and writes the quality report.
 2. `python -m ml.scripts.enrich_routes` adds the actual road distance for each order.
 3. `python -m ml.scripts.prepare` exports the encoded partitions.
-4. `python -m ml.scripts.train_models` trains and saves the served models. `python -m ml.scripts.compare_regressors` runs the separate Linear Regression and Random Forest experiment.
-5. `python -m ml.scripts.export_report --comparison ml/experiments/linear-random-forest/manifest.json` writes the JSON for the technical pages.
+4. `python -m ml.scripts.train_models` trains and saves all five checkout models.
+5. `python -m ml.scripts.export_report` writes the JSON for the technical pages.
 
 Training uses festival status, city type, order hour and road distance, as configured in [`dataset.yaml`](../apps/backend/ml/configs/dataset.yaml). These four inputs are available at order placement.
 
 ## Models and results
 
-Three models are trained on the same chronological split: 25,489 training, 5,464 validation and 5,463 test orders out of 36,416 usable ones. Each model's settings are chosen by validation MAE. Every model is then refitted on training and validation orders and scored once on the test orders.
+Five checkout models share the chronological split. Of 36,416 usable orders, 25,489 are for training, 5,464 for validation, and 5,463 for testing. Each model's settings are chosen by validation MAE. Every model is then refitted on training and validation orders and scored on the test orders.
 
 | Model | Settings | Validation MAE | Test MAE | Test RMSE | Test R² |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Median baseline | Training median | 7.77 | 7.30 | 9.17 | -0.01 |
+| Linear Regression | Unrestricted coefficients | 6.85 | 6.62 | 8.17 | 0.20 |
 | Decision Tree | Depth 8, at least 20 orders per leaf | 6.23 | 6.09 | 7.63 | 0.30 |
+| Random Forest | Depth 8, at least 5 orders per leaf, 100 trees | 6.18 | 6.05 | 7.56 | 0.32 |
 | **XGBoost** (selected) | Depth 3, learning rate 0.1, 150 trees | **6.16** | **6.02** | **7.54** | **0.32** |
 
 XGBoost has the lowest validation error, so the API serves it by default. Its test MAE in Bengaluru was 5.82 minutes across 519 orders. The experimental ETA range covered 85.5% of all test orders and 43.6% of orders that took at least 40 minutes. The [evaluation page](../apps/web/src/app/technical/evaluation/page.tsx) shows the complete breakdown.
@@ -65,7 +67,7 @@ XGBoost has the lowest validation error, so the API serves it by default. Its te
 | --- | --- |
 | Completed | Dataset audit and cleaning: 45,584 rows in and out, documented in the audit notebook. |
 | Completed | Road distances: 37,700 orders have an OSRM route. |
-| Completed | Median baseline, Decision Tree and XGBoost trained, compared and saved. |
+| Completed | Five checkout models trained, compared and saved. |
 | Completed | Model serving: the API loads all saved models, checks their columns and applies the input limits. |
 | Completed | Demo app with map limits, an order time picker and a model picker. |
 | Completed | Technical report pages and in-app slides. |

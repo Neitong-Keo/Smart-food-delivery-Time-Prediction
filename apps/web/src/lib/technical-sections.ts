@@ -6,6 +6,6 @@ export const TECHNICAL_SECTIONS = [
   { href: "/technical/outliers", title: "Outliers and cleaning", summary: "Each cleaning rule, how many rows it touched and why." },
   { href: "/technical/split", title: "Data split", summary: "Train on older orders, test on newer ones." },
   { href: "/technical/training", title: "Features and training", summary: "Six inputs, one pipeline, and the tuning grid." },
-  { href: "/technical/evaluation", title: "Evaluation", summary: "How the three models compare, and their limits." },
+  { href: "/technical/evaluation", title: "Evaluation", summary: "Checkout model scores, the demo scenario and prediction limits." },
   { href: "/technical/slides", title: "Slides", summary: "The presentation, ready to present full screen." },
 ] as const;

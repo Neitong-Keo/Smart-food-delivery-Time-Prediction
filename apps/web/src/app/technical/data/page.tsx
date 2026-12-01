@@ -30,8 +30,9 @@ export default function DatasetPage() {
           </li>
           <li>
             <strong>Cleaned</strong> is the same {formatCount(eda.rows)} rows after the cleaning rules: typed numbers,
-            one order timestamp, impossible values cleared, plus the straight-line and road distances. The model trains
-            on this version. Columns underlined in orange are model inputs.
+            one order timestamp, impossible values cleared, plus the straight-line and road distances. The checkout
+            models use the subset with a usable timestamp and a road route within the app&apos;s distance limits. The
+            orange underlines mark checkout model fields.
           </li>
         </ul>
         <p>

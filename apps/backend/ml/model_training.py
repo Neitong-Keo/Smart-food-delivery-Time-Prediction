@@ -14,7 +14,9 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.dummy import DummyRegressor
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.inspection import permutation_importance
+from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import ParameterGrid
 from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeRegressor
@@ -39,14 +41,25 @@ class Candidate:
 
 
 MEDIAN_BASELINE = Candidate("median", BASELINE_NAME, DummyRegressor, {"strategy": ["median"]})
+LINEAR_REGRESSION = Candidate(
+    "linear_regression", "Linear Regression", LinearRegression, {"positive": [False, True]}
+)
+RANDOM_FOREST = Candidate(
+    "random_forest",
+    "Random Forest",
+    partial(RandomForestRegressor, n_jobs=2, random_state=SEED),
+    {"max_depth": [8, 16], "min_samples_leaf": [5, 20], "n_estimators": [100, 200]},
+)
 CANDIDATES = (
     MEDIAN_BASELINE,
+    LINEAR_REGRESSION,
     Candidate(
         "decision_tree",
         "Decision Tree",
         partial(DecisionTreeRegressor, random_state=SEED),
         {"max_depth": [3, 5, 8], "min_samples_leaf": [20, 80]},
     ),
+    RANDOM_FOREST,
     Candidate(
         "xgboost",
         "XGBoost",

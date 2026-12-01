@@ -15,7 +15,9 @@ import {
 export const metadata: Metadata = { title: "Features and training" };
 
 const GRIDS: Record<string, string> = {
+  linear_regression: "Positive coefficients enforced or unrestricted. Two settings.",
   decision_tree: "Depth 3, 5 or 8 × at least 20 or 80 orders per leaf: 6 combinations.",
+  random_forest: "Depth 8 or 16, at least 5 or 20 orders per leaf, and 100 or 200 trees. Eight combinations.",
   xgboost: "Depth 3 or 5 × learning rate 0.03 or 0.1 × 150 or 300 trees: 8 combinations.",
 };
 
@@ -35,7 +37,7 @@ export default function TrainingPage() {
         <p className="tech-eyebrow">5. Features and training</p>
         <h1 className="page-heading">Features, pipeline and tuning</h1>
         <p className="tech-lede">
-          Each model gets the same inputs and the same preprocessing. Only the final regressor
+          Each checkout model gets the same inputs and the same preprocessing. Only the final regressor
           changes. Settings are chosen on the validation orders, never on the test orders.
         </p>
       </header>
@@ -130,7 +132,7 @@ export default function TrainingPage() {
           <ArrowRight className="pipeline-arrow" size={20} aria-hidden />
           <div className="flow-step flow-step-accent">
             <strong>Regressor</strong>
-            <span>Median baseline, Decision Tree or XGBoost</span>
+            <span>{modelReport.models.map((model) => model.name).join(", ")}</span>
           </div>
         </div>
       </section>
@@ -212,7 +214,7 @@ export default function TrainingPage() {
       <ChartFigure
         title="Feature importance"
         description="How much validation MAE grows when each input is shuffled, averaged over five shuffles. Larger means the model relies on it more."
-        takeaway="Order hour matters most, then road distance and festival. Order type and day of the week barely matter, which matches the exploratory analysis."
+        takeaway={`${modelReport.features[0].label} had the largest effect on validation error for ${selectedModel.name}.`}
         legend={tuned.map((model) => ({ name: model.name, color: MODEL_COLORS[model.id] }))}
         table={{
           columns: [

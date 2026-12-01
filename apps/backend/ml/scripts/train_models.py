@@ -1,4 +1,4 @@
-"""Train the median baseline, Decision Tree and XGBoost on road distances, and export all three."""
+"""Train and export the five road-distance ETA models used by the app."""
 
 import sys
 

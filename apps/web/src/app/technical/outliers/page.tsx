@@ -27,9 +27,8 @@ export default function OutliersPage() {
         <p className="tech-eyebrow">3. Outliers and cleaning</p>
         <h1 className="page-heading">Outliers and cleaning</h1>
         <p className="tech-lede">
-          Cleaning never silently drops an order. Each rule either fixes a value, clears one that can&apos;t be true, or
-          flags the row for review. Rows only leave the training set at the end, when the model needs a value they
-          don&apos;t have.
+          Cleaning kept all the orders in this CSV. The model uses orders with a usable timestamp and a road route
+          within the app&apos;s distance limits. Plausible long delivery times are kept.
         </p>
       </header>
 

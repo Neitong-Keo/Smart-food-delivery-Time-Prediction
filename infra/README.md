@@ -29,7 +29,7 @@ certbot certonly --standalone --non-interactive --agree-tos --register-unsafely-
 ./ingress-sync.sh
 ```
 
-Provision the deployment directory once. Install `deploy-vps.sh` and `ingress-sync.sh` from this directory, install and enable the units in `systemd/`, and clone this public repository as `source.git` using `git clone --bare`. The VPS needs Docker Compose, Bash, Git, curl, flock, and Python 3. The deploy script reads Compose from the release revision and builds the API image with all three trained models. Keep the existing `model/` directory while the previous deployment still depends on it for rollback.
+Provision the deployment directory once. Install `deploy-vps.sh` and `ingress-sync.sh` from this directory, install and enable the units in `systemd/`, and clone this public repository as `source.git` using `git clone --bare`. The VPS needs Docker Compose, Bash, Git, curl, flock, and Python 3. The deploy script reads Compose from the release revision and builds the API image with all five checkout models. Keep the existing `model/` directory while the previous deployment still depends on it for rollback.
 
 For an initial release from a review branch, run the installed script with the full commit SHA and branch ref:
 

@@ -18,8 +18,8 @@ const FLOW = [
   { title: "Clean", body: "Fix labels, parse times, clear impossible values" },
   { title: "Add road distance", body: "OSRM route for each restaurant and customer" },
   { title: "Split by time", body: "Older orders train, newer orders test" },
-  { title: "Train and tune", body: "Median baseline, Decision Tree, XGBoost" },
-  { title: "Serve", body: "FastAPI loads all three for the demo" },
+  { title: "Train and tune", body: `${modelReport.models.length} models on the same split` },
+  { title: "Serve", body: "FastAPI loads the models for the demo" },
 ];
 
 export default function TechnicalOverviewPage() {
@@ -37,9 +37,8 @@ export default function TechnicalOverviewPage() {
         <p className="tech-eyebrow">Technical report</p>
         <h1 className="page-heading">How the delivery time model works</h1>
         <p className="tech-lede">
-          The model predicts how many minutes a food order takes from the moment it&apos;s placed to
-          the moment it arrives. It uses four inputs available at order time. These are road
-          distance, order hour, city type and festival status.
+          The checkout models predict the delivery duration recorded in the dataset, which the app uses to estimate
+          arrival. The four checkout inputs are road distance, order hour, city type and festival status.
         </p>
       </header>
 
@@ -57,7 +56,7 @@ export default function TechnicalOverviewPage() {
           <dd className="stat-note">With a road distance and an order time</dd>
         </div>
         <div className="stat">
-          <dt>Model inputs</dt>
+          <dt>Checkout inputs</dt>
           <dd>{modelReport.features.length}</dd>
           <dd className="stat-note">All known at order time</dd>
         </div>
@@ -89,10 +88,14 @@ export default function TechnicalOverviewPage() {
           })}
         </ol>
         <p>
-          Three models are trained on the same orders and compared on the same newer orders. The{" "}
+          The {modelReport.models.length} checkout models are trained on the same orders and compared on the same newer orders. The{" "}
           <strong>median baseline</strong> predicts the same time for every order, so any useful
           model has to beat it. <strong>{selectedModel.name}</strong> had the lowest validation
-          error, so the app uses it by default. The demo shows all three side by side.
+          error, so the app uses it by default. The demo shows the predictions side by side.
+        </p>
+        <p>
+          The demo also lets you vary the driver, rider rating, weather, traffic and additional deliveries for the
+          same route. Those choices feed a <Link href="/technical/evaluation#scenario-title">Bengaluru scenario model</Link>.
         </p>
       </section>
 

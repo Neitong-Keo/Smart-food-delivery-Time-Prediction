@@ -1,38 +1,17 @@
 """Compare a median baseline, linear regression, and random forest on delivery ETAs."""
 
 import json
-from functools import partial
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.linear_model import LinearRegression
 
 from ml import ML_BASE_DIR
-from ml.model_training import MEDIAN_BASELINE, SEED, Candidate, run_model_training
+from ml.model_training import LINEAR_REGRESSION, MEDIAN_BASELINE, RANDOM_FOREST, run_model_training
 
 OUTPUT_DIR = ML_BASE_DIR / "experiments" / "linear-random-forest"
-COMPARISON_CANDIDATES = (
-    MEDIAN_BASELINE,
-    Candidate(
-        "linear_regression",
-        "Linear Regression",
-        LinearRegression,
-        {"positive": [False, True]},
-    ),
-    Candidate(
-        "random_forest",
-        "Random Forest",
-        partial(RandomForestRegressor, n_jobs=4, random_state=SEED),
-        {
-            "max_depth": [8, 16],
-            "min_samples_leaf": [5, 20],
-            "n_estimators": [100, 200],
-        },
-    ),
-)
+COMPARISON_CANDIDATES = (MEDIAN_BASELINE, LINEAR_REGRESSION, RANDOM_FOREST)
 
 
 def pearson_r(actual: pd.Series, predicted: pd.Series) -> float | None:

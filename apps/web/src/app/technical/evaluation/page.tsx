@@ -5,6 +5,7 @@ import { ChartFigure, DataTable } from "@/components/charts/ChartFigure";
 import { ColumnChart } from "@/components/charts/ColumnChart";
 import { LineChart } from "@/components/charts/LineChart";
 import { ServingStatus } from "@/components/technical/ServingStatus";
+import scenarioModel from "@/lib/delivery-scenarios.json";
 import {
   MODEL_COLORS,
   baselineModel,
@@ -21,7 +22,7 @@ export const metadata: Metadata = { title: "Evaluation" };
 const METRICS = [
   { key: "mae", name: "MAE", unit: " min", format: "minutes", better: "lower", body: "Mean absolute error: on average, how many minutes the prediction is off." },
   { key: "rmse", name: "RMSE", unit: " min", format: "minutes", better: "lower", body: "Root mean squared error: like MAE, but big misses count for more." },
-  { key: "r2", name: "R²", unit: "", format: "fixed3", better: "higher", body: "Share of the variation in delivery time the model explains. 0 is no better than the average, 1 is perfect." },
+  { key: "r2", name: "R²", unit: "", format: "fixed3", better: "higher", body: "How much squared error the model saves compared with guessing the average delivery time. Zero matches that guess and 1 means perfect predictions." },
 ] as const;
 
 type Bucket = { mae: number; bias: number };
@@ -51,10 +52,9 @@ export default function EvaluationPage() {
         <p className="tech-eyebrow">6. Evaluation</p>
         <h1 className="page-heading">How the models compare</h1>
         <p className="tech-lede">
-          All three models were refitted on training and validation orders, then scored once on the{" "}
-          {formatCount(evaluation.test_orders)} newest orders. {selectedModel.name} is about{" "}
-          {baselineModel ? formatFixed(baselineModel.test.mae - selectedModel.test.mae, 1) : "a minute"} minutes per
-          order better than predicting the median for everyone, and slightly better than a single Decision Tree.
+          The {models.length} checkout models were refitted on training and validation orders, then scored on the same{" "}
+          {formatCount(evaluation.test_orders)} newest orders. The app defaults to {selectedModel.name}, which had the
+          lowest validation MAE.
         </p>
       </header>
 
@@ -119,7 +119,7 @@ export default function EvaluationPage() {
 
       {experiments && experiments.length > 0 && (
         <section className="tech-section" aria-labelledby="experiments-title">
-          <h2 id="experiments-title">Linear Regression and Random Forest</h2>
+          <h2 id="experiments-title">Additional model experiments</h2>
           <p>These experiments used the same inputs and chronological split as the served models.</p>
           <DataTable
             table={{
@@ -162,6 +162,17 @@ export default function EvaluationPage() {
         </section>
       )}
 
+      <section className="tech-section" aria-labelledby="scenario-title">
+        <h2 id="scenario-title">Delivery scenario model</h2>
+        <p>
+          The demo scenario uses a separate Bengaluru model. It adds the driver profile, rider rating, weather,
+          traffic and additional deliveries to the four checkout inputs. It averaged{" "}
+          <strong>{formatFixed(scenarioModel.evaluation.testMae)} minutes off</strong> on{" "}
+          {formatCount(scenarioModel.evaluation.testOrders)} held-out Bengaluru orders when given their recorded
+          ratings and conditions. The checkout scores above use the full test set with only checkout inputs.
+        </p>
+      </section>
+
       {etaRange && (
         <section className="tech-section" aria-labelledby="eta-range-title">
           <h2 id="eta-range-title">How often an ETA range covers the delivery</h2>
@@ -201,7 +212,7 @@ export default function EvaluationPage() {
       <ChartFigure
         title="Predicted against actual delivery time"
         description="For each actual delivery time, the average prediction of each model. The shaded band covers the middle 80% of the selected model's predictions. Points on the dashed line would be perfect."
-        takeaway={`All three models pull toward the middle. ${selectedModel.name} overestimates short deliveries by about ${formatFixed(shortestBias.bias, 1)} min and underestimates the longest ones by about ${formatFixed(Math.abs(longestBias.bias), 1)} min. The inputs don't explain why one order takes 15 minutes and a similar one takes 45.`}
+        takeaway={`${selectedModel.name} overestimates short deliveries by about ${formatFixed(shortestBias.bias, 1)} min and underestimates the longest ones by about ${formatFixed(Math.abs(longestBias.bias), 1)} min.`}
         legend={models.map((model) => ({ name: model.name, color: colorOf(model), shape: "line" }))}
         table={{
           columns: [
@@ -244,7 +255,7 @@ export default function EvaluationPage() {
         <h2 id="errors-title">Prediction errors</h2>
         <p>
           Predicted minus actual minutes for every test order, in 2-minute bins. Left of zero is too early, right of zero is
-          too late. All three charts share one scale.
+          too late. The charts share one scale.
         </p>
         <div className="figure-grid-3">
           {models.map((model) => (
@@ -316,8 +327,8 @@ export default function EvaluationPage() {
             <strong>
               An R² of {formatFixed(selectedModel.test.r2, 2)} leaves most of the variation unexplained.
             </strong>{" "}
-            Weather, traffic and how many orders the rider carries explain a lot of it, but they aren&apos;t known when
-            the customer orders, so the model can&apos;t use them.
+            The checkout models use four inputs available when the customer orders. Recorded weather, traffic and
+            rider details are available as choices in the demo scenario.
           </li>
           <li>
             <strong>Long deliveries are underestimated.</strong> Check the coverage for orders taking 40 minutes or more

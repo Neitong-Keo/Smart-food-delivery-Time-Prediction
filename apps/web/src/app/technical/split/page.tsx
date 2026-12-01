@@ -92,8 +92,8 @@ export default function SplitPage() {
 
       <ChartFigure
         title="Orders per day, by partition"
-        description="Each column is one calendar day. Empty days are dates with no orders in the dataset."
-        takeaway="Training covers about six weeks. Validation and test each cover about one week at the end."
+        description="Each column is one calendar day. Blank days have no orders in the split."
+        takeaway="The source CSV has no orders dated February 19–28. The small February 19 bar comes from February 18 orders whose timestamps roll over to midnight."
         legend={series.map((item) => ({ name: item.name, color: item.color }))}
         table={{
           columns: [
@@ -102,7 +102,7 @@ export default function SplitPage() {
             { label: "Validation", numeric: true },
             { label: "Test", numeric: true },
           ],
-          rows: split.daily.map((day) => [day.date, day.training, day.validation, day.test]),
+          rows: days.map((day) => [day.date, day.training, day.validation, day.test]),
         }}
       >
         <ColumnChart

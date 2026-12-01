@@ -79,6 +79,8 @@
   --series-1: #2a78d6;
   --series-2: #d97a33;
   --series-3: #1baf7a;
+  --series-4: #8b56bd;
+  --series-5: #a75565;
   --series-negative: #e34948;
   /* Ordered steps for training, validation and test. */
   --ordinal-1: #86b6ef;
@@ -122,6 +124,8 @@
   --series-1: #3987e5;
   --series-2: #cf6a2a;
   --series-3: #199e70;
+  --series-4: #bc8bf0;
+  --series-5: #ed8198;
   --series-negative: #e66767;
   --ordinal-1: #1c5cab;
   --ordinal-2: #5598e7;

@@ -189,7 +189,7 @@ export default function SlidesPage() {
     {
       title: "Models",
       body: (
-        <Slide kicker="Training" title="Three models, one pipeline">
+        <Slide kicker="Training" title={`${modelReport.models.length} checkout models, one pipeline`}>
           <ul>
             <li>
               <strong>Median baseline</strong>: the training median for every order
@@ -236,7 +236,7 @@ export default function SlidesPage() {
         <Slide kicker="Honest limits" title="What the model can't see">
           <ul>
             <li>
-              R² of {formatFixed(selectedModel.test.r2, 2)}: most variation comes from things unknown at order time.
+              The selected model&apos;s R² of {formatFixed(selectedModel.test.r2, 2)} leaves most variation unexplained.
             </li>
             <li>
               Orders that took {longest.label} are predicted about {formatFixed(Math.abs(longestBias.bias), 0)} minutes
@@ -251,7 +251,8 @@ export default function SlidesPage() {
       title: "Demo",
       body: (
         <Slide kicker="Live demo" title="Try it" titlePage>
-          <p>Pick a restaurant, drop a pin, choose an order time and compare the three models.</p>
+          <p>Pick a restaurant, drop a pin, choose an order time and compare the checkout models.</p>
+          <p>Open the scenario panel to try different riders, ratings, traffic and weather.</p>
           <p>
             <Link href="/restaurants" className="button button-primary button-lg">
               Start the demo

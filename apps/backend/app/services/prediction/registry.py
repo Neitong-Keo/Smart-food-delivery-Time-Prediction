@@ -21,7 +21,9 @@ logger = logging.getLogger(__name__)
 # Display order in the app: simplest first.
 MODEL_CATALOG: tuple[tuple[str, str], ...] = (
     ("median", "Median baseline"),
+    ("linear_regression", "Linear Regression"),
     ("decision_tree", "Decision Tree"),
+    ("random_forest", "Random Forest"),
     ("xgboost", "XGBoost"),
 )
 CATALOG_NAMES = dict(MODEL_CATALOG)

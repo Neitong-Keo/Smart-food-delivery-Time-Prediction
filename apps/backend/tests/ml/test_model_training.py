@@ -49,7 +49,9 @@ def test_winning_pipeline_can_score_an_app_order(tmp_path) -> None:
     result = fit_models(records, features, target, serving["blocked_road_distance_km"])
     report, test_predictions = result.report, result.test_predictions
 
-    assert set(report["validation"]) == {"Median baseline", "Decision Tree", "XGBoost"}
+    assert set(report["validation"]) == {
+        "Median baseline", "Linear Regression", "Decision Tree", "Random Forest", "XGBoost"
+    }
     assert report["rows_missing_road_distance"] == 1
     assert report["rows_outside_road_distance_limits"] == 1
     assert report["split"]["Test"]["Rows"] == len(test_predictions)
@@ -84,7 +86,9 @@ def test_every_candidate_is_refitted_and_scored_on_the_test_orders() -> None:
     result = fit_models(records, features, target, serving["blocked_road_distance_km"])
     report = result.report
 
-    assert set(result.pipelines) == set(report["models"]) == {"median", "decision_tree", "xgboost"}
+    assert set(result.pipelines) == set(report["models"]) == {
+        "median", "linear_regression", "decision_tree", "random_forest", "xgboost"
+    }
     assert [model_id for model_id, model in report["models"].items() if model["selected"]] == [
         report["selected_model_id"]
     ]

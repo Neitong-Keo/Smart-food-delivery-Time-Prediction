@@ -366,7 +366,10 @@ def test_predict_rejects_an_unknown_model(model_id: str) -> None:
 
 
 def test_compare_returns_every_model_for_one_order(tmp_path: Path) -> None:
-    model_client = model_client_for(save_artifacts(tmp_path))
+    model_path = save_artifacts(tmp_path)
+    for model_id in ("linear_regression", "random_forest"):
+        save_pipeline(tmp_path / "models" / f"{model_id}.joblib")
+    model_client = model_client_for(model_path)
 
     response = model_client.post(
         "/api/predict/compare", json={**PAYLOAD, "order_placed_at": "2026-11-20T03:00:00+05:30"}
@@ -376,14 +379,17 @@ def test_compare_returns_every_model_for_one_order(tmp_path: Path) -> None:
     assert response.status_code == 200
     assert body["model_status"] == "live"
     assert body["selected_model_id"] == "xgboost"
-    assert [prediction["model_id"] for prediction in body["predictions"]] == ["median", "decision_tree", "xgboost"]
+    assert [prediction["model_id"] for prediction in body["predictions"]] == [
+        "median", "linear_regression", "decision_tree", "random_forest", "xgboost"
+    ]
     assert all(prediction["predicted_delivery_time_minutes"] >= 1 for prediction in body["predictions"])
-    assert [prediction["test_mae"] for prediction in body["predictions"]] == [6.5, 5.5, 4.5]
+    assert [prediction["test_mae"] for prediction in body["predictions"]] == [6.5, None, 5.5, None, 4.5]
     assert {issue["code"] for issue in body["warnings"]} == {"order_time_outside_training_hours"}
     single = model_client.post(
         "/api/predict", json={**PAYLOAD, "order_placed_at": "2026-11-20T03:00:00+05:30"}
     ).json()
-    assert body["predictions"][2]["predicted_delivery_time_minutes"] == single["predicted_delivery_time_minutes"]
+    selected = next(prediction for prediction in body["predictions"] if prediction["selected"])
+    assert selected["predicted_delivery_time_minutes"] == single["predicted_delivery_time_minutes"]
 
 
 def test_compare_blocks_orders_outside_the_limits() -> None:

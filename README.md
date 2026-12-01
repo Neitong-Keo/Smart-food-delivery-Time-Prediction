@@ -2,7 +2,7 @@
 
 A food delivery web app that estimates how long an order will take, in two parts:
 
-- **Demo**: choose a Bengaluru restaurant, drop a pin on the map, pick when the order is placed, and compare what the median baseline, a Decision Tree and XGBoost predict.
+- **Demo**: choose a Bengaluru restaurant, drop a pin on the map, pick when the order is placed, and compare five checkout models.
 - **Technical**: a report that walks through the [Zomato delivery dataset](https://www.kaggle.com/datasets/saurabhbadole/zomato-delivery-operations-analytics-dataset), the exploratory analysis, outliers and cleaning, the data split, training, evaluation and the presentation slides.
 
 The repository also contains the Python workflow that prepares the data and trains the models.
@@ -68,7 +68,7 @@ Open [http://localhost:3600](http://localhost:3600), then:
 2. Search for an address or click the map. Drag the pin to adjust it. The map stays inside the Bengaluru delivery area from the dataset.
 3. Select **Confirm delivery location**.
 4. Choose the order type and the order time (now, or a day and time in the restaurant's time zone), then select **Predict delivery time**.
-5. Switch between models to see each one's prediction. The table under the result lists all three.
+5. Switch between models to see each one's prediction. The table under the result lists all five.
 6. Open **Technical** for the report, or **Prediction history** in the footer for past predictions.
 
 Press `Ctrl+C` in each terminal to stop the app.
@@ -97,7 +97,7 @@ After updating the route-enriched dataset, regenerate the scenario model from `a
 The API serves every model the training command saves. Use model mode for the demo, so predictions come from the trained models instead of the demo rule.
 
 1. Add road distances to the training data, as described in [Prepare the training data](#prepare-the-training-data).
-2. Run the model training command. It trains the median baseline, Decision Tree and XGBoost, and saves all three.
+2. Run the model training command. It saves the Median baseline, Linear Regression, Decision Tree, Random Forest, and XGBoost.
 3. Check `apps/backend/ml/artifacts/v1/` for `model.joblib` (the selected model), `models/` (every model), the metrics and the evaluation chart.
 4. Restart the API in model mode:
 
@@ -107,7 +107,7 @@ The API serves every model the training command saves. Use model mode for the de
    .\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8600
    ```
 
-5. Open **Technical → Evaluation**. Under **What the running API serves now**, all three models should be **Live**.
+5. Open **Technical → Evaluation**. Under **What the running API serves now**, all five models should be **Live**.
 
 The frontend needs no changes. See the [integration guide](docs/ml-integration.md) for the training code and checks.
 
@@ -161,22 +161,14 @@ Completed routes are cached, so you can stop and rerun the command. The route fi
 This tunes each model on the validation orders and selects the one with the lowest validation mean absolute error. It refits every model on training and validation orders, scores each once on the newest orders, and writes these files under `ml/artifacts/v1/`:
 
 - `model.joblib`: the selected model, which the API uses by default
-- `models/median.joblib`, `models/decision_tree.joblib`, `models/xgboost.joblib`: every model, for the demo's model picker
+- `models/<id>.joblib`: one pipeline per model for the demo's model picker
 - `manifest.json`: the split, tuning results, and validation and test scores for every model
 - `metrics.json`, `evaluation.png` and `test_predictions.csv` (one prediction column per model)
-
-Run the separate Linear Regression and Random Forest comparison against the median baseline.
-
-```powershell
-.\.venv\Scripts\python.exe -m ml.scripts.compare_regressors
-```
-
-This saves the fitted pipelines, test metrics, and evaluation charts under `ml/experiments/linear-random-forest/`.
 
 **5. Export the report data**
 
 ```powershell
-.\.venv\Scripts\python.exe -m ml.scripts.export_report --comparison ml/experiments/linear-random-forest/manifest.json
+.\.venv\Scripts\python.exe -m ml.scripts.export_report
 ```
 
 This writes `eda.json`, `outliers.json` and `model.json` to `apps/web/public/report/`. The evaluation page includes Bengaluru scores and a test of ETA-range coverage. Commit the updated reports after retraining. The VPS builds the model bundle from the same commit as the website and checks that the loaded models agree with the report.
@@ -187,7 +179,7 @@ The original median baseline also runs on the cleaned data before routing:
 .\.venv\Scripts\python.exe -m ml.scripts.train
 ```
 
-The model training command reruns the median baseline on the same road-distance split as both candidates, so use that run for model comparisons.
+The model training command uses the same road-distance split for all five models.
 
 ## Configuration
 

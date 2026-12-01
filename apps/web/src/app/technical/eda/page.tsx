@@ -9,8 +9,10 @@ import { eda, formatCount, formatFixed } from "@/lib/report";
 
 export const metadata: Metadata = { title: "Exploratory analysis" };
 
-const MODEL_INPUT = { label: "Model input" } as const;
+const MODEL_INPUT = { label: "Checkout input" } as const;
+const SCENARIO_INPUT = { label: "Scenario input" } as const;
 const NOT_USED = { label: "Not used", tone: "muted" } as const;
+const SCENARIO_COLUMNS = new Set(["Weather_conditions", "Road_traffic_density", "multiple_deliveries", "Delivery_person_Ratings"]);
 const CATEGORY_NOTES: Record<string, string> = {
   Type_of_order:
     "All four order types have similar delivery times. Removing order type barely changed validation error.",
@@ -18,11 +20,11 @@ const CATEGORY_NOTES: Record<string, string> = {
     "Festival orders take much longer, about 45 minutes against 26. Few orders are festivals, but the effect is large.",
   City: "Semi-urban orders take far longer. Metropolitan orders take a few minutes longer than urban ones.",
   Weather_conditions:
-    "Sunny days are fastest. Weather is recorded during the delivery, so the app can't know it when you order.",
+    "Sunny deliveries tend to be faster. The dataset records weather during delivery, and the demo scenario lets you choose it.",
   Road_traffic_density:
-    "Traffic jams add about 10 minutes. Traffic is also recorded during the delivery, so it isn't a model input.",
+    "Deliveries in traffic jams take about 10 minutes longer on average than those in low traffic. The demo scenario lets you choose the traffic level.",
   multiple_deliveries:
-    "Riders carrying 2 or 3 orders are much slower. This depends on rider assignment after the order.",
+    "Trips with 2 or 3 additional deliveries take longer in the dataset. The demo scenario lets you vary that count.",
 };
 
 function hourLabel(hour: number): string {
@@ -36,11 +38,10 @@ function hourLabel(hour: number): string {
   return `${displayHour} ${period}`;
 }
 
-function modelInputLabel(isModelInput: boolean): string | undefined {
-  if (isModelInput) {
-    return MODEL_INPUT.label;
-  }
-
+function inputLabel(row: { column: string; model_input: boolean }): string | undefined {
+  if (row.column === "Restaurant_latitude") return "Used for routing";
+  if (row.model_input) return MODEL_INPUT.label;
+  if (SCENARIO_COLUMNS.has(row.column)) return SCENARIO_INPUT.label;
   return undefined;
 }
 
@@ -171,12 +172,15 @@ export default function EdaPage() {
         </p>
         <div className="figure-grid">
           {categories.map((category) => {
-            let tag: typeof MODEL_INPUT | typeof NOT_USED = NOT_USED;
+            let tag: typeof MODEL_INPUT | typeof SCENARIO_INPUT | typeof NOT_USED = NOT_USED;
             let color = "var(--color-text-subtle)";
 
             if (category.model_input) {
               tag = MODEL_INPUT;
               color = "var(--series-1)";
+            } else if (SCENARIO_COLUMNS.has(category.column)) {
+              tag = SCENARIO_INPUT;
+              color = "var(--series-4)";
             }
 
             return (
@@ -261,8 +265,8 @@ export default function EdaPage() {
       <div className="figure-grid">
         <ChartFigure
           title="Missing values"
-          description="Empty values per column in the raw CSV and after cleaning. Columns with none are left out."
-          takeaway="Road distance is missing most often, because some coordinates are invalid and some points are too far from a road. Rows without it are left out of training. Missing city and festival values are kept and filled with “unknown”."
+          description="Empty values per column in the raw CSV and after cleaning and routing. The raw CSV has coordinates. The project adds road distance during routing."
+          takeaway="Rows without a usable road distance are left out of checkout model training. The preprocessing pipeline fills missing city and festival values with “unknown”."
           legend={[
             { name: "In the CSV", color: "var(--ordinal-1)" },
             { name: "After cleaning", color: "var(--ordinal-3)" },
@@ -289,7 +293,7 @@ export default function EdaPage() {
             ]}
             rows={missing.map((row) => ({
               label: row.label,
-              tag: modelInputLabel(row.model_input),
+              tag: inputLabel(row),
               values: { raw: row.raw_missing, cleaned: row.missing_after_cleaning },
             }))}
           />
@@ -298,7 +302,7 @@ export default function EdaPage() {
         <ChartFigure
           title="Correlation with delivery time"
           description="Pearson correlation of each numeric column with delivery time. Blue bars rise with delivery time, red bars fall."
-          takeaway="The strongest numeric signals, multiple deliveries and rider rating, aren't known at order time. Road distance is the strongest one the app can use."
+          takeaway="Multiple deliveries and rider rating have the strongest numeric correlations and are both inputs to the demo scenario. Road distance has the strongest numeric correlation among the checkout inputs."
           table={{
             columns: [
               { label: "Column" },
@@ -322,7 +326,7 @@ export default function EdaPage() {
             series={[{ id: "pearson", name: "Pearson", color: "var(--series-1)" }]}
             rows={eda.correlation.map((row) => ({
               label: row.label,
-              tag: modelInputLabel(row.model_input),
+              tag: inputLabel(row),
               values: { pearson: row.pearson },
             }))}
           />

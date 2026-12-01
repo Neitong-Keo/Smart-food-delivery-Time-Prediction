@@ -55,18 +55,18 @@ Run this from `apps/backend`:
 .\.venv\Scripts\python.exe -m ml.scripts.train_models
 ```
 
-The trainer uses orders with usable road distances inside the app's supported delivery range. It tunes the median baseline, Decision Tree and XGBoost on the same chronological split and selects the model with the lowest validation MAE. It then refits every model with its best settings on training and validation orders and scores each once on the newest test orders. Every saved pipeline includes category encoding and missing-value handling.
+The trainer uses orders with usable road distances inside the app's supported delivery range. It compares the Median baseline, Linear Regression, Decision Tree, Random Forest, and XGBoost on the same chronological split. The regressor with the lowest validation MAE becomes the default. The trainer refits each model with its best settings on training and validation orders and scores it on the newest test orders. Each saved pipeline includes category encoding and missing-value handling.
 
 | File in `ml/artifacts/v1/` | Contents |
 | --- | --- |
 | `model.joblib` | The selected model. The API uses it when a request doesn't name a model. |
-| `models/<id>.joblib` | Every model: `median`, `decision_tree` and `xgboost`. The API loads each one at startup. |
+| `models/<id>.joblib` | One pipeline per model. The API loads each one at startup. |
 | `manifest.json` | Split dates and sizes, tuning results, and `models.<id>` with each model's settings, validation and test scores, and feature importance |
 | `metrics.json` | The selected model's summary scores, for `GET /api/model` |
 | `test_predictions.csv` | Actual minutes and `predicted_<id>` for every test order |
 | `evaluation.png` | Actual against predicted, and the error histogram, for the selected model |
 
-After training, run `python -m ml.scripts.compare_regressors` and `python -m ml.scripts.export_report --comparison ml/experiments/linear-random-forest/manifest.json` to refresh the technical pages' data in `apps/web/public/report/`.
+After training, run `python -m ml.scripts.export_report` to refresh the technical pages' data in `apps/web/public/report/`.
 
 #### Evaluation on the Zomato dataset
 
@@ -75,7 +75,9 @@ The run used OSRM Table distances for the Kaggle coordinates. Of 45,584 cleaned 
 | Validation model | MAE (min) | RMSE (min) | R² |
 | --- | ---: | ---: | ---: |
 | Median baseline | 7.77 | 9.71 | -0.021 |
+| Linear Regression | 6.85 | 8.44 | 0.229 |
 | Decision Tree | 6.23 | 7.81 | 0.339 |
+| Random Forest | 6.18 | 7.74 | 0.351 |
 | XGBoost | 6.16 | 7.71 | 0.357 |
 
 XGBoost won with 150 trees, depth 3, and a learning rate of 0.1. After refitting, its test MAE was **6.02 minutes**, RMSE was **7.54 minutes**, and R² was **0.319**. Shuffling order hour on validation increased MAE the most, by 1.06 minutes. On test orders that took more than 35 minutes, the model underestimated by 9.93 minutes on average.
@@ -85,7 +87,9 @@ Every model is refitted and scored on the same test orders:
 | Test model | MAE (min) | RMSE (min) | R² | Mean signed error (min) |
 | --- | ---: | ---: | ---: | ---: |
 | Median baseline | 7.30 | 9.17 | -0.008 | -0.81 |
+| Linear Regression | 6.62 | 8.17 | 0.201 | +0.31 |
 | Decision Tree | 6.09 | 7.63 | 0.303 | +0.12 |
+| Random Forest | 6.05 | 7.56 | 0.316 | +0.12 |
 | XGBoost | 6.02 | 7.54 | 0.319 | +0.11 |
 
 The dataset's `BANGRES` identifier marks 519 Bengaluru test orders. XGBoost averaged 5.82 minutes of absolute error on those orders. For the experimental ETA range, the 10th and 90th percentiles of validation residuals set the offsets around the selected model's point estimate. After applying the offsets to test predictions and rounding outward to whole minutes, the range covered 85.5% of all test orders, 85.9% of Bengaluru orders and 43.6% of orders lasting 40 minutes or more. The demo displays a point estimate. See [Before presenting model results](#before-presenting-model-results) for the dataset's location limitations.
@@ -137,7 +141,7 @@ Only load `model.joblib` files from a source you trust, because loading one can 
 
 `model_status` is `demo` or `live`. The interface labels every `demo` result. An order outside the blocked limits returns HTTP 422 with a message for the customer.
 
-Add `"model_id": "decision_tree"` (or `median`, `xgboost`) to predict with a specific model. The response names the model in `model_id` and `model_name`. An unknown id returns HTTP 422. `GET /api/models` lists the served ids.
+Add `"model_id": "decision_tree"` to predict with a specific model. The response names the model in `model_id` and `model_name`. An unknown id returns HTTP 422. `GET /api/models` lists the served IDs.
 
 **Response:** `POST /api/predict/compare` takes the same request and returns every model's prediction:
 
@@ -147,8 +151,10 @@ Add `"model_id": "decision_tree"` (or `median`, `xgboost`) to predict with a spe
   "selected_model_id": "xgboost",
   "predictions": [
     { "model_id": "median", "model_name": "Median baseline", "selected": false, "predicted_delivery_time_minutes": 25, "detail": null, "test_mae": 7.3 },
-    { "model_id": "decision_tree", "model_name": "Decision Tree", "selected": false, "predicted_delivery_time_minutes": 20, "detail": null, "test_mae": 6.09 },
-    { "model_id": "xgboost", "model_name": "XGBoost", "selected": true, "predicted_delivery_time_minutes": 21, "detail": null, "test_mae": 6.02 }
+    { "model_id": "linear_regression", "model_name": "Linear Regression", "selected": false, "predicted_delivery_time_minutes": 24, "detail": null, "test_mae": 6.62 },
+    { "model_id": "decision_tree", "model_name": "Decision Tree", "selected": false, "predicted_delivery_time_minutes": 27, "detail": null, "test_mae": 6.09 },
+    { "model_id": "random_forest", "model_name": "Random Forest", "selected": false, "predicted_delivery_time_minutes": 27, "detail": null, "test_mae": 6.05 },
+    { "model_id": "xgboost", "model_name": "XGBoost", "selected": true, "predicted_delivery_time_minutes": 27, "detail": null, "test_mae": 6.02 }
   ],
   "warnings": []
 }

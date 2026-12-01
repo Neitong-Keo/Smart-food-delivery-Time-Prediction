@@ -4,7 +4,9 @@
 /** Each model keeps one color on every chart. */
 export const MODEL_COLORS: Record<string, string> = {
   median: "var(--series-3)",
+  linear_regression: "var(--series-4)",
   decision_tree: "var(--series-1)",
+  random_forest: "var(--series-5)",
   xgboost: "var(--series-2)",
 };
 
@@ -24,15 +26,16 @@ export const formatPercent = (part: number, whole: number, digits = 1) =>
   `${((100 * part) / whole).toFixed(digits)}%`;
 
 /** "max_depth 5, learning_rate 0.03" for a tuning trial. */
-export function formatParameters(parameters: Record<string, string | number>): string {
+export function formatParameters(parameters: Record<string, string | number | boolean>): string {
   const names: Record<string, string> = {
     max_depth: "depth",
     min_samples_leaf: "min leaf",
     learning_rate: "learning rate",
     n_estimators: "trees",
     strategy: "strategy",
+    positive: "positive coefficients",
   };
   return Object.entries(parameters)
-    .map(([key, value]) => `${names[key] ?? key} ${value}`)
+    .map(([key, value]) => `${names[key] ?? key} ${typeof value === "boolean" ? (value ? "yes" : "no") : value}`)
     .join(", ");
 }

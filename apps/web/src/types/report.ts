@@ -93,10 +93,10 @@ export interface ModelReportEntry {
   id: string;
   name: string;
   selected: boolean;
-  parameters: Record<string, string | number>;
+  parameters: Record<string, string | number | boolean>;
   validation: Scores;
   test: Scores & { mean_signed_error_minutes: number };
-  trials: (Scores & { parameters: Record<string, string | number> })[];
+  trials: (Scores & { parameters: Record<string, string | number | boolean> })[];
   importance: Record<string, number>;
 }
 
