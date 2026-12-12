@@ -501,10 +501,49 @@
 }
 
 .check-row input {
-  width: 1.125rem;
-  height: 1.125rem;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
   margin: 0;
-  accent-color: var(--color-accent);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.check-row input::after {
+  content: "";
+  width: 0.35rem;
+  height: 0.65rem;
+  margin-top: -2px;
+  border: solid var(--color-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.check-row:hover input {
+  border-color: var(--color-text-subtle);
+}
+
+.check-row input:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.check-row input:checked::after {
+  transform: rotate(45deg) scale(1);
+}
+
+.check-row input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
 .technical-details {
@@ -726,8 +765,19 @@
   background: rgb(229 138 69 / 0.18);
 }
 
-.result-table tr[aria-current="true"] th:first-child {
+.result-table tr[aria-current="true"] > :first-child {
   box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.result-table tr[aria-current="true"] th,
+.result-table tr[aria-current="true"] td {
+  font-weight: var(--weight-semibold);
+}
+
+.result-table .result-rank {
+  width: 2.5rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
 }
 
 .result-table-tag {

@@ -3,6 +3,8 @@
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { Select } from "@/components/ui/Select";
+
 interface SlideDeckProps {
   slides: ReactNode[];
   titles: string[];
@@ -91,18 +93,13 @@ export function SlideDeck({ slides, titles }: SlideDeckProps) {
           >
             <ChevronRight size={18} aria-hidden />
           </button>
-          <select
-            className="select-input"
+          <Select
+            inline
             value={index}
-            onChange={(event) => go(Number(event.target.value))}
+            options={titles.map((title, slideIndex) => ({ value: slideIndex, label: `${slideIndex + 1}. ${title}` }))}
+            onChange={go}
             aria-label="Go to slide"
-          >
-            {titles.map((title, slideIndex) => (
-              <option key={title} value={slideIndex}>
-                {slideIndex + 1}. {title}
-              </option>
-            ))}
-          </select>
+          />
         </div>
         <button type="button" className="button button-primary" onClick={toggleFullscreen}>
           {isFullscreen ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}

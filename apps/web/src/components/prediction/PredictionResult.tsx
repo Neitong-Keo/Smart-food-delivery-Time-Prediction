@@ -5,12 +5,11 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 import { formatClock, formatMinutes } from "@/lib/format";
-import type { ModelPrediction, PredictionComparison } from "@/types/prediction";
+import { rankPredictions } from "@/lib/rank-models";
+import type { PredictionComparison } from "@/types/prediction";
 
 interface PredictionResultProps {
   result: PredictionComparison;
-  /** The prediction to feature, from the model picker. */
-  shown: ModelPrediction;
   /** When the order was placed, with its UTC offset. */
   placedAt: string;
   timeZone?: string | null;
@@ -22,14 +21,15 @@ const formatMae = (value: number | null) => (value === null ? "Not recorded" : `
 
 export function PredictionResult({
   result,
-  shown,
   placedAt,
   timeZone,
   saveState,
   onNewOrder,
 }: PredictionResultProps) {
   const container = useRef<HTMLElement | null>(null);
-  const minutes = shown.predicted_delivery_time_minutes;
+  const ranked = rankPredictions(result.predictions);
+  const best = ranked[0];
+  const minutes = best.predicted_delivery_time_minutes;
   const placed = new Date(placedAt);
   const arrival = minutes !== null ? new Date(placed.getTime() + minutes * 60_000) : null;
   const isDemo = result.model_status === "demo";
@@ -44,7 +44,7 @@ export function PredictionResult({
     <section ref={container} className="result" tabIndex={-1} aria-labelledby="result-heading">
       <div>
         <h2 id="result-heading" className="result-heading">
-          {comparable ? `${shown.model_name} predicts` : "Estimated delivery time"}
+          {comparable ? `Best model: ${best.model_name}` : "Estimated delivery time"}
         </h2>
         {minutes !== null ? (
           <p className="result-time" aria-live="polite">
@@ -52,7 +52,7 @@ export function PredictionResult({
             <span>{minutes === 1 ? "minute" : "minutes"}</span>
           </p>
         ) : (
-          <p className="result-arrival">{shown.detail ?? "This model couldn't predict this order."}</p>
+          <p className="result-arrival">{best.detail ?? "This model couldn't predict this order."}</p>
         )}
         {arrival && (
           <p className="result-arrival">
@@ -85,9 +85,12 @@ export function PredictionResult({
       {comparable && (
         <div className="result-details">
           <table className="result-table">
-            <caption>Every model, same order</caption>
+            <caption>All models, ranked by test MAE</caption>
             <thead>
               <tr>
+                <th scope="col" className="result-rank">
+                  #
+                </th>
                 <th scope="col">Model</th>
                 <th scope="col" className="is-numeric">
                   This order
@@ -98,11 +101,12 @@ export function PredictionResult({
               </tr>
             </thead>
             <tbody>
-              {result.predictions.map((prediction) => (
-                <tr key={prediction.model_id} aria-current={prediction.model_id === shown.model_id ? "true" : undefined}>
+              {ranked.map((prediction, index) => (
+                <tr key={prediction.model_id} aria-current={prediction === best ? "true" : undefined}>
+                  <td className="result-rank">{index + 1}</td>
                   <th scope="row">
                     {prediction.model_name}
-                    {prediction.selected && <span className="result-table-tag">Selected</span>}
+                    {prediction === best && <span className="result-table-tag">Best</span>}
                   </th>
                   <td className="is-numeric">
                     {prediction.predicted_delivery_time_minutes !== null

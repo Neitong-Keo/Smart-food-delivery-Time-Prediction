@@ -131,7 +131,7 @@ export interface PredictionHistoryEntry {
   mapsDurationMinutes: number | null;
   predictedMinutes: number;
   modelStatus: ModelStatus;
-  /** The model chosen on the predict page, when one was chosen. */
+  /** The best-ranked model, whose prediction was saved. */
   modelName?: string;
   outsideTrainingRange?: boolean;
 }

@@ -21,8 +21,6 @@ export interface DeliveryDraft {
   isFestival: boolean;
   /** Chosen order time in the restaurant's local time, with its UTC offset. Null means "now". */
   orderPlacedAt: string | null;
-  /** Model whose prediction is shown. Null means the model selected in training. */
-  modelId: string | null;
 }
 
 interface DeliveryDraftContextValue {
@@ -32,7 +30,7 @@ interface DeliveryDraftContextValue {
   setLocation: (location: DeliveryLocation) => void;
   setRoute: (route: RouteSummary | null) => void;
   setOrderDetails: (
-    details: Partial<Pick<DeliveryDraft, "isFestival" | "orderPlacedAt" | "modelId">>,
+    details: Partial<Pick<DeliveryDraft, "isFestival" | "orderPlacedAt">>,
   ) => void;
   resetDraft: () => void;
 }
@@ -44,7 +42,6 @@ const EMPTY_DRAFT: DeliveryDraft = {
   route: null,
   isFestival: false,
   orderPlacedAt: null,
-  modelId: null,
 };
 
 const DeliveryDraftContext = createContext<DeliveryDraftContextValue | null>(null);
@@ -65,7 +62,6 @@ function readStoredDraft(): DeliveryDraft {
         typeof stored.orderPlacedAt === "string" && isZonedIsoString(stored.orderPlacedAt)
           ? stored.orderPlacedAt
           : null,
-      modelId: typeof stored.modelId === "string" ? stored.modelId : null,
     };
   } catch {
     return EMPTY_DRAFT;

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import { Select } from "@/components/ui/Select";
 import { DEMO_DELIVERY_AREAS } from "@/lib/demo-locations";
 import type { LatLng, LocationSource } from "@/types/location";
 
@@ -33,19 +34,15 @@ export function ManualLocation({ onPick }: ManualLocationProps) {
         <label htmlFor="demo-area" className="field-label">
           Delivery area
         </label>
-        <select
+        <Select
           id="demo-area"
-          className="select-input"
           value={areaId}
-          onChange={(event) => chooseArea(event.target.value)}
-        >
-          <option value="">Choose a sample area</option>
-          {DEMO_DELIVERY_AREAS.map((area) => (
-            <option key={area.id} value={area.id}>
-              {area.name}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: "Choose a sample area", disabled: true },
+            ...DEMO_DELIVERY_AREAS.map((area) => ({ value: area.id, label: area.name })),
+          ]}
+          onChange={chooseArea}
+        />
       </div>
 
       <details className="coordinate-details">

@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useState } from "react";
 
+import { Select } from "@/components/ui/Select";
+
 import {
   TRAINING_HOURS_LABEL,
   WEEKDAYS,
@@ -20,7 +22,18 @@ interface OrderTimePickerProps {
   onChange: (value: string | null) => void;
 }
 
-/** Choose when the order is placed. The model uses the hour and the day of the week. */
+/** Half-hour slots, plus the current value when it falls between them (from "Now"). */
+const SLOTS = Array.from({ length: 48 }, (_, index) => {
+  const hours = String(Math.floor(index / 2)).padStart(2, "0");
+  return `${hours}:${index % 2 ? "30" : "00"}`;
+});
+
+function timeOptions(current: string) {
+  const values = SLOTS.includes(current) ? SLOTS : [...SLOTS, current].sort();
+  return values.map((value) => ({ value, label: formatOrderTimeOfDay(value) }));
+}
+
+/** Choose when the order is placed. The model uses the hour. */
 export function OrderTimePicker({ value, timeZone, onChange }: OrderTimePickerProps) {
   const id = useId();
   const chosen = parseZonedIso(value);
@@ -63,33 +76,22 @@ export function OrderTimePicker({ value, timeZone, onChange }: OrderTimePickerPr
             <label htmlFor={`${id}-day`} className="field-label">
               Day
             </label>
-            <select
+            <Select
               id={`${id}-day`}
-              className="select-input"
               value={chosen.dayOfWeek}
-              onChange={(event) => setTime({ ...chosen, dayOfWeek: Number(event.target.value) })}
-            >
-              {WEEKDAYS.map((day, index) => (
-                <option key={day} value={index}>
-                  {day}
-                </option>
-              ))}
-            </select>
+              options={WEEKDAYS.map((day, index) => ({ value: index, label: day }))}
+              onChange={(dayOfWeek) => setTime({ ...chosen, dayOfWeek })}
+            />
           </div>
           <div className="field">
             <label htmlFor={`${id}-time`} className="field-label">
               Time
             </label>
-            <input
+            <Select
               id={`${id}-time`}
-              className="input"
-              type="time"
-              step={300}
-              required
               value={chosen.time}
-              onChange={(event) => {
-                if (/^\d{2}:\d{2}$/.test(event.target.value)) setTime({ ...chosen, time: event.target.value });
-              }}
+              options={timeOptions(chosen.time)}
+              onChange={(time) => setTime({ ...chosen, time })}
             />
           </div>
         </div>

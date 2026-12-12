@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, S
 import { useEffect, useState } from "react";
 
 import { Notice } from "@/components/ui/Notice";
+import { Select } from "@/components/ui/Select";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getErrorMessage, isAbortError } from "@/services/api/api-client";
 import {
@@ -134,19 +135,15 @@ export function DatasetTable() {
             <label htmlFor={`filter-${filter.key}`} className="field-label">
               {filter.label}
             </label>
-            <select
+            <Select
               id={`filter-${filter.key}`}
-              className="select-input"
               value={query.filters[filter.key] ?? ""}
-              onChange={(event) => update({ filters: { ...query.filters, [filter.key]: event.target.value } })}
-            >
-              <option value="">All</option>
-              {(page?.filters[filter.key] ?? []).map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: "All" },
+                ...(page?.filters[filter.key] ?? []).map((value) => ({ value, label: value })),
+              ]}
+              onChange={(value) => update({ filters: { ...query.filters, [filter.key]: value } })}
+            />
           </div>
         ))}
       </div>
@@ -254,20 +251,16 @@ export function DatasetTable() {
                 <ChevronRight size={16} aria-hidden />
               </button>
             </div>
-            <label className="pagination">
-              Rows per page
-              <select
-                className="select-input"
+            <div className="pagination">
+              <label htmlFor="dataset-page-size">Rows per page</label>
+              <Select
+                id="dataset-page-size"
+                inline
                 value={query.pageSize}
-                onChange={(event) => update({ pageSize: Number(event.target.value) })}
-              >
-                {PAGE_SIZES.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={PAGE_SIZES.map((size) => ({ value: size, label: String(size) }))}
+                onChange={(pageSize) => update({ pageSize })}
+              />
+            </div>
           </div>
 
           <details className="figure-table">

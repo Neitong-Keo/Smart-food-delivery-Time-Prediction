@@ -3,24 +3,18 @@
 import { Bike, Loader2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
+import { Select } from "@/components/ui/Select";
 import { useAssignedPrediction } from "@/hooks/use-assigned-prediction";
 import { formatMinutes } from "@/lib/format";
 import { buildPredictionRequest, type PredictionInput } from "@/lib/prediction-request";
-import {
-  TRAFFIC_OPTIONS,
-  WEATHER_OPTIONS,
-  type AssignedRider,
-  type ModelPrediction,
-  type PredictionComparison,
-} from "@/types/prediction";
+import { rankPredictions } from "@/lib/rank-models";
+import { TRAFFIC_OPTIONS, WEATHER_OPTIONS, type AssignedRider, type PredictionComparison } from "@/types/prediction";
 
 interface RiderAssignmentProps {
   input: PredictionInput;
   /** The checkout estimate's order time, so both estimates describe the same order. */
   placedAt: string;
   checkout: PredictionComparison;
-  /** Model chosen in the model picker. */
-  modelId: string;
 }
 
 // Ratings 2.5 to 5.0 cover all but a handful of training orders.
@@ -38,15 +32,8 @@ const DEFAULT_RIDER: AssignedRider = {
 
 const label = (value: string) => (value[0].toUpperCase() + value.slice(1)).replace("Sandstorms", "Sandstorm");
 
-function pick(result: PredictionComparison, modelId: string): ModelPrediction | undefined {
-  return (
-    result.predictions.find((prediction) => prediction.model_id === modelId) ??
-    result.predictions.find((prediction) => prediction.selected)
-  );
-}
-
 /** Step two of the order: a rider accepts it, so the estimate can use the rider and conditions. */
-export function RiderAssignment({ input, placedAt, checkout, modelId }: RiderAssignmentProps) {
+export function RiderAssignment({ input, placedAt, checkout }: RiderAssignmentProps) {
   const id = useId();
   const [rider, setRider] = useState<AssignedRider>(DEFAULT_RIDER);
   const { restaurant, location, route, isFestival } = input;
@@ -58,8 +45,11 @@ export function RiderAssignment({ input, placedAt, checkout, modelId }: RiderAss
   const update = (change: Partial<AssignedRider>) => setRider((current) => ({ ...current, ...change }));
 
   const result = state.status === "success" ? state.result : state.status === "loading" ? state.previous : null;
-  const assigned = result ? pick(result, modelId) : undefined;
-  const before = pick(checkout, assigned?.model_id ?? modelId);
+  // The best rider-assigned model, compared with the same model at checkout.
+  const assigned = result ? rankPredictions(result.predictions)[0] : undefined;
+  const before =
+    checkout.predictions.find((prediction) => prediction.model_id === assigned?.model_id) ??
+    rankPredictions(checkout.predictions)[0];
   const minutes = assigned?.predicted_delivery_time_minutes ?? null;
   const checkoutMinutes = before?.predicted_delivery_time_minutes ?? null;
   const change = minutes !== null && checkoutMinutes !== null ? minutes - checkoutMinutes : null;
@@ -72,34 +62,28 @@ export function RiderAssignment({ input, placedAt, checkout, modelId }: RiderAss
       <p className="field-hint">Change these to update the estimate.</p>
 
       <div className="rider-fields">
-        <label className="field">
-          <span className="field-label">Rider rating</span>
-          <select
-            className="select-input"
+        <div className="field">
+          <label htmlFor={`${id}-rating`} className="field-label">
+            Rider rating
+          </label>
+          <Select
+            id={`${id}-rating`}
             value={rider.rating}
-            onChange={(event) => update({ rating: Number(event.target.value) })}
-          >
-            {RATINGS.map((value) => (
-              <option key={value} value={value}>
-                {value.toFixed(1)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span className="field-label">Weather</span>
-          <select
-            className="select-input"
+            options={RATINGS.map((value) => ({ value, label: value.toFixed(1) }))}
+            onChange={(rating) => update({ rating })}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor={`${id}-weather`} className="field-label">
+            Weather
+          </label>
+          <Select
+            id={`${id}-weather`}
             value={rider.weather}
-            onChange={(event) => update({ weather: event.target.value as AssignedRider["weather"] })}
-          >
-            {WEATHER_OPTIONS.map((value) => (
-              <option key={value} value={value}>
-                {label(value)}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={WEATHER_OPTIONS.map((value) => ({ value, label: label(value) }))}
+            onChange={(weather) => update({ weather })}
+          />
+        </div>
       </div>
 
       <fieldset className="order-type-group">
@@ -164,6 +148,9 @@ export function RiderAssignment({ input, placedAt, checkout, modelId }: RiderAss
           <>
             <p className="rider-estimate-time">
               Updated estimate <strong>{formatMinutes(minutes)}</strong>
+              {assigned && result && result.predictions.length > 1 && (
+                <span className="field-hint">{assigned.model_name}</span>
+              )}
               {state.status === "loading" && <Loader2 className="spin" size={16} aria-label="Updating" />}
             </p>
             {change !== null && (

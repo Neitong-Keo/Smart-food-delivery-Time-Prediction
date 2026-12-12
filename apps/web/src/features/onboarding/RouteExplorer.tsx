@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { Select } from "@/components/ui/Select";
+
 import {
   DEFAULT_ROUTE_SCENARIO,
   SAMPLE_ROUTE_SCENARIOS,
@@ -72,30 +74,30 @@ export function RouteExplorer() {
 
           <div className="field-group">
             <label htmlFor="traffic-select" className="field-label">Traffic level</label>
-            <select
+            <Select<TrafficLevel>
               id="traffic-select"
-              className="select-input"
               value={traffic}
-              onChange={(event) => setTraffic(event.target.value as TrafficLevel)}
-            >
-              <option value="light">Light traffic</option>
-              <option value="moderate">Moderate congestion</option>
-              <option value="heavy">Heavy rush-hour traffic</option>
-            </select>
+              options={[
+                { value: "light", label: "Light traffic" },
+                { value: "moderate", label: "Moderate congestion" },
+                { value: "heavy", label: "Heavy rush-hour traffic" },
+              ]}
+              onChange={setTraffic}
+            />
           </div>
 
           <div className="field-group">
             <label htmlFor="weather-select" className="field-label">Weather condition</label>
-            <select
+            <Select<WeatherCondition>
               id="weather-select"
-              className="select-input"
               value={weather}
-              onChange={(event) => setWeather(event.target.value as WeatherCondition)}
-            >
-              <option value="clear">Clear skies</option>
-              <option value="rain">Rain</option>
-              <option value="storm">Heavy storm</option>
-            </select>
+              options={[
+                { value: "clear", label: "Clear skies" },
+                { value: "rain", label: "Rain" },
+                { value: "storm", label: "Heavy storm" },
+              ]}
+              onChange={setWeather}
+            />
           </div>
         </div>
 
