@@ -1,13 +1,23 @@
-export const ORDER_TYPES = [
-  { value: "meal", label: "Meal" },
-  { value: "snack", label: "Snack" },
-  { value: "drinks", label: "Drinks" },
-  { value: "buffet", label: "Buffet" },
-] as const;
-
-export type OrderType = (typeof ORDER_TYPES)[number]["value"];
 export type ModelStatus = "demo" | "live";
 export type ModelAvailability = ModelStatus | "unavailable";
+
+/** Labels the dataset uses, in the order the app shows them. */
+export const WEATHER_OPTIONS = ["sunny", "cloudy", "windy", "fog", "stormy", "sandstorms"] as const;
+export const TRAFFIC_OPTIONS = ["low", "medium", "high", "jam"] as const;
+export type Weather = (typeof WEATHER_OPTIONS)[number];
+export type Traffic = (typeof TRAFFIC_OPTIONS)[number];
+
+/** Mirrors `AssignedRider`: what becomes known once a rider accepts the order. */
+export interface AssignedRider {
+  /** The rider's average rating, 1 to 5. */
+  rating: number;
+  /** Vehicle condition score from the dataset, 0 to 3. */
+  vehicle_condition: number;
+  /** Other orders the rider carries on the same trip, 0 to 3. */
+  extra_deliveries: number;
+  weather: Weather;
+  traffic: Traffic;
+}
 
 /** Mirrors `PredictionRequest` in apps/backend/app/schemas/prediction.py. */
 export interface PredictionRequest {
@@ -20,11 +30,12 @@ export interface PredictionRequest {
   road_distance_km: number;
   /** Drive time from the routing service, without live traffic. */
   route_duration_minutes: number;
-  order_type: OrderType;
   is_festival: boolean;
   order_placed_at: string;
   /** Model to predict with. The API uses its selected model when this is left out. */
   model_id?: string;
+  /** Required by the rider-assigned estimate, ignored by the checkout one. */
+  rider?: AssignedRider;
 }
 
 export interface PredictionIssue {

@@ -45,7 +45,6 @@ export function DeliveryWorkspace() {
           restaurant,
           location: delivery.location,
           route,
-          orderType: draft.orderType,
           isFestival: draft.isFestival,
           orderPlacedAt: draft.orderPlacedAt,
         }

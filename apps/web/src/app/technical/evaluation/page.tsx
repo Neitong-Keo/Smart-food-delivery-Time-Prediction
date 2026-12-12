@@ -5,9 +5,10 @@ import { ChartFigure, DataTable } from "@/components/charts/ChartFigure";
 import { ColumnChart } from "@/components/charts/ColumnChart";
 import { LineChart } from "@/components/charts/LineChart";
 import { ServingStatus } from "@/components/technical/ServingStatus";
-import scenarioModel from "@/lib/delivery-scenarios.json";
 import {
   MODEL_COLORS,
+  assignedReport,
+  assignedSelected,
   baselineModel,
   formatCount,
   formatFixed,
@@ -52,8 +53,9 @@ export default function EvaluationPage() {
         <p className="tech-eyebrow">6. Evaluation</p>
         <h1 className="page-heading">How the models compare</h1>
         <p className="tech-lede">
-          {models.length} models, refitted on training and validation, scored on the {formatCount(evaluation.test_orders)}{" "}
-          newest orders. Default: {selectedModel.name}, lowest validation MAE.
+          {models.length} checkout models, refitted on training and validation, scored on the{" "}
+          {formatCount(evaluation.test_orders)} newest orders. Default: {selectedModel.name}, lowest validation MAE. The
+          rider-assigned models follow.
         </p>
       </header>
 
@@ -160,14 +162,36 @@ export default function EvaluationPage() {
         </section>
       )}
 
-      <section className="tech-section" aria-labelledby="scenario-title">
-        <h2 id="scenario-title">Delivery scenario model</h2>
+      <section className="tech-section" aria-labelledby="assigned-title">
+        <h2 id="assigned-title">Once a rider is assigned</h2>
         <p>
-          A separate Bengaluru model adds driver, rider rating, weather, traffic and additional deliveries to the four
-          checkout inputs. With recorded conditions it was{" "}
-          <strong>{formatFixed(scenarioModel.evaluation.testMae)} min off</strong> on average across{" "}
-          {formatCount(scenarioModel.evaluation.testOrders)} held-out Bengaluru orders. Not directly comparable with the
-          checkout scores above.
+          The rider-assigned models add rider rating, vehicle condition, other orders on the trip, weather and traffic
+          to the checkout inputs. Same split, same {formatCount(evaluation.test_orders)} test orders, so the scores
+          compare directly. {assignedSelected.name} is again the default. All scores are on the test orders.
+        </p>
+        <DataTable
+          table={{
+            columns: [
+              { label: "Model" },
+              { label: "Checkout MAE", numeric: true },
+              { label: "With rider MAE", numeric: true },
+              { label: "With rider R²", numeric: true },
+              { label: "Mean signed error", numeric: true },
+            ],
+            rows: assignedReport.models.map((model) => [
+              model.selected ? `${model.name} (selected)` : model.name,
+              model.checkout_test_mae === null ? "—" : `${formatFixed(model.checkout_test_mae)} min`,
+              `${formatFixed(model.test.mae)} min`,
+              formatFixed(model.test.r2, 3),
+              `${formatSigned(model.test.mean_signed_error_minutes)} min`,
+            ]),
+          }}
+        />
+        <p>
+          Knowing the rider and conditions cuts {assignedSelected.name}&apos;s average error from{" "}
+          {formatFixed(selectedModel.test.mae)} to {formatFixed(assignedSelected.test.mae)} min and raises R² from{" "}
+          {formatFixed(selectedModel.test.r2, 2)} to {formatFixed(assignedSelected.test.r2, 2)}. The median baseline
+          ignores every input, so it doesn&apos;t change.
         </p>
       </section>
 
@@ -324,7 +348,8 @@ export default function EvaluationPage() {
             <strong>
               An R² of {formatFixed(selectedModel.test.r2, 2)} leaves most of the variation unexplained.
             </strong>{" "}
-            Only four checkout inputs. Weather, traffic and rider details exist only in the demo scenario.
+            At checkout the app knows only the order. Once a rider is assigned, R² rises to{" "}
+            {formatFixed(assignedSelected.test.r2, 2)}.
           </li>
           <li>
             <strong>Long deliveries are underestimated.</strong> See the 40+ minute coverage row before trusting the

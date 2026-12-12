@@ -20,7 +20,6 @@ export function usePredictionPreview(input: PredictionInput | null) {
         input.location.lng,
         input.route.key,
         input.route.distanceKm,
-        input.orderType,
         input.isFestival,
         input.orderPlacedAt ?? "now",
       ].join("|")

@@ -59,6 +59,24 @@ export function requestComparison(
   );
 }
 
+/** Update the estimate once a rider is assigned: every rider-assigned model, one call. */
+export function requestAssignedComparison(
+  request: PredictionRequest & { rider: NonNullable<PredictionRequest["rider"]> },
+  signal?: AbortSignal,
+): Promise<PredictionComparison> {
+  return (
+    rejectInvalid(request) ??
+    (config.predictionMode === "mock"
+      ? compareWithMock(request, signal)
+      : apiRequest("/api/predict/assigned", {
+          method: "POST",
+          body: request,
+          signal,
+          parse: parsePredictionComparison,
+        }))
+  );
+}
+
 /** Ask the backend what the model would receive and whether the order is in range. */
 export function requestPredictionPreview(
   request: PredictionRequest,
@@ -79,4 +97,10 @@ export function getModelInfo(signal?: AbortSignal): Promise<ModelInfo> {
 export function getModelList(signal?: AbortSignal): Promise<ModelList> {
   if (config.predictionMode === "mock") return Promise.resolve(MOCK_MODEL_LIST);
   return apiRequest("/api/models", { signal, parse: parseModelList });
+}
+
+/** The rider-assigned models the API serves. */
+export function getAssignedModelList(signal?: AbortSignal): Promise<ModelList> {
+  if (config.predictionMode === "mock") return Promise.resolve(MOCK_MODEL_LIST);
+  return apiRequest("/api/models/assigned", { signal, parse: parseModelList });
 }

@@ -21,6 +21,9 @@ export const baselineModel: ModelReportEntry | undefined = modelReport.models.fi
   (model) => model.id === "median",
 );
 
+export const assignedReport = modelReport.assigned;
+export const assignedSelected = assignedReport.models.find((model) => model.selected) ?? assignedReport.models[0];
+
 export const modelSeries = modelReport.models.map((model) => ({
   id: model.id,
   name: model.name,

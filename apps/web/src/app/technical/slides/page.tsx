@@ -12,6 +12,8 @@ import { SlideDeck } from "@/components/technical/SlideDeck";
 import {
   MODEL_COLORS,
   PARTITION_COLORS,
+  assignedReport,
+  assignedSelected,
   baselineModel,
   eda,
   formatCount,
@@ -57,8 +59,8 @@ export default function SlidesPage() {
       body: (
         <Slide kicker="Smart Food Delivery Time Prediction" title="Predicting how long a food delivery takes" titlePage>
           <p>
-            A machine learning model that estimates delivery minutes from what&apos;s known when the customer orders,
-            served in a live demo app.
+            Machine learning models that estimate delivery minutes from what&apos;s known when the customer orders,
+            then again once a rider accepts the order, served in a live demo app.
           </p>
         </Slide>
       ),
@@ -69,8 +71,8 @@ export default function SlidesPage() {
         <Slide kicker="The problem" title="When will my food arrive?">
           <ul>
             <li>Predict the minutes from placing an order to receiving it.</li>
-            <li>Use only what the app knows at that moment: where, when and what is ordered.</li>
-            <li>Weather, traffic and the rider are unknown when the customer presses order.</li>
+            <li>Use only what the app knows at that moment: where and when the order is placed.</li>
+            <li>Weather, traffic and the rider are unknown until a rider accepts, so they update the estimate then.</li>
           </ul>
         </Slide>
       ),
@@ -122,15 +124,16 @@ export default function SlidesPage() {
             </div>
             <div>
               <p>
-                <strong>Not known, so not used</strong>
+                <strong>Known once a rider is assigned</strong>
               </p>
               <ul>
                 <li>
                   Traffic jam: {formatFixed(traffic?.find((g) => g.value === "jam")?.mean ?? 0, 0)} min against{" "}
                   {formatFixed(traffic?.find((g) => g.value === "low")?.mean ?? 0, 0)} in low traffic
                 </li>
-                <li>Weather, rider rating and age</li>
+                <li>Weather, rider rating and vehicle condition</li>
                 <li>Orders the rider carries at once</li>
+                <li>Rider age also matters, but is left out on purpose</li>
               </ul>
             </div>
           </div>
@@ -154,7 +157,7 @@ export default function SlidesPage() {
     {
       title: "Road distance",
       body: (
-        <Slide kicker="Features" title="Six inputs, all known at order time">
+        <Slide kicker="Features" title={`${modelReport.features.length} checkout inputs, all known at order time`}>
           <ul>
             {modelReport.features.map((feature) => (
               <li key={feature.column}>
@@ -162,6 +165,14 @@ export default function SlidesPage() {
               </li>
             ))}
           </ul>
+          <p>
+            Once a rider is assigned, add{" "}
+            {assignedReport.features
+              .filter((feature) => !feature.checkout)
+              .map((feature) => feature.label.toLowerCase())
+              .join(", ")}
+            .
+          </p>
           <p>Road distance comes from the same OSRM route in training and in the app, never a straight line.</p>
         </Slide>
       ),
@@ -231,12 +242,40 @@ export default function SlidesPage() {
       ),
     },
     {
+      title: "Rider assigned",
+      body: (
+        <Slide
+          kicker="Second estimate"
+          title={`With a rider: ${formatFixed(assignedSelected.test.mae)} minutes off on average`}
+        >
+          <BarList
+            format="minutes"
+            labelWidth="10rem"
+            series={[
+              { id: "checkout", name: "At checkout", color: "var(--color-text-subtle)" },
+              { id: "assigned", name: "Rider assigned", color: "var(--series-1)" },
+            ]}
+            rows={assignedReport.models.map((model) => ({
+              label: model.name,
+              emphasis: model.selected,
+              values: { checkout: model.checkout_test_mae, assigned: model.test.mae },
+            }))}
+          />
+          <p>
+            Same test orders. R² rises from {formatFixed(selectedModel.test.r2, 2)} to{" "}
+            {formatFixed(assignedSelected.test.r2, 2)}.
+          </p>
+        </Slide>
+      ),
+    },
+    {
       title: "Limits",
       body: (
         <Slide kicker="Honest limits" title="What the model can't see">
           <ul>
             <li>
-              The selected model&apos;s R² of {formatFixed(selectedModel.test.r2, 2)} leaves most variation unexplained.
+              At checkout, an R² of {formatFixed(selectedModel.test.r2, 2)} leaves most variation unexplained. The
+              rider-assigned estimate explains {formatFixed(assignedSelected.test.r2 * 100, 0)}%.
             </li>
             <li>
               Orders that took {longest.label} are predicted about {formatFixed(Math.abs(longestBias.bias), 0)} minutes
@@ -252,7 +291,7 @@ export default function SlidesPage() {
       body: (
         <Slide kicker="Live demo" title="Try it" titlePage>
           <p>Pick a restaurant, drop a pin, choose an order time and compare the checkout models.</p>
-          <p>Open the scenario panel to try different riders, ratings, traffic and weather.</p>
+          <p>After predicting, change the assigned rider, traffic and weather to see the estimate update.</p>
           <p>
             <Link href="/restaurants" className="button button-primary button-lg">
               Start the demo

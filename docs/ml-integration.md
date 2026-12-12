@@ -34,11 +34,27 @@ Training and the app use OSRM's driving profile and reject points more than 500 
 
 Order type, weekday, and estimated drive time made negligible differences in the validation comparisons. The [EDA notebook](../apps/backend/ml/notebooks/03_exploratory_analysis.ipynb) shows the feature comparisons and the four-input selection.
 
-These Kaggle columns are deliberately not model inputs:
+### Rider-assigned inputs
 
-- **Weather and traffic** are described on Kaggle as measured during delivery, so they aren't known when the customer orders.
-- **Rider age, rating, vehicle, vehicle condition, and multiple deliveries** depend on rider assignment, which the app doesn't have.
-- **Pickup time** happens after the order is placed.
+A second set of models, configured under `serving.assigned_model_features`, updates the estimate once a rider accepts the order. They use the four checkout columns plus:
+
+| Model column | In the app (`rider` in the request) | Values |
+| --- | --- | --- |
+| `Delivery_person_Ratings` | `rating` | 1 to 5 |
+| `Vehicle_condition` | `vehicle_condition` | 0 to 3 |
+| `multiple_deliveries` | `extra_deliveries`: other orders on the same trip | 0 to 3 |
+| `Weather_conditions` | `weather` | `sunny`, `cloudy`, `windy`, `fog`, `sandstorms`, `stormy` |
+| `Road_traffic_density` | `traffic` | `low`, `medium`, `high`, `jam` |
+
+Weather and traffic are described on Kaggle as measured during delivery. The app treats them as the conditions when the rider accepts, which is the closest a real app can get.
+
+These Kaggle columns are deliberately not inputs to either set. `ml.scripts.export_report` measures what adding each one would change, and the training page shows the result.
+
+- **Rider age** would lower validation MAE by 0.74 minutes. It is a personal trait the rider can't change, so it stays out.
+- **Rider ID** would memorize riders in the data and fail for every new rider.
+- **Vehicle type, order type, and weekday** change validation MAE by 0.02 minutes or less.
+- **OSRM drive time** repeats the road distance.
+- **Pickup time** happens after the rider is assigned.
 
 ## Train and connect the model
 
@@ -66,7 +82,9 @@ The trainer uses orders with usable road distances inside the app's supported de
 | `test_predictions.csv` | Actual minutes and `predicted_<id>` for every test order |
 | `evaluation.png` | Actual against predicted, and the error histogram, for the selected model |
 
-After training, run `python -m ml.scripts.export_report` to refresh the technical pages' data in `apps/web/public/report/`.
+The trainer then repeats this for the rider-assigned inputs and writes the same files to `ml/artifacts/v1/assigned/`. Pass `--stage checkout` or `--stage assigned` to train only one set. The API reads the assigned models from `ASSIGNED_MODEL_DIR`, which defaults to that folder.
+
+After training, run `python -m ml.scripts.export_report` to refresh the technical pages' data in `apps/web/public/report/`. It requires both sets, trained on the same data and split.
 
 #### Evaluation on the Zomato dataset
 
@@ -121,7 +139,6 @@ Only load `model.joblib` files from a source you trust, because loading one can 
   "delivery_longitude": 77.628179,
   "road_distance_km": 4.6892,
   "route_duration_minutes": 7.47,
-  "order_type": "meal",
   "is_festival": false,
   "order_placed_at": "2026-11-23T19:00:00+05:30"
 }
@@ -162,6 +179,12 @@ Add `"model_id": "decision_tree"` to predict with a specific model. The response
 
 A model that couldn't load has a null prediction and a `detail`. The request fails with HTTP 503 only when no model can predict. In demo mode, both endpoints serve a single `demo` model.
 
+**Rider assigned:** `POST /api/predict/assigned` takes the same request plus a `rider` and returns the same shape from the rider-assigned models. Without `rider` it returns HTTP 422. `GET /api/models/assigned` lists those models.
+
+```json
+"rider": { "rating": 4.7, "vehicle_condition": 1, "extra_deliveries": 1, "weather": "sunny", "traffic": "low" }
+```
+
 ## Input limits
 
 Limits live under `serving` in [`dataset.yaml`](../apps/backend/ml/configs/dataset.yaml).
@@ -194,7 +217,7 @@ docker run -t -i -p 5000:5000 -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backen
 
 ## Changing the features
 
-1. Add the column to `serving.model_features` and `SUPPORTED_MODEL_COLUMNS`.
-2. Add it to `PredictionRequest`, `DeliveryFeatures`, and `to_model_input()`.
+1. Add the column to `serving.model_features` (checkout) or `serving.assigned_model_features` (rider assigned), and to `SUPPORTED_MODEL_COLUMNS`.
+2. Add it to `PredictionRequest` (or `AssignedRider`), `DeliveryFeatures`, and `to_model_input()`.
 3. Add its pandas type to `MODEL_INPUT_DTYPES` in `model.py`.
 4. Add it to [`types/prediction.ts`](../apps/web/src/types/prediction.ts) and [`prediction-request.ts`](../apps/web/src/lib/prediction-request.ts).

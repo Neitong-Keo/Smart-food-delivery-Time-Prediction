@@ -441,28 +441,55 @@
   line-height: 1.4;
 }
 
-.delivery-scenarios {
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
+.segmented-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.rider-assignment {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
   border-top: 1px solid var(--color-border);
 }
 
-.delivery-scenarios summary {
-  padding-block: var(--space-2);
-  cursor: pointer;
-  font-weight: var(--weight-medium);
+.rider-assignment-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.005em;
 }
 
-.delivery-scenario-fields {
+.rider-assignment > .field-hint {
+  margin-top: calc(var(--space-3) * -1);
+}
+
+.rider-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: var(--space-3);
-  margin-block: var(--space-3);
 }
 
-.delivery-scenario-estimate strong {
-  margin-inline-start: var(--space-1);
+.rider-estimate {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.rider-estimate-time {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+}
+
+.rider-estimate-time strong {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 
 .check-row {

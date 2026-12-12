@@ -11,7 +11,6 @@ import type {
   PredictionRequest,
   PredictionResponse,
 } from "@/types/prediction";
-import { ORDER_TYPES } from "@/types/prediction";
 import type { Restaurant, RestaurantListResponse } from "@/types/restaurant";
 
 type UnknownRecord = Record<string, unknown>;
@@ -212,9 +211,6 @@ export function findPredictionRequestError(request: PredictionRequest): string |
   }
   if (!(request.route_duration_minutes >= 0)) {
     return "The route duration is invalid. Set the delivery location again.";
-  }
-  if (!ORDER_TYPES.some((type) => type.value === request.order_type)) {
-    return "Choose an order type.";
   }
   return null;
 }

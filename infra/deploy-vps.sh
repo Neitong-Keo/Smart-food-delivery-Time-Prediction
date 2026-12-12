@@ -60,7 +60,7 @@ fi
 "${compose[@]}" build api
 "${compose[@]}" build web
 "${compose[@]}" run --rm --no-deps api python -c \
-  'from app.main import app; models = app.state.models; assert all(m.predictor.status == "live" for m in models.models)'
+  'from app.main import app; s = app.state; assert all(m.predictor.status == "live" for r in (s.models, s.assigned_models) for m in r.models)'
 
 if "${compose[@]}" up -d --no-build --wait --wait-timeout 120 && smoke_test; then
   if [[ $current != "$revision" ]]; then

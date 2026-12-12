@@ -8,6 +8,8 @@ const STATUS_LABEL = { live: "Live", demo: "Demo rule", unavailable: "Couldn't l
 /** Which models the running API serves right now, for the demo. */
 export function ServingStatus() {
   const { list, error, retry } = useModelList();
+  const { list: assigned } = useModelList("assigned");
+  const assignedById = new Map(assigned?.models.map((model) => [model.id, model]));
 
   if (error) {
     return (
@@ -40,23 +42,32 @@ export function ServingStatus() {
             <thead>
               <tr>
                 <th scope="col">Model</th>
-                <th scope="col">Status</th>
+                <th scope="col">Checkout</th>
+                <th scope="col" className="is-numeric">
+                  Test MAE
+                </th>
+                <th scope="col">Rider assigned</th>
                 <th scope="col" className="is-numeric">
                   Test MAE
                 </th>
               </tr>
             </thead>
             <tbody>
-              {list.models.map((model) => (
-                <tr key={model.id} className={model.selected ? "is-highlighted" : undefined}>
-                  <th scope="row">
-                    {model.name}
-                    {model.selected && <span className="tag">Selected</span>}
-                  </th>
-                  <td>{model.detail ?? STATUS_LABEL[model.status]}</td>
-                  <td className="is-numeric">{model.test ? `${model.test.mae.toFixed(2)} min` : "Not recorded"}</td>
-                </tr>
-              ))}
+              {list.models.map((model) => {
+                const rider = assignedById.get(model.id);
+                return (
+                  <tr key={model.id} className={model.selected ? "is-highlighted" : undefined}>
+                    <th scope="row">
+                      {model.name}
+                      {model.selected && <span className="tag">Selected</span>}
+                    </th>
+                    <td>{model.detail ?? STATUS_LABEL[model.status]}</td>
+                    <td className="is-numeric">{model.test ? `${model.test.mae.toFixed(2)} min` : "Not recorded"}</td>
+                    <td>{rider ? (rider.detail ?? STATUS_LABEL[rider.status]) : "Not served"}</td>
+                    <td className="is-numeric">{rider?.test ? `${rider.test.mae.toFixed(2)} min` : "—"}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

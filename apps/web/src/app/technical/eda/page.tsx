@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { BarList } from "@/components/charts/BarList";
 import { BoxPlotChart } from "@/components/charts/BoxPlotChart";
@@ -10,16 +11,17 @@ import { eda, formatCount, formatFixed } from "@/lib/report";
 export const metadata: Metadata = { title: "Exploratory analysis" };
 
 const MODEL_INPUT = { label: "Checkout input" } as const;
-const SCENARIO_INPUT = { label: "Scenario input" } as const;
+const ASSIGNED_INPUT = { label: "Rider-assigned input" } as const;
 const NOT_USED = { label: "Not used", tone: "muted" } as const;
-const SCENARIO_COLUMNS = new Set(["Weather_conditions", "Road_traffic_density", "multiple_deliveries", "Delivery_person_Ratings"]);
 const CATEGORY_NOTES: Record<string, string> = {
   Type_of_order: "All four types take about the same time. Dropping it barely changed validation error.",
   Festival: "About 45 min against 26. Rare, but a big effect.",
   City: "Semi-urban is far slower. Metropolitan is a few minutes slower than urban.",
-  Weather_conditions: "Sunny is faster. Recorded during delivery, so scenario only.",
-  Road_traffic_density: "A jam adds about 10 min over low traffic. Scenario only.",
-  multiple_deliveries: "2 or 3 extra deliveries take longer. Scenario only.",
+  Weather_conditions: "Sunny is faster. Known once a rider is assigned, not at checkout.",
+  Road_traffic_density: "A jam adds about 10 min over low traffic. Known once a rider is assigned.",
+  multiple_deliveries: "2 or 3 extra deliveries take far longer. Known once a rider is assigned.",
+  Vehicle_condition: "Condition 0 is about 6 min slower. Known once a rider is assigned.",
+  Type_of_vehicle: "Motorcycles are about 3 min slower. Not used: no gain once vehicle condition is known.",
 };
 
 function hourLabel(hour: number): string {
@@ -33,10 +35,10 @@ function hourLabel(hour: number): string {
   return `${displayHour} ${period}`;
 }
 
-function inputLabel(row: { column: string; model_input: boolean }): string | undefined {
+function inputLabel(row: { column: string; model_input: boolean; assigned_input: boolean }): string | undefined {
   if (row.column === "Restaurant_latitude") return "Used for routing";
   if (row.model_input) return MODEL_INPUT.label;
-  if (SCENARIO_COLUMNS.has(row.column)) return SCENARIO_INPUT.label;
+  if (row.assigned_input) return ASSIGNED_INPUT.label;
   return undefined;
 }
 
@@ -63,11 +65,12 @@ export default function EdaPage() {
       </header>
 
       <div className="callout">
-        <p className="callout-title">Checkout inputs must be known at checkout</p>
+        <p className="callout-title">Each input must be known when its estimate is made</p>
         <p>
-          Weather, traffic, rider details and extra deliveries matter, but they&apos;re recorded during delivery or
-          depend on the rider. Training on them would inflate test scores, so the checkout models skip them. Some feed
-          the demo&apos;s <strong>Scenario input</strong>; the rest are <strong>Not used</strong>.
+          Weather, traffic, rider details and extra deliveries matter, but nobody knows them until a rider accepts the
+          order. The checkout models skip them; the rider-assigned models use them, tagged{" "}
+          <strong>Rider-assigned input</strong>. The rest are <strong>Not used</strong>:{" "}
+          <Link href="/technical/training#left-out-title">see why</Link>.
         </p>
       </div>
 
@@ -160,14 +163,14 @@ export default function EdaPage() {
         <p>Box: middle half. Line: median. Whiskers: 1.5× box width. Hover for numbers.</p>
         <div className="figure-grid">
           {categories.map((category) => {
-            let tag: typeof MODEL_INPUT | typeof SCENARIO_INPUT | typeof NOT_USED = NOT_USED;
+            let tag: typeof MODEL_INPUT | typeof ASSIGNED_INPUT | typeof NOT_USED = NOT_USED;
             let color = "var(--color-text-subtle)";
 
             if (category.model_input) {
               tag = MODEL_INPUT;
               color = "var(--series-1)";
-            } else if (SCENARIO_COLUMNS.has(category.column)) {
-              tag = SCENARIO_INPUT;
+            } else if (category.assigned_input) {
+              tag = ASSIGNED_INPUT;
               color = "var(--series-4)";
             }
 
@@ -290,7 +293,7 @@ export default function EdaPage() {
         <ChartFigure
           title="Correlation with delivery time"
           description="Pearson correlation with delivery time. Blue rises with it, red falls."
-          takeaway="Multiple deliveries and rider rating correlate most (both scenario inputs). Among checkout inputs, road distance leads."
+          takeaway="Multiple deliveries and rider rating correlate most (both rider-assigned inputs). Among checkout inputs, road distance leads."
           table={{
             columns: [
               { label: "Column" },

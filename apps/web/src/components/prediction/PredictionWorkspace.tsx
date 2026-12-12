@@ -8,12 +8,12 @@ import { useState } from "react";
 import { RouteSteps } from "@/components/flow/RouteSteps";
 import { WorkspaceSkeleton } from "@/components/flow/WorkspaceSkeleton";
 import { DeliveryMap } from "@/components/maps/DeliveryMap";
-import { DeliveryScenarios } from "@/components/prediction/DeliveryScenarios";
 import { ModelPicker, type ModelOption } from "@/components/prediction/ModelPicker";
 import { OrderTimePicker } from "@/components/prediction/OrderTimePicker";
 import { PredictionInputs } from "@/components/prediction/PredictionInputs";
 import { PredictionIssues } from "@/components/prediction/PredictionIssues";
 import { PredictionResult } from "@/components/prediction/PredictionResult";
+import { RiderAssignment } from "@/components/prediction/RiderAssignment";
 import { Notice } from "@/components/ui/Notice";
 import { useDeliveryDraft, type DeliveryDraft } from "@/hooks/use-delivery-draft";
 import { useDeliveryRoute } from "@/hooks/use-delivery-route";
@@ -24,9 +24,8 @@ import { usePredictionPreview } from "@/hooks/use-prediction-preview";
 import { useRestaurant } from "@/hooks/use-restaurants";
 import { buildPredictionRequest } from "@/lib/prediction-request";
 import { historyRepository } from "@/services/history/history.repository";
-import { ORDER_TYPES } from "@/types/prediction";
 
-type OrderDetails = Partial<Pick<DeliveryDraft, "orderType" | "isFestival" | "orderPlacedAt">>;
+type OrderDetails = Partial<Pick<DeliveryDraft, "isFestival" | "orderPlacedAt">>;
 
 export function PredictionWorkspace() {
   const router = useRouter();
@@ -49,7 +48,6 @@ export function PredictionWorkspace() {
           restaurant,
           location,
           route,
-          orderType: draft.orderType,
           isFestival: draft.isFestival,
           orderPlacedAt: draft.orderPlacedAt,
         }
@@ -127,7 +125,7 @@ export function PredictionWorkspace() {
         state.result.predictions[0])
       : null;
 
-  /** A changed input makes the old result wrong, so clear it, as for order type. */
+  /** A changed input makes the old result wrong, so clear it. */
   const updateOrder = (details: OrderDetails) => {
     setOrderDetails(details);
     reset();
@@ -139,7 +137,6 @@ export function PredictionWorkspace() {
       restaurant,
       location,
       route,
-      orderType: draft.orderType,
       isFestival: draft.isFestival,
       orderPlacedAt: draft.orderPlacedAt,
     });
@@ -247,24 +244,6 @@ export function PredictionWorkspace() {
               </Notice>
             )}
 
-            <fieldset className="order-type-group">
-              <legend>Order type</legend>
-              <div className="segmented">
-                {ORDER_TYPES.map((type) => (
-                  <label key={type.value} className="segment">
-                    <input
-                      type="radio"
-                      name="order-type"
-                      value={type.value}
-                      checked={draft.orderType === type.value}
-                      onChange={() => updateOrder({ orderType: type.value })}
-                    />
-                    <span>{type.label}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
             <OrderTimePicker
               value={draft.orderPlacedAt}
               timeZone={restaurant.time_zone}
@@ -318,13 +297,12 @@ export function PredictionWorkspace() {
             </button>
           )}
 
-          {routeReady && !isBlocked && (
-            <DeliveryScenarios
-              distanceKm={route.distanceKm}
-              area={restaurant.city_type}
-              festival={draft.isFestival}
-              orderPlacedAt={draft.orderPlacedAt}
-              timeZone={restaurant.time_zone}
+          {state.status === "success" && route && !isBlocked && (
+            <RiderAssignment
+              input={{ restaurant, location, route, isFestival: draft.isFestival }}
+              placedAt={state.placedAt}
+              checkout={state.result}
+              modelId={modelId}
             />
           )}
         </div>

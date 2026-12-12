@@ -5,9 +5,12 @@ import { BarList } from "@/components/charts/BarList";
 import { ChartFigure, DataTable } from "@/components/charts/ChartFigure";
 import {
   MODEL_COLORS,
+  assignedReport,
+  assignedSelected,
   eda,
   formatFixed,
   formatParameters,
+  formatSigned,
   modelReport,
   selectedModel,
 } from "@/lib/report";
@@ -21,19 +24,36 @@ const GRIDS: Record<string, string> = {
   xgboost: "Depth 3 or 5 × learning rate 0.03 or 0.1 × 150 or 300 trees: 8 combinations.",
 };
 
-const SCENARIO_INPUTS = [
-  { name: "Driver", description: "A historical Bengaluru rider profile." },
-  { name: "Rider rating", description: "The driver’s median rating, or pick another." },
-  { name: "Weather", description: "For example sunny or fog." },
-  { name: "Traffic", description: "For example low or jam." },
-  { name: "Additional deliveries", description: "Other orders on the same trip." },
+// Every dataset column that isn't an input, and why. `measured` links to a validation check.
+const LEFT_OUT: { name: string; why: string; measured?: string }[] = [
+  {
+    name: "Rider age",
+    why: "A personal trait the rider can't change. An estimate that adds minutes for older riders could shape how riders are assigned or judged, so it stays out even though it would help.",
+    measured: "Delivery_person_Age",
+  },
+  {
+    name: "Rider ID",
+    why: "One-hot encoding it would memorize the riders in the data. It fails for every new rider, and the ID also encodes the city.",
+  },
+  { name: "Vehicle type", why: "Adds nothing once vehicle condition is known.", measured: "Type_of_vehicle" },
+  { name: "Order type", why: "Snacks, meals, drinks and buffets all take about the same time.", measured: "Type_of_order" },
+  { name: "Day of week", why: "No effect once the order hour is known.", measured: "order_day_of_week" },
+  { name: "OSRM drive time", why: "Says the same as road distance.", measured: "route_duration_minutes" },
+  { name: "Straight-line distance", why: "Replaced by road distance, which is what riders actually drive." },
+  { name: "Pickup time", why: "Happens after the rider is assigned, so neither estimate can know it." },
+  {
+    name: "Coordinates",
+    why: "Used to measure the road distance. As inputs they would memorize places, and the dataset's delivery points look shifted.",
+  },
 ];
 
 export default function TrainingPage() {
   const tuned = modelReport.models.filter((model) => model.trials.length > 0);
   const baseline = modelReport.models.find((model) => model.id === "median");
   const checkoutInputCount = modelReport.features.length;
-  const scenarioInputCount = checkoutInputCount + SCENARIO_INPUTS.length;
+  const checks = assignedReport.feature_checks;
+  const checkFor = (column?: string) => checks.additions.find((row) => row.column === column);
+  const age = checkFor("Delivery_person_Age");
 
   const road = eda.correlation.find((row) => row.column === "road_distance_km");
   const straight = eda.correlation.find((row) => row.column === "distance_km");
@@ -47,7 +67,8 @@ export default function TrainingPage() {
         <p className="tech-eyebrow">5. Features and training</p>
         <h1 className="page-heading">Delivery estimate inputs and training</h1>
         <p className="tech-lede">
-          Checkout ETA: how long will this order take? Scenario ETA: what if the rider or conditions change?
+          Two estimates per order. At checkout, only the order is known. Once a rider accepts it, the rider and the
+          conditions are known too, and the estimate updates.
         </p>
       </header>
 
@@ -84,18 +105,67 @@ export default function TrainingPage() {
         />
       </section>
 
-      <section className="tech-section" aria-labelledby="scenario-inputs-title">
-        <h2 id="scenario-inputs-title">Demo scenario ETA inputs ({scenarioInputCount})</h2>
+      <section className="tech-section" aria-labelledby="assigned-inputs-title">
+        <h2 id="assigned-inputs-title">Rider-assigned ETA inputs ({assignedReport.features.length})</h2>
         <p>
-          A separate model adds {SCENARIO_INPUTS.length} choices to the {checkoutInputCount} checkout inputs. Try it
-          under <strong>Compare drivers and delivery conditions</strong>, for example by switching traffic from Low to
-          Jam.
+          The same {assignedReport.models.length} model types, trained again on the same split with{" "}
+          {assignedReport.features.length - checkoutInputCount} more inputs. In the demo they appear under{" "}
+          <strong>Rider assigned</strong> after the first prediction. {assignedSelected.name} has the lowest validation
+          error, as at checkout: its test error falls from {formatFixed(selectedModel.test.mae)} to{" "}
+          <strong>{formatFixed(assignedSelected.test.mae)} min</strong>.
         </p>
-        <ul className="bullets">
-          {SCENARIO_INPUTS.map(({ name, description }) => (
-            <li key={name}><strong>{name}.</strong> {description}</li>
-          ))}
-        </ul>
+        <DataTable
+          table={{
+            columns: [
+              { label: "Input" },
+              { label: "Known from" },
+              { label: "Where the app gets it" },
+              { label: `Importance (${assignedSelected.name})`, numeric: true },
+            ],
+            rows: assignedReport.features.map((feature) => [
+              feature.label,
+              feature.checkout ? "Checkout" : "Rider assigned",
+              feature.source,
+              `+${formatFixed(Math.max(0, feature.importance ?? 0))} min`,
+            ]),
+          }}
+        />
+        <p>
+          Traffic takes over most of what order hour said at checkout: rush hour and jams happen at the same times.
+          Weather and traffic are the conditions when the rider accepts; the dataset recorded them during the delivery,
+          which is minutes later.
+        </p>
+      </section>
+
+      <section className="tech-section" aria-labelledby="left-out-title">
+        <h2 id="left-out-title">Inputs left out and why</h2>
+        <p>
+          The dataset has more columns than either estimate uses. Each one below was left out on purpose. Where a number
+          is shown, it is the change in {checks.model_name}&apos;s validation MAE when that column is added to the
+          rider-assigned inputs ({formatFixed(checks.base_validation_mae)} min without it). Negative means it would
+          help.
+        </p>
+        <DataTable
+          table={{
+            columns: [{ label: "Column" }, { label: "Why it isn't an input" }, { label: "If added", numeric: true }],
+            rows: LEFT_OUT.map(({ name, why, measured }) => {
+              const check = checkFor(measured);
+              return [name, why, check ? `${formatSigned(check.change, 2)} min` : "Not tested"];
+            }),
+          }}
+        />
+        <p>
+          Weather, traffic, rider rating, vehicle condition and other orders on the trip are not checkout inputs. When
+          the customer orders, no rider has accepted yet, and training on information the app won&apos;t have would make
+          the test scores look better than real use.
+          {age && age.change < 0 && (
+            <>
+              {" "}
+              Rider age is the only left-out column that would help: about {formatFixed(Math.abs(age.change))} min less
+              error. That is the price of keeping it out.
+            </>
+          )}
+        </p>
       </section>
 
       <section className="tech-section" aria-labelledby="road-title">

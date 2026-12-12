@@ -13,14 +13,11 @@ import {
 import { isValidLatLng } from "@/lib/geo";
 import { isZonedIsoString } from "@/lib/order-time";
 import type { DeliveryLocation, RouteSummary } from "@/types/location";
-import type { OrderType } from "@/types/prediction";
-import { ORDER_TYPES } from "@/types/prediction";
 
 export interface DeliveryDraft {
   restaurantId: string | null;
   location: DeliveryLocation | null;
   route: RouteSummary | null;
-  orderType: OrderType;
   isFestival: boolean;
   /** Chosen order time in the restaurant's local time, with its UTC offset. Null means "now". */
   orderPlacedAt: string | null;
@@ -35,7 +32,7 @@ interface DeliveryDraftContextValue {
   setLocation: (location: DeliveryLocation) => void;
   setRoute: (route: RouteSummary | null) => void;
   setOrderDetails: (
-    details: Partial<Pick<DeliveryDraft, "orderType" | "isFestival" | "orderPlacedAt" | "modelId">>,
+    details: Partial<Pick<DeliveryDraft, "isFestival" | "orderPlacedAt" | "modelId">>,
   ) => void;
   resetDraft: () => void;
 }
@@ -45,7 +42,6 @@ const EMPTY_DRAFT: DeliveryDraft = {
   restaurantId: null,
   location: null,
   route: null,
-  orderType: "meal",
   isFestival: false,
   orderPlacedAt: null,
   modelId: null,
@@ -64,9 +60,6 @@ function readStoredDraft(): DeliveryDraft {
       restaurantId: typeof stored.restaurantId === "string" ? stored.restaurantId : null,
       location,
       route: location && stored.route?.key ? stored.route : null,
-      orderType: ORDER_TYPES.some((type) => type.value === stored.orderType)
-        ? (stored.orderType as OrderType)
-        : "meal",
       isFestival: stored.isFestival === true,
       orderPlacedAt:
         typeof stored.orderPlacedAt === "string" && isZonedIsoString(stored.orderPlacedAt)
