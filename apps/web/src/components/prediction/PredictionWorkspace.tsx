@@ -49,7 +49,6 @@ export function PredictionWorkspace() {
   const engine = useMapEngine();
   const { location } = draft;
   const { route, status: routeStatus, warning, retry: retryRoute } = useDeliveryRoute(restaurant, location);
-  const [riderOn, setRiderOn] = useState(false);
   const [rider, setRider] = useState<AssignedRider>(DEFAULT_RIDER);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const now = useCurrentMinute();
@@ -70,12 +69,12 @@ export function PredictionWorkspace() {
         : null,
     [restaurant, location, route, routeReady, isBlocked, draft.isFestival, placedAt],
   );
+  // The rider-assigned models give the estimate; the checkout ones show what the rider changed.
   const checkout = useLiveComparison(request, null);
-  const assigned = useLiveComparison(riderOn ? request : null, rider);
-  const active = riderOn ? assigned : checkout;
+  const active = useLiveComparison(request, rider);
 
   // Any change makes a saved result stale, so it can be saved again.
-  const activeKey = JSON.stringify({ request, rider: riderOn ? rider : null });
+  const activeKey = JSON.stringify({ request, rider });
   useEffect(() => setSaveState("idle"), [activeKey]);
 
   if (!isHydrated || (draft.restaurantId && status === "loading")) {
@@ -204,7 +203,7 @@ export function PredictionWorkspace() {
             </label>
           </section>
 
-          <RiderControls rider={rider} onChange={setRider} enabled={riderOn} onToggle={setRiderOn} />
+          <RiderControls rider={rider} onChange={setRider} />
 
           {/* Range warnings appear with the result; only a refusal belongs here. */}
           {preview && <PredictionIssues issues={preview.issues.filter((issue) => issue.severity === "blocked")} />}
@@ -219,8 +218,8 @@ export function PredictionWorkspace() {
           {!isBlocked && (
             <PredictionResult
               result={result}
-              checkout={riderOn ? shownResult(checkout) : null}
-              riderAssigned={riderOn}
+              checkout={shownResult(checkout)}
+              riderAssigned
               isUpdating={active.status === "loading"}
               error={active.status === "error" ? active.message : null}
               placedAt={placedAt}

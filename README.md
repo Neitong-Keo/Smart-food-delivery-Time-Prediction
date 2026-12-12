@@ -69,7 +69,7 @@ Open [http://localhost:3600](http://localhost:3600), then:
 3. Select **Confirm delivery location**.
 4. Choose the order time (now, or a day and time in the restaurant's time zone). All five models run as soon as the route is ready, and again whenever a setting changes.
 5. The table ranks the models by accuracy: each one's average error on the 300 test orders most like this order. The top model's prediction is the headline number.
-6. Turn on **Rider assigned** and set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. The rider-assigned models take over, and the table shows each change against checkout.
+6. Under **Assigned rider**, set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. The estimate uses the rider-assigned models, and the table shows how far each one moved from its checkout estimate.
 7. Open **Technical** for the report, or **Prediction history** in the footer for past predictions.
 
 Press `Ctrl+C` in each terminal to stop the app.

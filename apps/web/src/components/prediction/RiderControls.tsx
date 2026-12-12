@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Bike } from "lucide-react";
 import { useId } from "react";
@@ -27,13 +27,12 @@ interface SegmentsProps<T extends string | number> {
   name: string;
   value: T;
   options: readonly T[];
-  disabled: boolean;
   onChange: (value: T) => void;
 }
 
-function Segments<T extends string | number>({ legend, name, value, options, disabled, onChange }: SegmentsProps<T>) {
+function Segments<T extends string | number>({ legend, name, value, options, onChange }: SegmentsProps<T>) {
   return (
-    <fieldset className="order-type-group" disabled={disabled}>
+    <fieldset className="order-type-group">
       <legend>{legend}</legend>
       <div className="segmented" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
         {options.map((option) => (
@@ -50,32 +49,18 @@ function Segments<T extends string | number>({ legend, name, value, options, dis
 interface RiderControlsProps {
   rider: AssignedRider;
   onChange: (rider: AssignedRider) => void;
-  enabled: boolean;
-  onToggle: (enabled: boolean) => void;
 }
 
-/** Step two of an order: once a rider accepts, the estimate can use the rider and conditions. */
-export function RiderControls({ rider, onChange, enabled, onToggle }: RiderControlsProps) {
+/** The assigned rider and the conditions on the trip. Every change re-runs the models. */
+export function RiderControls({ rider, onChange }: RiderControlsProps) {
   const id = useId();
   const update = (change: Partial<AssignedRider>) => onChange({ ...rider, ...change });
 
   return (
-    <section className={`config-card ${enabled ? "" : "is-off"}`} aria-labelledby={`${id}-title`}>
-      <div className="config-card-header">
-        <h2 id={`${id}-title`} className="config-card-title">
-          <Bike size={17} aria-hidden /> Rider assigned
-        </h2>
-        <label className="switch">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={enabled}
-            onChange={(event) => onToggle(event.target.checked)}
-            aria-label="Use the rider-assigned models"
-          />
-          <span aria-hidden />
-        </label>
-      </div>
+    <section className="config-card" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className="config-card-title">
+        <Bike size={17} aria-hidden /> Assigned rider
+      </h2>
 
       <div className="config-grid">
         <div className="field">
@@ -85,7 +70,6 @@ export function RiderControls({ rider, onChange, enabled, onToggle }: RiderContr
           <Select
             id={`${id}-rating`}
             value={rider.rating}
-            disabled={!enabled}
             options={RATINGS.map((value) => ({ value, label: value.toFixed(1) }))}
             onChange={(rating) => update({ rating })}
           />
@@ -97,7 +81,6 @@ export function RiderControls({ rider, onChange, enabled, onToggle }: RiderContr
           <Select
             id={`${id}-weather`}
             value={rider.weather}
-            disabled={!enabled}
             options={WEATHER_OPTIONS.map((value) => ({ value, label: label(value) }))}
             onChange={(weather) => update({ weather })}
           />
@@ -109,7 +92,6 @@ export function RiderControls({ rider, onChange, enabled, onToggle }: RiderContr
         name={`${id}-traffic`}
         value={rider.traffic}
         options={TRAFFIC_OPTIONS}
-        disabled={!enabled}
         onChange={(traffic) => update({ traffic })}
       />
 
@@ -119,7 +101,6 @@ export function RiderControls({ rider, onChange, enabled, onToggle }: RiderContr
           name={`${id}-deliveries`}
           value={rider.extra_deliveries}
           options={EXTRA_DELIVERIES}
-          disabled={!enabled}
           onChange={(extra_deliveries) => update({ extra_deliveries })}
         />
         <Segments
@@ -127,7 +108,6 @@ export function RiderControls({ rider, onChange, enabled, onToggle }: RiderContr
           name={`${id}-vehicle`}
           value={rider.vehicle_condition}
           options={VEHICLE_CONDITIONS}
-          disabled={!enabled}
           onChange={(vehicle_condition) => update({ vehicle_condition })}
         />
       </div>
