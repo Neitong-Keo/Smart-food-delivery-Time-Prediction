@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { ChartFigure, DataTable } from "@/components/charts/ChartFigure";
-import { ColumnChart } from "@/components/charts/ColumnChart";
+import { NotebookFigure } from "@/components/charts/NotebookFigure";
 import { PARTITION_COLORS, formatCount, modelReport } from "@/lib/report";
 
 export const metadata: Metadata = { title: "Data split" };
@@ -21,9 +21,6 @@ const PURPOSE: Record<string, { key: keyof typeof PARTITION_COLORS; body: string
   },
 };
 
-const shortDate = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-
 /** Every calendar day from the first order to the last, so gaps in the data stay visible. */
 function calendarDays(daily: typeof modelReport.split.daily) {
   const byDate = new Map(daily.map((day) => [day.date, day]));
@@ -40,11 +37,6 @@ export default function SplitPage() {
   const { split } = modelReport;
   const days = calendarDays(split.daily);
   const used = split.partitions.reduce((sum, partition) => sum + partition.rows, 0);
-  const series = split.partitions.map((partition) => ({
-    id: PURPOSE[partition.name].key,
-    name: partition.name,
-    color: PARTITION_COLORS[PURPOSE[partition.name].key],
-  }));
 
   return (
     <>
@@ -89,7 +81,6 @@ export default function SplitPage() {
         title="Orders per day, by partition"
         description="One column per calendar day. Blank days have no orders."
         takeaway="The CSV has no orders dated Feb 19–28. The small Feb 19 bar is Feb 18 orders that roll past midnight."
-        legend={series.map((item) => ({ name: item.name, color: item.color }))}
         table={{
           columns: [
             { label: "Date" },
@@ -100,19 +91,7 @@ export default function SplitPage() {
           rows: days.map((day) => [day.date, day.training, day.validation, day.test]),
         }}
       >
-        <ColumnChart
-          ariaLabel="Stacked columns of orders per day, coloured by partition"
-          data={days.map((day) => ({
-            label: shortDate(day.date),
-            values: { training: day.training, validation: day.validation, test: day.test },
-          }))}
-          series={series}
-          stacked
-          yLabel="Orders"
-          unit="orders"
-          labelEvery={7}
-          height={280}
-        />
+        <NotebookFigure name="split-daily" alt="Stacked columns of orders per day, coloured by partition" />
       </ChartFigure>
 
       <section className="tech-section" aria-labelledby="purpose-title">

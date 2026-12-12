@@ -6,8 +6,8 @@ The project estimates food delivery duration in minutes, first from what is know
 
 - **Next.js frontend** runs on port `3600`. [Frontend source](../apps/web/src/)
   - **Demo**: `/` (landing) → `/restaurants` → `/delivery` (map) → `/predict`. The predict page lets you choose the order time and the assigned rider, then compares five models for the same order. `/history` (browser-stored past predictions) and `/explore` (an illustrative route explorer that doesn't use the model) are linked from the footer.
-  - **Technical**: `/technical` and six sections in reading order: `/data`, `/eda`, `/outliers`, `/split`, `/training` and `/evaluation`. They share a sidebar layout in [`app/technical/layout.tsx`](../apps/web/src/app/technical/layout.tsx). Charts read precomputed JSON from [`public/report/`](../apps/web/public/report/). The dataset table reads pages from the API.
-  - API, map and history access live in `src/services/`, with state in `src/hooks/`. Chart components are plain SVG in `src/components/charts/`.
+  - **Technical**: `/technical` and six sections in reading order: `/data`, `/eda`, `/outliers`, `/split`, `/training` and `/evaluation`. They share a sidebar layout in [`app/technical/layout.tsx`](../apps/web/src/app/technical/layout.tsx). Tables read precomputed JSON from [`public/report/`](../apps/web/public/report/), and the charts are PNGs drawn by the [report figures notebook](../apps/backend/ml/notebooks/04_report_figures.ipynb) in `public/report/figures/`. The dataset table reads pages from the API.
+  - API, map and history access live in `src/services/`, with state in `src/hooks/`. `src/components/charts/` holds the figure frame, its data table and the notebook image.
 - **FastAPI backend** runs on port `8600`. It exposes health, restaurants, predictions, the model list and the dataset table. Restaurants sit behind a repository. Predictions sit behind a `Predictor` interface with demo and trained-model implementations, and a `ModelRegistry` holds every model the API serves. [FastAPI application](../apps/backend/app/)
 - **Map services** are called from the browser and need no keys: OpenFreeMap tiles rendered with MapLibre, Photon for address search, and OSRM for actual road routes. The map, search and pins are limited to the Bengaluru delivery area in the dataset (`DELIVERY_AREA_BOUNDS` in [`config.ts`](../apps/web/src/lib/config.ts)). [Map services](../apps/web/src/services/maps/)
 - **ML workflow** lives under `apps/backend/ml/`: cleaning, data-quality validation, road route enrichment, the chronological split, training, and the report export. [ML package](../apps/backend/ml/)
@@ -37,7 +37,7 @@ The project estimates food delivery duration in minutes, first from what is know
 | `apps/backend/ml/data/processed/dataset_prepared.parquet` | The chronological partitions encoded with preprocessing fitted on training orders. |
 | `apps/backend/ml/data/manifests/dataset.json` | Data-quality report covering row counts, rule results, nulls and schema. |
 | `apps/backend/ml/artifacts/v1/` | Selected pipeline (`model.joblib`), every refitted candidate (`models/`), `manifest.json`, `metrics.json`, test predictions and the evaluation chart. Git-ignored. |
-| `apps/web/public/report/` | `eda.json`, `outliers.json` and `model.json` for the technical pages. |
+| `apps/web/public/report/` | `eda.json`, `outliers.json` and `model.json` for the technical pages, and the chart PNGs in `figures/`. |
 
 Run these from `apps/backend/` with the backend Python environment:
 
@@ -46,6 +46,7 @@ Run these from `apps/backend/` with the backend Python environment:
 3. `python -m ml.scripts.prepare` exports the encoded partitions.
 4. `python -m ml.scripts.train_models` trains and saves the five models.
 5. `python -m ml.scripts.export_report` writes the JSON for the technical pages.
+6. Run [`04_report_figures.ipynb`](../apps/backend/ml/notebooks/04_report_figures.ipynb) to redraw the charts from that JSON.
 
 The models predict once a rider accepts the order. They use festival status, city type, order hour and road distance, plus rider rating, vehicle condition, other orders on the trip, weather and traffic. The list is in [`dataset.yaml`](../apps/backend/ml/configs/dataset.yaml), with the reasons other columns are left out.
 

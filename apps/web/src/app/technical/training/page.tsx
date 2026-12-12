@@ -1,10 +1,9 @@
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 
-import { BarList } from "@/components/charts/BarList";
 import { ChartFigure, DataTable } from "@/components/charts/ChartFigure";
+import { NotebookFigure } from "@/components/charts/NotebookFigure";
 import {
-  MODEL_COLORS,
   eda,
   formatFixed,
   formatParameters,
@@ -220,26 +219,9 @@ export default function TrainingPage() {
                   ]),
                 }}
               >
-                <BarList
-                  format="minutes"
-                  labelWidth="10.5rem"
-                  max={Math.max(...tuned.flatMap((item) => item.trials.map((trial) => trial.mae)))}
-                  series={[{ id: "mae", name: "Validation MAE", color: MODEL_COLORS[model.id] }]}
-                  rows={model.trials.map((trial, index) => {
-                    const isBest = index === 0;
-                    let tag: string | undefined;
-
-                    if (isBest) {
-                      tag = "Best";
-                    }
-
-                    return {
-                      label: formatParameters(trial.parameters),
-                      emphasis: isBest,
-                      tag,
-                      values: { mae: trial.mae },
-                    };
-                  })}
+                <NotebookFigure
+                  name={`training-tuning-${model.id}`}
+                  alt={`Validation MAE of each setting tried for ${model.name}`}
                 />
               </ChartFigure>
             );
@@ -251,7 +233,6 @@ export default function TrainingPage() {
         title="Feature importance"
         description="Validation MAE increase when an input is shuffled, mean of five shuffles. Bigger means more relied on."
         takeaway={`${modelReport.features[0].label} matters most for ${selectedModel.name}.`}
-        legend={tuned.map((model) => ({ name: model.name, color: MODEL_COLORS[model.id] }))}
         table={{
           columns: [
             { label: "Input" },
@@ -263,21 +244,9 @@ export default function TrainingPage() {
           ]),
         }}
       >
-        <BarList
-          format="minutes"
-          labelWidth="9rem"
-          series={tuned.map((model) => ({
-            id: model.id,
-            name: model.name,
-            color: MODEL_COLORS[model.id],
-          }))}
-          rows={modelReport.features.map((feature) => ({
-            label: feature.label,
-            // Shuffling an unused input can lower the error by chance. Draw those as zero; the table keeps the sign.
-            values: Object.fromEntries(
-              tuned.map((model) => [model.id, Math.max(0, feature.importance[model.id] ?? 0)]),
-            ),
-          }))}
+        <NotebookFigure
+          name="training-importance"
+          alt="Increase in validation MAE when each input is shuffled, per model"
         />
       </ChartFigure>
     </>

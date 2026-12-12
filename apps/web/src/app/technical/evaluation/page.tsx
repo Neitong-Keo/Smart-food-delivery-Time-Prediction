@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 
-import { BarList } from "@/components/charts/BarList";
 import { ChartFigure, DataTable } from "@/components/charts/ChartFigure";
-import { ColumnChart } from "@/components/charts/ColumnChart";
-import { LineChart } from "@/components/charts/LineChart";
+import { NotebookFigure } from "@/components/charts/NotebookFigure";
 import { ServingStatus } from "@/components/technical/ServingStatus";
 import {
-  MODEL_COLORS,
   baselineModel,
   formatCount,
   formatFixed,
@@ -14,14 +11,13 @@ import {
   modelReport,
   selectedModel,
 } from "@/lib/report";
-import type { ModelReportEntry } from "@/types/report";
 
 export const metadata: Metadata = { title: "Evaluation" };
 
 const METRICS = [
-  { key: "mae", name: "MAE", unit: " min", format: "minutes", better: "lower", body: "average minutes off." },
-  { key: "rmse", name: "RMSE", unit: " min", format: "minutes", better: "lower", body: "like MAE, but big misses weigh more." },
-  { key: "r2", name: "R²", unit: "", format: "fixed3", better: "higher", body: "share of variation explained. 0 is no better than guessing the average, 1 is perfect." },
+  { key: "mae", name: "MAE", better: "lower", body: "average minutes off." },
+  { key: "rmse", name: "RMSE", better: "lower", body: "like MAE, but big misses weigh more." },
+  { key: "r2", name: "R²", better: "higher", body: "share of variation explained. 0 is no better than guessing the average, 1 is perfect." },
 ] as const;
 
 type Bucket = { mae: number; bias: number };
@@ -34,9 +30,6 @@ const ETA_RANGE_SLICES = [
 
 export default function EvaluationPage() {
   const { models, evaluation, limits } = modelReport;
-  const colorOf = (model: ModelReportEntry) => MODEL_COLORS[model.id] ?? "var(--series-1)";
-  const histogramMax = Math.max(...evaluation.error_histogram.flatMap((row) => models.map((model) => row[model.id] ?? 0)));
-  const zeroIndex = evaluation.error_histogram.findIndex((row) => row.from === 0);
   const minutes = evaluation.by_minute;
   const longest = evaluation.by_actual[evaluation.by_actual.length - 1];
   const longestBias = longest[selectedModel.id] as Bucket;
@@ -93,18 +86,7 @@ export default function EvaluationPage() {
         <div className="figure-grid-3">
           {METRICS.map((metric) => (
             <ChartFigure key={metric.key} title={`Test ${metric.name}`} description={`${metric.better === "lower" ? "Lower" : "Higher"} is better.`}>
-              <BarList
-                format={metric.format}
-                stacked
-                max={metric.key === "r2" ? 1 : undefined}
-                series={[{ id: "value", name: metric.name, color: "var(--series-1)" }]}
-                rows={models.map((model) => ({
-                  label: model.name,
-                  color: colorOf(model),
-                  emphasis: model.selected,
-                  values: { value: metric.key === "r2" ? Math.max(0, model.test.r2) : model.test[metric.key] },
-                }))}
-              />
+              <NotebookFigure name={`evaluation-test-${metric.key}`} alt={`Test ${metric.name} of each model`} />
             </ChartFigure>
           ))}
         </div>
@@ -178,7 +160,6 @@ export default function EvaluationPage() {
         title="Predicted against actual delivery time"
         description="Mean prediction per actual delivery time. Shading: middle 80% of the selected model's predictions. Dashed line: perfect."
         takeaway={`${selectedModel.name} overestimates short deliveries by about ${formatFixed(shortestBias.bias, 1)} min and underestimates the longest ones by about ${formatFixed(Math.abs(longestBias.bias), 1)} min.`}
-        legend={models.map((model) => ({ name: model.name, color: colorOf(model), shape: "line" }))}
         table={{
           columns: [
             { label: "Actual (min)", numeric: true },
@@ -192,27 +173,9 @@ export default function EvaluationPage() {
           ]),
         }}
       >
-        <LineChart
-          ariaLabel="Average predicted delivery time for each actual delivery time, per model"
-          series={models.map((model) => ({
-            id: model.id,
-            name: model.name,
-            color: colorOf(model),
-            points: minutes.map((row) => [row.actual, (row[model.id] as { mean: number }).mean] as [number, number]),
-            band: model.selected
-              ? minutes.map((row) => {
-                  const value = row[model.id] as { p10: number; p90: number };
-                  return [row.actual, value.p10, value.p90] as [number, number, number];
-                })
-              : undefined,
-          }))}
-          reference={{ from: [10, 10], to: [55, 55], label: "Perfect prediction" }}
-          xDomain={[10, 55]}
-          yDomain={[10, 55]}
-          xLabel="Actual minutes"
-          yLabel="Predicted minutes"
-          unit="min"
-          height={340}
+        <NotebookFigure
+          name="evaluation-predicted-vs-actual"
+          alt="Mean predicted delivery time for each actual delivery time, per model"
         />
       </ChartFigure>
 
@@ -233,20 +196,7 @@ export default function EvaluationPage() {
                 rows: evaluation.error_histogram.map((row) => [`${row.from} to ${row.to}`, row[model.id] ?? 0]),
               }}
             >
-              <ColumnChart
-                ariaLabel={`Histogram of ${model.name} prediction errors`}
-                data={evaluation.error_histogram.map((row) => ({
-                  label: String(row.from),
-                  values: { orders: row[model.id] ?? 0 },
-                }))}
-                series={[{ id: "orders", name: "Orders", color: colorOf(model) }]}
-                yMax={histogramMax}
-                labelEvery={5}
-                unit="orders"
-                xLabel="Error (min)"
-                divider={zeroIndex >= 0 ? { index: zeroIndex, label: "0" } : undefined}
-                height={220}
-              />
+              <NotebookFigure name={`evaluation-errors-${model.id}`} alt={`Histogram of ${model.name} prediction errors`} />
             </ChartFigure>
           ))}
         </div>
@@ -269,6 +219,10 @@ export default function EvaluationPage() {
           ]),
         }}
       >
+        <NotebookFigure
+          name="evaluation-by-actual"
+          alt="Mean absolute and mean signed error of each model, grouped by actual delivery time"
+        />
         <DataTable
           table={{
             columns: [

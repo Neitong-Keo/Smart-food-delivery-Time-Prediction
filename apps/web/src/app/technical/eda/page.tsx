@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { BarList } from "@/components/charts/BarList";
-import { BoxPlotChart } from "@/components/charts/BoxPlotChart";
 import { ChartFigure } from "@/components/charts/ChartFigure";
-import { ColumnChart } from "@/components/charts/ColumnChart";
-import { LineChart } from "@/components/charts/LineChart";
+import { NotebookFigure } from "@/components/charts/NotebookFigure";
 import { eda, formatCount, formatFixed } from "@/lib/report";
 
 export const metadata: Metadata = { title: "Exploratory analysis" };
@@ -49,7 +46,6 @@ export default function EdaPage() {
   const missing = eda.missing.filter(
     (row) => (row.raw_missing ?? 0) > 0 || (row.missing_after_cleaning ?? 0) > 0,
   );
-  const points = eda.distance.points.filter(([x]) => x <= 40);
   const bins = eda.distance.bins.filter((bin) => bin.to <= 40);
 
   return (
@@ -84,18 +80,7 @@ export default function EdaPage() {
           rows: eda.target_histogram.map((row) => [row.minutes, row.orders]),
         }}
       >
-        <ColumnChart
-          ariaLabel="Histogram of delivery time in minutes"
-          data={eda.target_histogram.map((row) => ({
-            label: String(row.minutes),
-            values: { orders: row.orders },
-          }))}
-          series={[{ id: "orders", name: "Orders", color: "var(--series-1)" }]}
-          xLabel="Delivery time (min)"
-          yLabel="Orders"
-          unit="orders"
-          labelEvery={5}
-        />
+        <NotebookFigure name="eda-delivery-time" alt="Histogram of delivery time in minutes" />
       </ChartFigure>
 
       <div className="figure-grid">
@@ -113,18 +98,7 @@ export default function EdaPage() {
             rows: hours.map((row) => [hourLabel(row.hour), row.orders, formatFixed(row.mean, 1)]),
           }}
         >
-          <ColumnChart
-            ariaLabel="Average delivery time by hour"
-            data={hours.map((row) => ({
-              label: hourLabel(row.hour).replace(" ", ""),
-              values: { mean: row.mean },
-            }))}
-            series={[{ id: "mean", name: "Average delivery time", color: "var(--series-1)" }]}
-            yLabel="Average minutes"
-            unit="min"
-            digits={1}
-            labelEvery={3}
-          />
+          <NotebookFigure name="eda-by-hour" alt="Average delivery time by hour of the order" />
         </ChartFigure>
 
         <ChartFigure
@@ -141,27 +115,16 @@ export default function EdaPage() {
             rows: eda.by_day.map((row) => [row.label, row.orders, formatFixed(row.mean, 1)]),
           }}
         >
-          <ColumnChart
-            ariaLabel="Average delivery time by day of the week"
-            data={eda.by_day.map((row) => ({
-              label: row.label.slice(0, 3),
-              values: { mean: row.mean },
-            }))}
-            series={[{ id: "mean", name: "Average delivery time", color: "var(--series-1)" }]}
-            yLabel="Average minutes"
-            unit="min"
-            digits={1}
-          />
+          <NotebookFigure name="eda-by-day" alt="Average delivery time by day of the week" />
         </ChartFigure>
       </div>
 
       <section className="tech-section" aria-labelledby="categories-title">
         <h2 id="categories-title">Delivery time by category</h2>
-        <p>Box: middle half. Line: median. Whiskers: 1.5× box width. Hover for numbers.</p>
+        <p>Box: middle half. Line: median. Whiskers: 1.5× box width. Teal columns are model inputs.</p>
         <div className="figure-grid">
           {categories.map((category) => {
             const tag = category.model_input ? MODEL_INPUT : NOT_USED;
-            const color = category.model_input ? "var(--series-1)" : "var(--color-text-subtle)";
 
             return (
               <ChartFigure
@@ -184,14 +147,9 @@ export default function EdaPage() {
                   ]),
                 }}
               >
-                <BoxPlotChart
-                  ariaLabel={`Delivery time by ${category.label.toLowerCase()}`}
-                  groups={category.groups.map((group) => ({ ...group, label: group.value }))}
-                  color={color}
-                  domain={[0, 60]}
-                  xLabel="Delivery time (min)"
-                  unit="min"
-                  labelWidth={96}
+                <NotebookFigure
+                  name={`eda-category-${category.column}`}
+                  alt={`Box plots of delivery time by ${category.label.toLowerCase()}`}
                 />
               </ChartFigure>
             );
@@ -202,12 +160,8 @@ export default function EdaPage() {
       <ChartFigure
         title="Road distance and delivery time"
         tag={MODEL_INPUT}
-        description={`${formatCount(points.length)} of ${formatCount(eda.distance.orders)} routed orders. Line: mean per 2 km band. Shading: middle half.`}
+        description={`${formatCount(eda.distance.orders)} routed orders. Darker hexagons hold more orders. Line: mean per 2 km band. Shading: middle half.`}
         takeaway={`About 21 min under 4 km, 30 min at 16 km, then flat. Correlation ${formatFixed(eda.distance.pearson)}: distance explains only part of it.`}
-        legend={[
-          { name: "Average", color: "var(--series-2)", shape: "line" },
-          { name: "Orders (sample)", color: "var(--series-1)", shape: "dot" },
-        ]}
         table={{
           columns: [
             { label: "Road distance" },
@@ -221,24 +175,9 @@ export default function EdaPage() {
           ]),
         }}
       >
-        <LineChart
-          ariaLabel="Scatter of road distance against delivery time, with the average per distance band"
-          series={[
-            {
-              id: "mean",
-              name: "Average",
-              color: "var(--series-2)",
-              points: bins.map((bin) => [(bin.from + bin.to) / 2, bin.mean]),
-              band: bins.map((bin) => [(bin.from + bin.to) / 2, bin.q1, bin.q3]),
-            },
-          ]}
-          clouds={[{ id: "orders", name: "Orders", color: "var(--series-1)", points }]}
-          xDomain={[0, 40]}
-          yDomain={[0, 60]}
-          xLabel="Road distance (km)"
-          yLabel="Delivery time (min)"
-          unit="min"
-          height={320}
+        <NotebookFigure
+          name="eda-distance"
+          alt="Density of orders by road distance and delivery time, with the mean and middle half per 2 km band"
         />
       </ChartFigure>
 
@@ -247,41 +186,27 @@ export default function EdaPage() {
           title="Missing values"
           description="Empty values per column, raw CSV against after cleaning. Road distance is added during routing."
           takeaway="Rows without a road distance are left out of training. Missing city and festival become “unknown”."
-          legend={[
-            { name: "In the CSV", color: "var(--ordinal-1)" },
-            { name: "After cleaning", color: "var(--ordinal-3)" },
-          ]}
           table={{
             columns: [
               { label: "Column" },
               { label: "In the CSV", numeric: true },
               { label: "After cleaning", numeric: true },
+              { label: "Use" },
             ],
             rows: missing.map((row) => [
               row.label,
               row.raw_missing ?? "—",
               row.missing_after_cleaning ?? "—",
+              inputLabel(row) ?? "—",
             ]),
           }}
         >
-          <BarList
-            format="count"
-            labelWidth="9.5rem"
-            series={[
-              { id: "raw", name: "In the CSV", color: "var(--ordinal-1)" },
-              { id: "cleaned", name: "After cleaning", color: "var(--ordinal-3)" },
-            ]}
-            rows={missing.map((row) => ({
-              label: row.label,
-              tag: inputLabel(row),
-              values: { raw: row.raw_missing, cleaned: row.missing_after_cleaning },
-            }))}
-          />
+          <NotebookFigure name="eda-missing" alt="Empty values per column in the CSV and after cleaning" />
         </ChartFigure>
 
         <ChartFigure
           title="Correlation with delivery time"
-          description="Pearson correlation with delivery time. Blue rises with it, red falls."
+          description="Pearson correlation with delivery time. Teal rises with it, red falls. * marks a model input."
           takeaway="Multiple deliveries and rider rating correlate most. Road distance comes next."
           table={{
             columns: [
@@ -289,27 +214,18 @@ export default function EdaPage() {
               { label: "Pearson", numeric: true },
               { label: "Spearman", numeric: true },
               { label: "Orders", numeric: true },
+              { label: "Use" },
             ],
             rows: eda.correlation.map((row) => [
               row.label,
               formatFixed(row.pearson, 3),
               formatFixed(row.spearman, 3),
               row.orders,
+              inputLabel(row) ?? "—",
             ]),
           }}
         >
-          <BarList
-            format="signed2"
-            signed
-            max={0.5}
-            labelWidth="9.5rem"
-            series={[{ id: "pearson", name: "Pearson", color: "var(--series-1)" }]}
-            rows={eda.correlation.map((row) => ({
-              label: row.label,
-              tag: inputLabel(row),
-              values: { pearson: row.pearson },
-            }))}
-          />
+          <NotebookFigure name="eda-correlation" alt="Pearson correlation of each numeric column with delivery time" />
         </ChartFigure>
       </div>
     </>

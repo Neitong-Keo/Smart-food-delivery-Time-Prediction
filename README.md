@@ -174,7 +174,7 @@ This tunes each model on the validation orders and selects the one with the lowe
 .\.venv\Scripts\python.exe -m ml.scripts.export_report
 ```
 
-This writes `eda.json`, `outliers.json` and `model.json` to `apps/web/public/report/`. The evaluation page includes Bengaluru scores and a test of ETA-range coverage. The export also refits the selected model with each left-out column added, for the "Inputs left out" table. Commit the updated reports after retraining. The VPS builds the model bundle from the same commit as the website and checks that the loaded models agree with the report.
+This writes `eda.json`, `outliers.json` and `model.json` to `apps/web/public/report/`. The evaluation page includes Bengaluru scores and a test of ETA-range coverage. The export also refits the selected model with each left-out column added, for the "Inputs left out" table. Then run the [report figures notebook](apps/backend/ml/notebooks/04_report_figures.ipynb) (it needs `ipykernel` in the backend environment). It draws every chart of the technical pages from these files and saves them as PNGs in `apps/web/public/report/figures/`; the written report uses the same images. Commit the updated reports and figures after retraining. The VPS builds the model bundle from the same commit as the website and checks that the loaded models agree with the report.
 
 The original median baseline also runs on the cleaned data before routing:
 
@@ -269,7 +269,7 @@ Tests that need the real dataset are skipped until the Parquet files exist. Once
 | Path | Contents |
 | --- | --- |
 | [`apps/web/`](apps/web/) | Next.js app: the demo (restaurants, delivery map, prediction, history, route explorer) and the technical report |
-| [`apps/web/public/report/`](apps/web/public/report/) | Report data exported by `ml.scripts.export_report` |
+| [`apps/web/public/report/`](apps/web/public/report/) | Report data exported by `ml.scripts.export_report`, and the chart images drawn by the report figures notebook in `figures/` |
 | [`apps/backend/app/`](apps/backend/app/) | FastAPI application, restaurant repository, and prediction services |
 | [`apps/backend/ml/`](apps/backend/ml/) | Dataset configuration, cleaning, road routes, notebooks, and baseline training |
 | [`apps/backend/tests/`](apps/backend/tests/) | API, ingestion, routing, and baseline tests |

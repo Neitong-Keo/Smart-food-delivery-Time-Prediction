@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 
-import { BarList } from "@/components/charts/BarList";
-import { BoxPlotChart } from "@/components/charts/BoxPlotChart";
 import { ChartFigure, DataTable } from "@/components/charts/ChartFigure";
+import { NotebookFigure } from "@/components/charts/NotebookFigure";
 import { formatCount, formatFixed, outliers } from "@/lib/report";
 
 export const metadata: Metadata = { title: "Outliers and cleaning" };
@@ -40,13 +39,7 @@ export default function OutliersPage() {
           rows: outliers.funnel.map((step) => [step.label, step.rows, `${formatFixed((100 * step.rows) / start, 1)}%`]),
         }}
       >
-        <BarList
-          format="count"
-          max={start}
-          labelWidth="12rem"
-          series={[{ id: "rows", name: "Orders", color: "var(--series-1)" }]}
-          rows={outliers.funnel.map((step) => ({ label: step.label, values: { rows: step.rows } }))}
-        />
+        <NotebookFigure name="outliers-funnel" alt="Orders remaining after each step from the CSV to the training orders" />
       </ChartFigure>
 
       <section className="tech-section" aria-labelledby="rules-title">
@@ -109,12 +102,7 @@ export default function OutliersPage() {
               ],
             }}
           >
-            <BoxPlotChart
-              ariaLabel={`Box plot of ${box.label.toLowerCase()}`}
-              groups={[{ ...box, label: "All orders", outlierValues: box.outlier_values }]}
-              xLabel={box.label}
-              labelWidth={84}
-            />
+            <NotebookFigure name={`outliers-box-${box.column}`} alt={`Box plot of ${box.label.toLowerCase()}`} />
           </ChartFigure>
         ))}
       </section>

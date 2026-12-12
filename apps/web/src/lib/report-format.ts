@@ -10,10 +10,11 @@ export const MODEL_COLORS: Record<string, string> = {
   xgboost: "var(--series-2)",
 };
 
+/** The partition colours of the notebook's split chart (04_report_figures.ipynb). */
 export const PARTITION_COLORS = {
-  training: "var(--ordinal-1)",
-  validation: "var(--ordinal-2)",
-  test: "var(--ordinal-3)",
+  training: "#147d82",
+  validation: "#b94d25",
+  test: "#344963",
 } as const;
 
 const integer = new Intl.NumberFormat("en-US");

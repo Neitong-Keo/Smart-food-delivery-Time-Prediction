@@ -82,7 +82,7 @@ The trainer uses orders with usable road distances inside the app's supported de
 | `test_predictions.csv` | Actual minutes and `predicted_<id>` for every test order |
 | `evaluation.png` | Actual against predicted, and the error histogram, for the selected model |
 
-After training, run `python -m ml.scripts.export_report` to refresh the technical pages' data in `apps/web/public/report/`.
+After training, run `python -m ml.scripts.export_report` to refresh the technical pages' data in `apps/web/public/report/`, then run the [report figures notebook](../apps/backend/ml/notebooks/04_report_figures.ipynb) to redraw their charts.
 
 #### Evaluation on the Zomato dataset
 
