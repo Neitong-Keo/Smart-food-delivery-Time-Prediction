@@ -187,6 +187,13 @@ A model that couldn't load has a null prediction and a `detail`. The request fai
 "rider": { "rating": 4.7, "vehicle_condition": 1, "extra_deliveries": 1, "weather": "sunny", "traffic": "low" }
 ```
 
+**Test orders:** the same `test_predictions.csv` backs the app's **Test orders** page, which checks the models against real delivery times. Both endpoints take `stage=checkout` or `stage=assigned` (the default).
+
+- `GET /api/test-orders?count=12&seed=0` returns a random pick of test orders with every input recorded (5,136 of the 5,463). The same seed returns the same orders.
+- `GET /api/test-orders/{index}/predictions` runs every model on that order now, from the saved pipelines, and returns each `predicted_minutes` (unrounded) and `error_minutes`: predicted minus real, so positive means the model said longer. The predictions match the ones training recorded in the CSV.
+
+Without the CSV, as in demo mode, both return HTTP 503.
+
 ## Input limits
 
 Limits live under `serving` in [`dataset.yaml`](../apps/backend/ml/configs/dataset.yaml).

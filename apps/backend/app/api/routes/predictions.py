@@ -1,4 +1,4 @@
-"""Delivery time prediction endpoints."""
+﻿"""Delivery time prediction endpoints."""
 
 import logging
 from math import isfinite
@@ -170,9 +170,9 @@ def _compare(
 ) -> PredictionComparisonResponse:
     similar_mae: dict[str, float] = {}
     similar_orders: int | None = None
-    if registry.similar is not None:
-        similar_mae, similar_orders = registry.similar.mae(
-            features.to_model_input(registry.similar.columns)
+    if registry.held_out is not None:
+        similar_mae, similar_orders = registry.held_out.similar_mae(
+            features.to_model_input(registry.held_out.columns)
         )
 
     predictions = []

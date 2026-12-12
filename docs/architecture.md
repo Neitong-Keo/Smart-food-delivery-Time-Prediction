@@ -25,6 +25,8 @@ The project estimates food delivery duration in minutes, first from what is know
 | `GET /api/models` | Served models with their validation and test scores |
 | `GET /api/models/assigned` | The same for the rider-assigned models |
 | `GET /api/model` | Selected predictor, input columns, limits and summary metrics |
+| `GET /api/test-orders` | A repeatable random pick of test orders, with their real delivery times |
+| `GET /api/test-orders/{index}/predictions` | Every model's live prediction for one test order, and its error against the real time |
 | `GET /api/dataset`, `GET /api/dataset/download` | A page of the cleaned or raw dataset, or every matching row as CSV |
 
 ## Dataset and workflow

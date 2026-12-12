@@ -2,8 +2,8 @@
 
 import { Check, FlaskConical, Loader2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useLayoutEffect, useRef } from "react";
 
+import { useRowMotion } from "@/hooks/use-row-motion";
 import { formatClock, formatMinutes } from "@/lib/format";
 import { accuracyOf, rankPredictions } from "@/lib/rank-models";
 import type { PredictionComparison } from "@/types/prediction";
@@ -29,31 +29,6 @@ interface PredictionResultProps {
 function signed(value: number) {
   if (value === 0) return "±0";
   return `${value > 0 ? "+" : "−"}${Math.abs(value)}`;
-}
-
-/** Slide a row from its old place to its new one when its rank changes. */
-function useRowMotion(order: string[]) {
-  const rows = useRef(new Map<string, HTMLTableRowElement>());
-  const last = useRef(new Map<string, { top: number; rank: number }>());
-
-  useLayoutEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    rows.current.forEach((row, id) => {
-      const now = { top: row.offsetTop, rank: order.indexOf(id) };
-      const before = last.current.get(id);
-      last.current.set(id, now);
-      if (!before || reduce || before.rank === now.rank) return;
-      row.animate([{ transform: `translateY(${before.top - now.top}px)` }, { transform: "translateY(0)" }], {
-        duration: 480,
-        easing: "cubic-bezier(0.22, 0.8, 0.28, 1)",
-      });
-    });
-  });
-
-  return (id: string) => (row: HTMLTableRowElement | null) => {
-    if (row) rows.current.set(id, row);
-    else rows.current.delete(id);
-  };
 }
 
 export function PredictionResult({

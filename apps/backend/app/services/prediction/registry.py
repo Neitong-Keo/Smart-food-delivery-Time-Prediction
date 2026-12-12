@@ -1,4 +1,4 @@
-"""Every model the API can serve, so the app can compare them for the same order.
+﻿"""Every model the API can serve, so the app can compare them for the same order.
 
 `ml.scripts.train_models` saves the selected pipeline as `model.joblib` and each
 refitted candidate under `models/<id>.joblib`. The selected model is always served
@@ -14,7 +14,7 @@ from typing import Any
 from app.services.prediction.base import Predictor
 from app.services.prediction.demo import DemoPredictor
 from app.services.prediction.model import TrainedModelPredictor
-from app.services.prediction.similar import SimilarOrders
+from app.services.prediction.held_out import HeldOutOrders
 from ml.manifest import resolve_dataset_paths
 
 logger = logging.getLogger(__name__)
@@ -53,8 +53,8 @@ class ModelRegistry:
     """The served models in display order. Exactly one is selected."""
 
     models: tuple[ServedModel, ...]
-    # Test orders for scoring each model on orders like a new one. None in demo mode.
-    similar: SimilarOrders | None = None
+    # The test orders and their real times. None in demo mode or before retraining.
+    held_out: HeldOutOrders | None = None
 
     @property
     def selected(self) -> ServedModel:
@@ -179,9 +179,9 @@ def _load_registry(selected_path: Path, manifest_path: Path, models_dir: Path) -
         ", ".join(m.id for m in served),
         selected_id,
     )
-    similar = SimilarOrders.load(
+    held_out = HeldOutOrders.load(
         selected_path.parent / "test_predictions.csv",
         list(selected_predictor.feature_columns),
         [model.id for model in served],
     )
-    return ModelRegistry(tuple(served), similar)
+    return ModelRegistry(tuple(served), held_out)

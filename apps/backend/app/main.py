@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.dataset import router as dataset_router
+from app.api.routes.held_out import router as held_out_router
 from app.api.routes.predictions import router as predictions_router
 from app.api.routes.restaurants import router as restaurants_router
 from app.api.v1.router import router as v1_router
@@ -60,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(restaurants_router)
     application.include_router(predictions_router)
     application.include_router(dataset_router)
+    application.include_router(held_out_router)
     application.include_router(v1_router)
 
     logger.info(

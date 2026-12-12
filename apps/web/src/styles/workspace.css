@@ -856,6 +856,162 @@
   opacity: 0.85;
 }
 
+/* Test orders: unseen orders on the left, the live check and a running tally on the right */
+.test-orders-header {
+  margin-bottom: var(--space-5);
+}
+
+.test-orders-header .page-heading {
+  font-size: var(--text-2xl);
+}
+
+.test-orders-header .page-intro {
+  max-width: 80ch;
+  font-size: var(--text-sm);
+}
+
+.test-orders-output {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.test-order-picker {
+  gap: var(--space-3);
+}
+
+.test-order-picker-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.test-order-count {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.test-order-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 10rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.test-order-list {
+  display: grid;
+  gap: 2px;
+  margin: 0 calc(var(--space-2) * -1);
+  padding: 0;
+  list-style: none;
+}
+
+.test-order-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 6px var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) ease;
+}
+
+.test-order-item:hover {
+  background: var(--color-surface-muted);
+}
+
+.test-order-item[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.test-order-item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.test-order-main {
+  display: grid;
+  min-width: 0;
+}
+
+.test-order-when {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.test-order-meta {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.test-order-real {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.test-order-real svg {
+  color: var(--color-accent);
+}
+
+.test-order-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.test-order-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.test-order-chips li {
+  padding: 2px 8px;
+  border: 1px solid rgb(127 122 114 / 0.5);
+  border-radius: 999px;
+  font-size: var(--text-xs);
+}
+
+.test-order-reset {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.tally-table th,
+.tally-table td {
+  padding-block: 6px;
+}
+
+.predict-page.test-orders-page .result {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+}
+
 /* The live result on the predict page */
 .predict-page .result-table tbody th {
   white-space: nowrap;

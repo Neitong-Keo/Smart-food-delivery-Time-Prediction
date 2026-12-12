@@ -15,6 +15,11 @@ const NAV_ITEMS = [
     isActive: (path: string) => path === "/" || DEMO_PATHS.some((prefix) => path.startsWith(prefix)),
   },
   {
+    href: "/test-orders",
+    label: "Test orders",
+    isActive: (path: string) => path.startsWith("/test-orders"),
+  },
+  {
     href: "/technical",
     label: "Technical",
     isActive: (path: string) => path.startsWith("/technical"),
