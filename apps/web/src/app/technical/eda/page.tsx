@@ -14,17 +14,12 @@ const SCENARIO_INPUT = { label: "Scenario input" } as const;
 const NOT_USED = { label: "Not used", tone: "muted" } as const;
 const SCENARIO_COLUMNS = new Set(["Weather_conditions", "Road_traffic_density", "multiple_deliveries", "Delivery_person_Ratings"]);
 const CATEGORY_NOTES: Record<string, string> = {
-  Type_of_order:
-    "All four order types have similar delivery times. Removing order type barely changed validation error.",
-  Festival:
-    "Festival orders take much longer, about 45 minutes against 26. Few orders are festivals, but the effect is large.",
-  City: "Semi-urban orders take far longer. Metropolitan orders take a few minutes longer than urban ones.",
-  Weather_conditions:
-    "Sunny deliveries tend to be faster. The dataset records weather during delivery, and the demo scenario lets you choose it.",
-  Road_traffic_density:
-    "Deliveries in traffic jams take about 10 minutes longer on average than those in low traffic. The demo scenario lets you choose the traffic level.",
-  multiple_deliveries:
-    "Trips with 2 or 3 additional deliveries take longer in the dataset. The demo scenario lets you vary that count.",
+  Type_of_order: "All four types take about the same time. Dropping it barely changed validation error.",
+  Festival: "About 45 min against 26. Rare, but a big effect.",
+  City: "Semi-urban is far slower. Metropolitan is a few minutes slower than urban.",
+  Weather_conditions: "Sunny is faster. Recorded during delivery, so scenario only.",
+  Road_traffic_density: "A jam adds about 10 min over low traffic. Scenario only.",
+  multiple_deliveries: "2 or 3 extra deliveries take longer. Scenario only.",
 };
 
 function hourLabel(hour: number): string {
@@ -63,27 +58,24 @@ export default function EdaPage() {
         <p className="tech-eyebrow">2. Exploratory analysis</p>
         <h1 className="page-heading">What drives delivery time</h1>
         <p className="tech-lede">
-          Before training, we looked at how delivery time varies with each column. The question for
-          each one: does it change delivery time, and is it known at the moment the customer orders?
+          Two questions per column: does it change delivery time, and is it known when the customer orders?
         </p>
       </header>
 
       <div className="callout">
-        <p className="callout-title">Only order-time information can be a model input</p>
+        <p className="callout-title">Checkout inputs must be known at checkout</p>
         <p>
-          Weather, traffic, the rider&apos;s age, rating and vehicle, and how many orders the rider
-          carries are all in the dataset, and several of them matter. But they&apos;re recorded
-          during the delivery or depend on which rider takes the order, so the app can&apos;t know
-          them when the customer orders. Training on them would make the test scores look better
-          than the app could ever be. They&apos;re marked <strong>Not used</strong> below.
+          Weather, traffic, rider details and extra deliveries matter, but they&apos;re recorded during delivery or
+          depend on the rider. Training on them would inflate test scores, so the checkout models skip them. Some feed
+          the demo&apos;s <strong>Scenario input</strong>; the rest are <strong>Not used</strong>.
         </p>
       </div>
 
       <ChartFigure
         title="Delivery time"
         tag={{ label: "Target" }}
-        description={`How long each of the ${formatCount(target.count)} orders took, in whole minutes.`}
-        takeaway={`Most orders take ${target.q1} to ${target.q3} minutes. The median is ${target.median} minutes and the mean ${formatFixed(target.mean, 1)}. Times range from ${target.min} to ${target.max} minutes with a long right tail.`}
+        description={`Minutes per order, ${formatCount(target.count)} orders.`}
+        takeaway={`Middle half: ${target.q1}–${target.q3} min. Median ${target.median}, mean ${formatFixed(target.mean, 1)}. Range ${target.min}–${target.max} min, long right tail.`}
         table={{
           columns: [
             { label: "Minutes", numeric: true },
@@ -110,8 +102,8 @@ export default function EdaPage() {
         <ChartFigure
           title="By hour of the order"
           tag={MODEL_INPUT}
-          description="Average delivery time for orders placed in each hour. No orders were placed between 1 AM and 8 AM."
-          takeaway="The hour matters a lot: about 20 minutes for orders from 8 to 10 AM, about 31 minutes from 7 to 9 PM, and about 23 minutes late at night. Shuffling this input hurts the model more than any other."
+          description="Mean delivery time per order hour. No orders from 1 AM to 8 AM."
+          takeaway="The strongest input: about 20 min at 8–10 AM, 31 min at 7–9 PM, 23 min late at night."
           table={{
             columns: [
               { label: "Hour" },
@@ -138,8 +130,8 @@ export default function EdaPage() {
         <ChartFigure
           title="By day of the week"
           tag={NOT_USED}
-          description="Average delivery time for orders placed on each day."
-          takeaway="Every day averages between 25 and 28 minutes. The day matters much less than the hour."
+          description="Mean delivery time per day."
+          takeaway="Every day averages 25–28 min. Day matters far less than hour."
           table={{
             columns: [
               { label: "Day" },
@@ -165,11 +157,7 @@ export default function EdaPage() {
 
       <section className="tech-section" aria-labelledby="categories-title">
         <h2 id="categories-title">Delivery time by category</h2>
-        <p>
-          Each box covers the middle half of orders, the line inside is the median, and the whiskers
-          reach the furthest order within 1.5 times the box&apos;s width. Hover a row for the
-          numbers.
-        </p>
+        <p>Box: middle half. Line: median. Whiskers: 1.5× box width. Hover for numbers.</p>
         <div className="figure-grid">
           {categories.map((category) => {
             let tag: typeof MODEL_INPUT | typeof SCENARIO_INPUT | typeof NOT_USED = NOT_USED;
@@ -222,8 +210,8 @@ export default function EdaPage() {
       <ChartFigure
         title="Road distance and delivery time"
         tag={MODEL_INPUT}
-        description={`A sample of ${formatCount(points.length)} of the ${formatCount(eda.distance.orders)} orders with a road distance. The line is the average for each 2 km band, and the shaded area covers the middle half of orders in that band.`}
-        takeaway={`Longer routes take longer, but only up to a point: about 21 minutes under 4 km, rising to about 30 minutes at 16 km, then flat. The correlation is ${formatFixed(eda.distance.pearson)}, so distance explains only part of the variation.`}
+        description={`${formatCount(points.length)} of ${formatCount(eda.distance.orders)} routed orders. Line: mean per 2 km band. Shading: middle half.`}
+        takeaway={`About 21 min under 4 km, 30 min at 16 km, then flat. Correlation ${formatFixed(eda.distance.pearson)}: distance explains only part of it.`}
         legend={[
           { name: "Average", color: "var(--series-2)", shape: "line" },
           { name: "Orders (sample)", color: "var(--series-1)", shape: "dot" },
@@ -265,8 +253,8 @@ export default function EdaPage() {
       <div className="figure-grid">
         <ChartFigure
           title="Missing values"
-          description="Empty values per column in the raw CSV and after cleaning and routing. The raw CSV has coordinates. The project adds road distance during routing."
-          takeaway="Rows without a usable road distance are left out of checkout model training. The preprocessing pipeline fills missing city and festival values with “unknown”."
+          description="Empty values per column, raw CSV against after cleaning. Road distance is added during routing."
+          takeaway="Rows without a road distance are left out of training. Missing city and festival become “unknown”."
           legend={[
             { name: "In the CSV", color: "var(--ordinal-1)" },
             { name: "After cleaning", color: "var(--ordinal-3)" },
@@ -301,8 +289,8 @@ export default function EdaPage() {
 
         <ChartFigure
           title="Correlation with delivery time"
-          description="Pearson correlation of each numeric column with delivery time. Blue bars rise with delivery time, red bars fall."
-          takeaway="Multiple deliveries and rider rating have the strongest numeric correlations and are both inputs to the demo scenario. Road distance has the strongest numeric correlation among the checkout inputs."
+          description="Pearson correlation with delivery time. Blue rises with it, red falls."
+          takeaway="Multiple deliveries and rider rating correlate most (both scenario inputs). Among checkout inputs, road distance leads."
           table={{
             columns: [
               { label: "Column" },

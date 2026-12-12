@@ -37,8 +37,8 @@ export default function TechnicalOverviewPage() {
         <p className="tech-eyebrow">Technical report</p>
         <h1 className="page-heading">How the delivery time model works</h1>
         <p className="tech-lede">
-          The checkout models predict the delivery duration recorded in the dataset, which the app uses to estimate
-          arrival. The four checkout inputs are road distance, order hour, city type and festival status.
+          Predicts how many minutes an order takes from four checkout inputs: road distance, order hour, city type and
+          festival.
         </p>
       </header>
 
@@ -88,14 +88,13 @@ export default function TechnicalOverviewPage() {
           })}
         </ol>
         <p>
-          The {modelReport.models.length} checkout models are trained on the same orders and compared on the same newer orders. The{" "}
-          <strong>median baseline</strong> predicts the same time for every order, so any useful
-          model has to beat it. <strong>{selectedModel.name}</strong> had the lowest validation
-          error, so the app uses it by default. The demo shows the predictions side by side.
+          {modelReport.models.length} models, same train and test orders. The <strong>median baseline</strong> predicts
+          one time for every order; a useful model must beat it. <strong>{selectedModel.name}</strong> had the lowest
+          validation error, so it is the default.
         </p>
         <p>
-          The demo also lets you vary the driver, rider rating, weather, traffic and additional deliveries for the
-          same route. Those choices feed a <Link href="/technical/evaluation#scenario-title">Bengaluru scenario model</Link>.
+          The demo&apos;s what-if panel (driver, rider rating, weather, traffic, extra deliveries) uses a separate{" "}
+          <Link href="/technical/evaluation#scenario-title">Bengaluru scenario model</Link>.
         </p>
       </section>
 

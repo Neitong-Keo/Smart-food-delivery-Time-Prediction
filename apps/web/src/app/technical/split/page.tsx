@@ -9,15 +9,15 @@ export const metadata: Metadata = { title: "Data split" };
 const PURPOSE: Record<string, { key: keyof typeof PARTITION_COLORS; body: string }> = {
   Training: {
     key: "training",
-    body: "The models learn from these orders. Every fitted step, including the median used to fill gaps and the one-hot categories, comes from here only.",
+    body: "Models learn here. Every fitted step (fill medians, one-hot categories) comes from these orders only.",
   },
   Validation: {
     key: "validation",
-    body: "Used to compare the models and choose each one's settings. The model with the lowest error here is the one the app selects.",
+    body: "Compares models and picks settings. Lowest error here is the app's default.",
   },
   Test: {
     key: "test",
-    body: "Checked once, at the end, after refitting on training and validation orders. These scores are the honest estimate of how the app will do.",
+    body: "Scored once, after refitting on training and validation. The honest estimate.",
   },
 };
 
@@ -52,23 +52,18 @@ export default function SplitPage() {
         <p className="tech-eyebrow">4. Data split</p>
         <h1 className="page-heading">Train on the past, test on the future</h1>
         <p className="tech-lede">
-          The {formatCount(used)} usable orders are sorted by when they were placed, then cut at 70% and 85%. The model
-          learns from the oldest orders and is tested on the newest, the same way the app will use it.
+          {formatCount(used)} orders sorted by time and cut at 70% and 85%. Train on the oldest, test on the newest,
+          just like the live app.
         </p>
       </header>
 
       <section className="tech-section" aria-labelledby="why-title">
         <h2 id="why-title">Why not a random split?</h2>
         <p>
-          A random split mixes orders from the same days into training and testing. The model could then learn
-          something about a busy evening from orders in that same evening and look better than it really is, because it
-          has effectively seen the future. Splitting by time removes that shortcut: every test order was placed after every
-          training order.
+          A random split puts orders from the same evening in both training and test, so the model peeks at the future
+          and scores too well. A time split rules that out: every test order comes after every training order.
         </p>
-        <p>
-          The cut points never split orders placed at the same minute, so the shares are as close to 70/15/15 as the
-          timestamps allow.
-        </p>
+        <p>Cuts never split orders from the same minute, so shares are as close to 70/15/15 as timestamps allow.</p>
       </section>
 
       <DataTable
@@ -92,8 +87,8 @@ export default function SplitPage() {
 
       <ChartFigure
         title="Orders per day, by partition"
-        description="Each column is one calendar day. Blank days have no orders in the split."
-        takeaway="The source CSV has no orders dated February 19–28. The small February 19 bar comes from February 18 orders whose timestamps roll over to midnight."
+        description="One column per calendar day. Blank days have no orders."
+        takeaway="The CSV has no orders dated Feb 19–28. The small Feb 19 bar is Feb 18 orders that roll past midnight."
         legend={series.map((item) => ({ name: item.name, color: item.color }))}
         table={{
           columns: [
@@ -139,9 +134,9 @@ export default function SplitPage() {
           ))}
         </dl>
         <p>
-          Before the split, {formatCount(split.rows_missing_road_distance)} orders without a road distance,{" "}
-          {formatCount(split.rows_outside_road_distance_limits)} outside the app&apos;s distance limits and{" "}
-          {formatCount(split.rows_without_usable_timestamp)} without an order time were left out.
+          Left out before the split: {formatCount(split.rows_missing_road_distance)} without a road distance,{" "}
+          {formatCount(split.rows_outside_road_distance_limits)} outside the app&apos;s distance limits,{" "}
+          {formatCount(split.rows_without_usable_timestamp)} without an order time.
         </p>
       </section>
     </>

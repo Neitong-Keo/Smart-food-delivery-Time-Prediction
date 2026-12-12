@@ -8,12 +8,11 @@ import { formatCount, formatFixed, outliers } from "@/lib/report";
 export const metadata: Metadata = { title: "Outliers and cleaning" };
 
 const BOX_NOTES: Record<string, string> = {
-  delivery_time_minutes: `Orders past the right whisker are long but believable: ${Math.round(
+  delivery_time_minutes: `Long but believable: ${Math.round(
     100 * outliers.long_delivery_festival_or_multi_share,
-  )}% of them were during a festival or with a rider carrying several orders. They're kept, because removing them would teach the model that long deliveries never happen.`,
-  road_distance_km: `On these routes the road is about ${formatFixed(outliers.road_detour_ratio.outliers, 1)} times the straight-line distance, against ${formatFixed(outliers.road_detour_ratio.all, 1)} times for a typical order, so the road network forces a detour. Orders over 40 km by road are left out of training, the same limit the app enforces.`,
-  distance_km:
-    "After clearing the impossible distances, straight-line distance has no outliers at all. Every remaining order is within about 21 km.",
+  )}% were during a festival or on a multi-order trip. Kept, so the model learns long deliveries happen.`,
+  road_distance_km: `Forced detours: the road is about ${formatFixed(outliers.road_detour_ratio.outliers, 1)}× the straight line, against ${formatFixed(outliers.road_detour_ratio.all, 1)}× normally. Over 40 km by road is left out of training, the app's own limit.`,
+  distance_km: "No outliers once impossible distances are cleared. Every order is within about 21 km.",
 };
 
 export default function OutliersPage() {
@@ -27,8 +26,8 @@ export default function OutliersPage() {
         <p className="tech-eyebrow">3. Outliers and cleaning</p>
         <h1 className="page-heading">Outliers and cleaning</h1>
         <p className="tech-lede">
-          Cleaning kept all the orders in this CSV. The model uses orders with a usable timestamp and a road route
-          within the app&apos;s distance limits. Plausible long delivery times are kept.
+          Cleaning drops no orders. Training uses orders with a timestamp and a road route within the app&apos;s
+          limits. Long but plausible deliveries stay.
         </p>
       </header>
 
@@ -53,8 +52,7 @@ export default function OutliersPage() {
       <section className="tech-section" aria-labelledby="rules-title">
         <h2 id="rules-title">Cleaning rules</h2>
         <p>
-          These run in <code>ml/preprocessing.py</code> on every row of the CSV. A rule with no matching rows is still
-          checked, so a new version of the dataset can&apos;t slip through.
+          Run on every row in <code>ml/preprocessing.py</code>. Rules with zero matches stay to catch a future dataset.
         </p>
         <DataTable
           table={{
@@ -67,9 +65,8 @@ export default function OutliersPage() {
       <section className="tech-section" aria-labelledby="model-rules-title">
         <h2 id="model-rules-title">Rows left out of training</h2>
         <p>
-          The training script, <code>ml/model_training.py</code>, needs a road distance inside the app&apos;s limits and
-          an order time for the chronological split. Rows without them stay in the dataset but aren&apos;t used to train
-          or test.
+          <code>ml/model_training.py</code> needs a road distance within the app&apos;s limits and an order time. Rows
+          missing either stay in the dataset but are not trained or tested on.
         </p>
         <DataTable
           table={{
@@ -82,10 +79,9 @@ export default function OutliersPage() {
       <section className="tech-section" aria-labelledby="boxes-title">
         <h2 id="boxes-title">Outliers in the numbers</h2>
         <p>
-          A value counts as an outlier here when it&apos;s more than 1.5 times the box width beyond the box. Dots show up to
-          300 of them. Straight-line distances over 100 km, between{" "}
-          {formatCount(outliers.max_straight_line_excluded_km.min)} and{" "}
-          {formatCount(outliers.max_straight_line_excluded_km.max)} km, were cleared during cleaning and aren&apos;t shown.
+          Outlier: more than 1.5× the box width past the box. Up to 300 shown as dots. Straight-line distances over 100
+          km ({formatCount(outliers.max_straight_line_excluded_km.min)}–
+          {formatCount(outliers.max_straight_line_excluded_km.max)} km) were cleared and aren&apos;t shown.
         </p>
         {outliers.boxes.map((box) => (
           <ChartFigure
