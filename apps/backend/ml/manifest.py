@@ -69,11 +69,3 @@ def resolve_dataset_paths(
         models_dir=base_dir / paths.get("models_dir", "artifacts/v1/models"),
     )
 
-
-def build_manifest_placeholder() -> None:
-    """Placeholder for generating dataset and model manifests in Phase 2."""
-    raise NotImplementedError(
-        "Manifest generation is scaffolded in Phase 1 and will be implemented "
-        "once raw dataset headers are verified."
-    )
-

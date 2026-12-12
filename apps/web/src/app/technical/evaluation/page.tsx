@@ -43,7 +43,7 @@ export default function EvaluationPage() {
   const shortest = evaluation.by_actual[0];
   const shortestBias = shortest[selectedModel.id] as Bucket;
   const hours = limits.supported_order_hours;
-  const { bengaluru, experimental_models: experiments, eta_range: etaRange } = evaluation;
+  const { bengaluru, eta_range: etaRange } = evaluation;
 
   return (
     <>
@@ -115,27 +115,6 @@ export default function EvaluationPage() {
           nearly unbiased.
         </p>
       </section>
-
-      {experiments && experiments.length > 0 && (
-        <section className="tech-section" aria-labelledby="experiments-title">
-          <h2 id="experiments-title">Additional model experiments</h2>
-          <p>Same inputs and split as the served models.</p>
-          <DataTable
-            table={{
-              columns: [
-                { label: "Model" },
-                { label: "Validation MAE", numeric: true },
-                { label: "Test MAE", numeric: true },
-              ],
-              rows: experiments.map((model) => [
-                model.name,
-                `${formatFixed(model.validation_mae)} min`,
-                `${formatFixed(model.test_mae)} min`,
-              ]),
-            }}
-          />
-        </section>
-      )}
 
       {bengaluru && (
         <section className="tech-section" aria-labelledby="bengaluru-title">

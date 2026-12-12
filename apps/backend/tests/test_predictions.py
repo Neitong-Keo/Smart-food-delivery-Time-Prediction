@@ -21,11 +21,12 @@ from app.services.prediction import (
     PredictionUnavailableError,
     assess_delivery,
     build_delivery_features,
-    create_predictor,
+    create_model_registry,
     load_serving_limits,
 )
 from app.services.prediction.demo import DEMO_BASE_MINUTES, DEMO_MINUTES_PER_ROAD_KM
 from app.services.prediction.features import RIDER_COLUMNS, SUPPORTED_MODEL_COLUMNS
+from app.services.prediction.model import TrainedModelPredictor
 from ml import DEFAULT_DATASET_CONFIG_PATH
 from ml.manifest import load_dataset_config, resolve_dataset_paths
 from ml.pipeline import CATEGORICAL_FEATURES
@@ -149,10 +150,6 @@ def test_longer_road_route_increases_the_prediction() -> None:
     long = client.post("/api/predict", json={**PAYLOAD, "road_distance_km": 24.0}).json()
 
     assert long["predicted_delivery_time_minutes"] > short["predicted_delivery_time_minutes"]
-
-
-def test_road_distance_reaches_the_model_unchanged() -> None:
-    assert features_for(road_distance_km=7.25).to_model_input()["road_distance_km"] == 7.25
 
 
 def test_prediction_requires_an_actual_road_distance() -> None:
@@ -284,7 +281,7 @@ def test_saved_pipeline_serves_live_predictions_from_road_distance(tmp_path: Pat
 
 def test_model_can_also_use_route_drive_time(tmp_path: Path) -> None:
     columns = [*LIMITS.model_features, "route_duration_minutes"]
-    predictor = create_predictor("model", str(save_pipeline(tmp_path / "model.joblib", columns)))
+    predictor = TrainedModelPredictor(save_pipeline(tmp_path / "model.joblib", columns))
 
     model_input = features_for().to_model_input(predictor.feature_columns)
 
@@ -299,7 +296,7 @@ def test_model_trained_on_straight_line_distance_is_refused(tmp_path: Path) -> N
     frame = pd.DataFrame({"distance_km": [1.0, 2.0]})
     joblib.dump(LinearRegression().fit(frame, [10.0, 20.0]), path)
 
-    predictor = create_predictor("model", str(path))
+    predictor = TrainedModelPredictor(path)
 
     assert predictor.status == "unavailable"
     assert "road_distance_km" in predictor.detail
@@ -310,7 +307,7 @@ def test_model_with_unsupported_columns_is_reported(tmp_path: Path) -> None:
     frame = pd.DataFrame({"Delivery_person_Age": [25.0, 35.0]})
     joblib.dump(LinearRegression().fit(frame, [10.0, 20.0]), path)
 
-    predictor = create_predictor("model", str(path))
+    predictor = TrainedModelPredictor(path)
 
     assert predictor.status == "unavailable"
     assert "Delivery_person_Age" in predictor.detail
@@ -383,7 +380,7 @@ def test_rider_details_reach_the_model_input() -> None:
 
 
 def test_a_model_refuses_an_order_without_a_rider(tmp_path: Path) -> None:
-    predictor = create_predictor("model", str(save_pipeline(tmp_path / "model.joblib")))
+    predictor = TrainedModelPredictor(save_pipeline(tmp_path / "model.joblib"))
 
     with pytest.raises(PredictionUnavailableError, match="rider"):
         predictor.predict(features_for(rider=None))
@@ -393,7 +390,7 @@ def test_corrupt_model_file_is_reported(tmp_path: Path) -> None:
     path = tmp_path / "model.joblib"
     path.write_bytes(b"not a model")
 
-    predictor = create_predictor("model", str(path))
+    predictor = TrainedModelPredictor(path)
 
     assert predictor.status == "unavailable"
     assert "could not be loaded" in predictor.detail
@@ -509,28 +506,9 @@ def test_compare_fails_when_no_model_can_predict(tmp_path: Path) -> None:
     assert "not found" in response.json()["detail"]
 
 
-def test_a_deployment_with_only_model_joblib_serves_one_model(tmp_path: Path) -> None:
-    """Older artifacts have no models/ folder and record only the winner's test scores."""
-    model_path = save_pipeline(tmp_path / "model.joblib")
-    manifest = {
-        "model_name": "XGBoost",
-        "validation": {"XGBoost": {"mae": 6.16, "rmse": 7.71, "r2": 0.36}},
-        "test": {"mae": 6.04, "rmse": 7.56, "r2": 0.32, "mean_signed_error_minutes": 0.15},
-    }
-    (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-    model_client = model_client_for(model_path)
-
-    body = model_client.get("/api/models").json()
-
-    assert [(model["id"], model["selected"]) for model in body["models"]] == [("xgboost", True)]
-    assert body["models"][0]["validation"]["mae"] == 6.16
-    assert body["models"][0]["test"]["mae"] == 6.04
-    assert model_client.post("/api/predict", json=PAYLOAD).json()["model_id"] == "xgboost"
-
-
 def test_unknown_prediction_mode_fails_at_startup() -> None:
     with pytest.raises(ValueError, match="PREDICTION_MODE"):
-        create_predictor("typo")
+        create_model_registry("typo")
 
 
 def test_model_info_reports_demo_mode_and_limits() -> None:

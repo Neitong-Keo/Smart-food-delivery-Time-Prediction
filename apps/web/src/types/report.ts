@@ -148,7 +148,6 @@ export interface ModelReport extends Generated {
       upper_offset_minutes: number;
       coverage: Partial<Record<"all" | "bengaluru" | "long_deliveries", EtaRangeCoverage>>;
     } | null;
-    experimental_models?: { name: string; validation_mae: number; test_mae: number }[];
     error_histogram: ({ from: number; to: number } & Record<string, number>)[];
     by_actual: ({ label: string; orders: number } & Record<string, { mae: number; bias: number } | string | number>)[];
     by_minute: ({ actual: number; orders: number } & Record<string, { mean: number; p10: number; p90: number } | number>)[];

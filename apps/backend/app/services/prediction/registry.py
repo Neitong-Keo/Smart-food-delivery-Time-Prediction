@@ -97,22 +97,17 @@ def _scores(values: Any) -> dict[str, float] | None:
 
 def _selected_id(manifest: dict[str, Any]) -> str:
     selected = manifest.get("selected_model_id")
-    if isinstance(selected, str) and selected:
-        return selected
-    by_name = {name: model_id for model_id, name in MODEL_CATALOG}
-    return by_name.get(str(manifest.get("model_name")), FALLBACK_MODEL_ID)
+    return selected if isinstance(selected, str) and selected else FALLBACK_MODEL_ID
 
 
 def _recorded_scores(
-    manifest: dict[str, Any], model_id: str, name: str, selected: bool
+    manifest: dict[str, Any], model_id: str
 ) -> tuple[dict[str, float] | None, dict[str, float] | None]:
-    """Read validation and test scores, including from manifests written before `models` existed."""
+    """Read the validation and test scores the trainer recorded for one model."""
     entry = (manifest.get("models") or {}).get(model_id)
-    if isinstance(entry, dict):
-        return _scores(entry.get("validation")), _scores(entry.get("test"))
-    validation = _scores((manifest.get("validation") or {}).get(name))
-    test = _scores(manifest.get("test")) if selected else None
-    return validation, test
+    if not isinstance(entry, dict):
+        return None, None
+    return _scores(entry.get("validation")), _scores(entry.get("test"))
 
 
 def _check_mode(mode: str) -> None:
@@ -155,12 +150,12 @@ def _load_registry(selected_path: Path, manifest_path: Path, models_dir: Path) -
             predictor = TrainedModelPredictor(models_dir / f"{model_id}.joblib")
         else:
             continue
-        validation, test = _recorded_scores(manifest, model_id, name, selected)
+        validation, test = _recorded_scores(manifest, model_id)
         served.append(ServedModel(model_id, name, predictor, selected, validation, test))
 
     if not any(model.selected for model in served):
         name = CATALOG_NAMES.get(selected_id) or str(manifest.get("model_name") or "Trained model")
-        validation, test = _recorded_scores(manifest, selected_id, name, True)
+        validation, test = _recorded_scores(manifest, selected_id)
         served.append(ServedModel(selected_id, name, selected_predictor, True, validation, test))
 
     logger.info(
