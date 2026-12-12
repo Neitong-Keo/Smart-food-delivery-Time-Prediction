@@ -54,10 +54,11 @@ function inputChips(order: TestOrder): string[] {
   ];
 }
 
-function offBy(error: number | null) {
+/** Predicted minus actual, signed. */
+function diff(error: number | null) {
   if (error === null) return "—";
-  if (Math.abs(error) < 0.05) return "Spot on";
-  return `${error > 0 ? "+" : "−"}${Math.abs(error).toFixed(1)} ${error > 0 ? "late" : "early"}`;
+  if (Math.abs(error) < 0.05) return "0.0";
+  return `${error > 0 ? "+" : "−"}${Math.abs(error).toFixed(1)}`;
 }
 
 const distance = (prediction: CheckedPrediction) =>
@@ -176,29 +177,21 @@ export function TestOrdersWorkspace() {
   const scores = tally([...checks.values()]);
   const tallyRef = useRowMotion(scores.map((row) => row.model_id));
   const uncheckedShown = orders.filter((order) => !checks.has(order.index)).length;
-  const when = orderTime(currentOrder?.placed_at ?? null);
 
   return (
     <div className="container page predict-page test-orders-page">
       <header className="test-orders-header">
         <h1 className="page-heading">Test orders</h1>
-        <p className="page-intro">
-          Real orders from the dataset that no model was trained or tuned on. Pick one: every model predicts it now,
-          and you see how close each got to the real delivery time.
-        </p>
+        <p className="page-intro">Orders the models never saw in training, with their actual delivery times.</p>
       </header>
 
       <div className="predict-layout">
         <section className="config-card test-order-picker" aria-labelledby="test-orders-list">
           <div className="test-order-picker-head">
             <h2 id="test-orders-list" className="config-card-title">
-              Unseen orders
+              Pick an order
             </h2>
-            {listState.status === "ready" && (
-              <span className="test-order-count">
-                {ORDERS_SHOWN} of {listState.list.complete_orders.toLocaleString("en-US")}
-              </span>
-            )}
+            <span className="test-order-count">Actual time</span>
           </div>
 
           {listState.status === "error" ? (
@@ -275,28 +268,14 @@ export function TestOrdersWorkspace() {
             {current && currentOrder ? (
               <>
                 <div className="result-headline">
-                  <p className="result-stage">
-                    Unseen order
-                    {checking !== null && <Loader2 className="spin" size={14} aria-label="Updating" />}
-                  </p>
                   <h2 id="test-order-result" className="result-heading">
-                    Real delivery time
+                    Actual delivery time
+                    {checking !== null && <Loader2 className="spin" size={16} aria-label="Updating" />}
                   </h2>
                   <p className="result-time" key={currentOrder.index}>
                     {current.order.actual_minutes}
-                    <span>minutes</span>
+                    <span>min</span>
                   </p>
-                  {when && (
-                    <p className="result-arrival">
-                      Ordered {when.day}, {when.time}
-                    </p>
-                  )}
-                  {closest?.predicted_minutes != null && (
-                    <p className="result-change">
-                      Closest: {closest.model_name}, {closest.predicted_minutes.toFixed(1)} min (
-                      {offBy(closest.error_minutes).toLowerCase()})
-                    </p>
-                  )}
                   <ul className="test-order-chips" aria-label="Model inputs">
                     {inputChips(current.order).map((chip) => (
                       <li key={chip}>{chip}</li>
@@ -305,8 +284,8 @@ export function TestOrdersWorkspace() {
                 </div>
 
                 <div className="result-details">
-                  <table className="result-table">
-                    <caption>Ranked by how close they got</caption>
+                  <table className="result-table check-table">
+                    <caption>Closest first, in minutes</caption>
                     <thead>
                       <tr>
                         <th scope="col" className="result-rank">
@@ -317,7 +296,10 @@ export function TestOrdersWorkspace() {
                           Predicted
                         </th>
                         <th scope="col" className="is-numeric">
-                          Off by
+                          Actual
+                        </th>
+                        <th scope="col" className="is-numeric">
+                          Diff
                         </th>
                       </tr>
                     </thead>
@@ -329,23 +311,16 @@ export function TestOrdersWorkspace() {
                           aria-current={prediction === closest ? "true" : undefined}
                         >
                           <td className="result-rank">{index + 1}</td>
-                          <th scope="row">
-                            {prediction.model_name}
-                            {prediction === closest && <span className="result-table-tag">Closest</span>}
-                          </th>
+                          <th scope="row">{prediction.model_name}</th>
                           <td className="is-numeric">
-                            {prediction.predicted_minutes === null
-                              ? "Unavailable"
-                              : `${prediction.predicted_minutes.toFixed(1)} min`}
+                            {prediction.predicted_minutes === null ? "—" : prediction.predicted_minutes.toFixed(1)}
                           </td>
-                          <td className="is-numeric">{offBy(prediction.error_minutes)}</td>
+                          <td className="is-numeric">{current.order.actual_minutes}</td>
+                          <td className="is-numeric check-diff">{diff(prediction.error_minutes)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  <p className="compare-note">
-                    Predicted just now by the saved models. Late means the model said longer than it really took.
-                  </p>
                 </div>
               </>
             ) : (
@@ -371,7 +346,7 @@ export function TestOrdersWorkspace() {
           <section className="config-card" aria-labelledby="test-orders-tally">
             <div className="test-order-picker-head">
               <h2 id="test-orders-tally" className="config-card-title">
-                Your checks: {checks.size} order{checks.size === 1 ? "" : "s"}
+                Total over {checks.size} order{checks.size === 1 ? "" : "s"}
               </h2>
               {checks.size > 0 && (
                 <button type="button" className="text-link test-order-reset" onClick={() => setChecks(new Map())}>
@@ -379,21 +354,20 @@ export function TestOrdersWorkspace() {
                 </button>
               )}
             </div>
-            {scores.length === 0 ? (
-              <p className="field-hint">Each order you check adds to this tally.</p>
-            ) : (
+            {scores.length > 0 && (
               <table className="data-table tally-table">
+                <caption className="visually-hidden">Average difference in minutes, smallest first</caption>
                 <thead>
                   <tr>
                     <th scope="col">Model</th>
                     <th scope="col" className="is-numeric">
-                      Avg miss here
+                      Avg diff
                     </th>
                     <th scope="col" className="is-numeric">
-                      Closest
+                      Times closest
                     </th>
                     <th scope="col" className="is-numeric">
-                      Avg miss, all test orders
+                      Avg diff, full test set
                     </th>
                   </tr>
                 </thead>
@@ -405,9 +379,9 @@ export function TestOrdersWorkspace() {
                       className={index === 0 ? "is-highlighted" : undefined}
                     >
                       <th scope="row">{row.model_name}</th>
-                      <td className="is-numeric">{row.mae.toFixed(2)} min</td>
-                      <td className="is-numeric">{row.closest}×</td>
-                      <td className="is-numeric">{row.test_mae === null ? "—" : `${row.test_mae.toFixed(2)} min`}</td>
+                      <td className="is-numeric">{row.mae.toFixed(1)} min</td>
+                      <td className="is-numeric">{row.closest}</td>
+                      <td className="is-numeric">{row.test_mae === null ? "—" : `${row.test_mae.toFixed(1)} min`}</td>
                     </tr>
                   ))}
                 </tbody>

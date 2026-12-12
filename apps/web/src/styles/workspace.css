@@ -1009,7 +1009,38 @@
 }
 
 .predict-page.test-orders-page .result {
-  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+  align-items: start;
+}
+
+.test-orders-page .result-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Bigger, roomier rows so the numbers read at a glance */
+.predict-page .check-table {
+  font-size: var(--text-base);
+}
+
+.predict-page .check-table th,
+.predict-page .check-table td {
+  padding: 10px var(--space-3);
+}
+
+.check-table caption {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  opacity: 0.78;
+}
+
+.check-table .check-diff {
+  font-weight: var(--weight-semibold);
+}
+
+.tally-table {
+  font-size: var(--text-base);
 }
 
 /* The live result on the predict page */
