@@ -186,7 +186,6 @@ export function PredictionWorkspace() {
           result={state.result}
           shown={shown}
           placedAt={state.placedAt}
-          route={route}
           timeZone={restaurant.time_zone}
           saveState={saveState}
           onNewOrder={startNewOrder}

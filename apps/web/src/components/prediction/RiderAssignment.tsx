@@ -1,7 +1,6 @@
 "use client";
 
 import { Bike, Loader2 } from "lucide-react";
-import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 
 import { useAssignedPrediction } from "@/hooks/use-assigned-prediction";
@@ -70,10 +69,7 @@ export function RiderAssignment({ input, placedAt, checkout, modelId }: RiderAss
       <h2 id={`${id}-title`} className="rider-assignment-title">
         <Bike size={18} aria-hidden /> Rider assigned
       </h2>
-      <p className="field-hint">
-        Once a rider accepts the order, the app knows the rider, the other orders on the trip, and the weather and
-        traffic right now. The estimate updates with them.
-      </p>
+      <p className="field-hint">Change these to update the estimate.</p>
 
       <div className="rider-fields">
         <label className="field">
@@ -85,7 +81,7 @@ export function RiderAssignment({ input, placedAt, checkout, modelId }: RiderAss
           >
             {RATINGS.map((value) => (
               <option key={value} value={value}>
-                {value.toFixed(1)} out of 5
+                {value.toFixed(1)}
               </option>
             ))}
           </select>
@@ -124,7 +120,7 @@ export function RiderAssignment({ input, placedAt, checkout, modelId }: RiderAss
       </fieldset>
 
       <fieldset className="order-type-group">
-        <legend>Other orders on the same trip</legend>
+        <legend>Other orders on the trip</legend>
         <div className="segmented">
           {EXTRA_DELIVERIES.map((value) => (
             <label key={value} className="segment">
@@ -141,7 +137,7 @@ export function RiderAssignment({ input, placedAt, checkout, modelId }: RiderAss
       </fieldset>
 
       <fieldset className="order-type-group">
-        <legend>Vehicle condition</legend>
+        <legend>Vehicle condition (0 = worst)</legend>
         <div className="segmented segmented-3">
           {VEHICLE_CONDITIONS.map((value) => (
             <label key={value} className="segment">
@@ -155,7 +151,6 @@ export function RiderAssignment({ input, placedAt, checkout, modelId }: RiderAss
             </label>
           ))}
         </div>
-        <p className="field-hint">The dataset&apos;s score. Riders with a 0 were the slowest.</p>
       </fieldset>
 
       <div className="rider-estimate" aria-live="polite" aria-atomic="true">
@@ -173,33 +168,18 @@ export function RiderAssignment({ input, placedAt, checkout, modelId }: RiderAss
             </p>
             {change !== null && (
               <p className="field-hint">
-                {change === 0
-                  ? "Same as"
-                  : `${change > 0 ? "+" : "−"}${formatMinutes(Math.abs(change))} compared with`}{" "}
-                the checkout estimate of {formatMinutes(checkoutMinutes!)}
-                {assigned && result && result.predictions.length > 1 ? ` (${assigned.model_name})` : ""}.
-                {assigned?.test_mae != null && before?.test_mae != null && (
-                  <>
-                    {" "}
-                    Average error on test orders: {assigned.test_mae.toFixed(1)} min, against{" "}
-                    {before.test_mae.toFixed(1)} at checkout.
-                  </>
-                )}
+                {change === 0 ? "Same as" : `${change > 0 ? "+" : "−"}${formatMinutes(Math.abs(change))} vs`} checkout
+                ({formatMinutes(checkoutMinutes!)})
+                {assigned?.test_mae != null && before?.test_mae != null
+                  ? ` · Test MAE ${assigned.test_mae.toFixed(1)} vs ${before.test_mae.toFixed(1)} min`
+                  : ""}
               </p>
             )}
             {result?.model_status === "demo" && (
-              <p className="field-hint">
-                Demo rule: rider details change nothing until the API runs with the trained models.
-              </p>
+              <p className="field-hint">Demo rule: start the API in model mode to use rider details.</p>
             )}
           </>
         )}
-        <p className="field-hint">
-          The rider&apos;s age and ID aren&apos;t used.{" "}
-          <Link href="/technical/training#left-out-title" className="text-link">
-            Why some inputs are left out
-          </Link>
-        </p>
       </div>
     </section>
   );

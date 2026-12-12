@@ -17,7 +17,7 @@ export const ONBOARDING_STEPS: TourStep[] = [
     id: "welcome",
     title: "What This App Predicts",
     description:
-      "Smart Food Delivery Time Prediction estimates total door-to-door delivery duration in minutes using route distance, traffic, and weather conditions.",
+      "Smart Food Delivery Time Prediction estimates total door-to-door delivery duration in minutes from road distance, order time, city type and festival, then updates it once a rider is assigned.",
     targetId: "hero-section",
     highlightSummary: "Open Restaurants to start an order, or Model to check the status of the trained model.",
   },

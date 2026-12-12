@@ -92,7 +92,7 @@ Each order gets two estimates. The **checkout** estimate uses only what is known
 
 - Road distance is never estimated from a straight line. If a road route can't be found, the app asks the customer to retry or move the pin.
 - The app warns when an order is outside the range of the training data, and declines deliveries beyond the limits in [`dataset.yaml`](apps/backend/ml/configs/dataset.yaml).
-- Drive time is shown for reference. It doesn't include live traffic and isn't a model input.
+- OSRM also returns a drive time. It isn't a model input, so the app doesn't show it.
 - Rider age, rider ID, vehicle type, order type, day of week and pickup time are left out on purpose. **Technical → Features and training** explains each one and shows what adding it would change.
 
 ## Connect the trained model

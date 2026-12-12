@@ -9,7 +9,7 @@ export function ModelModeNote() {
   return (
     <p className="home-demo-note">
       {info && info.model_status !== "live"
-        ? "Times are demo results based on road distance until the trained model is connected."
+        ? "Demo rule: start the API in model mode for trained predictions."
         : " "}
     </p>
   );

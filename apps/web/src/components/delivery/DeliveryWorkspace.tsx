@@ -75,7 +75,6 @@ export function DeliveryWorkspace() {
         <RouteSteps current="location" />
         <div className="empty-state">
           <h1 className="page-heading">Choose a restaurant first</h1>
-          <p>Your delivery route starts from the restaurant you pick.</p>
           <Link href="/restaurants" className="button button-primary">
             Browse restaurants
           </Link>
@@ -138,10 +137,7 @@ export function DeliveryWorkspace() {
           {engine.status === "unavailable" && <ManualLocation onPick={pickPoint} />}
 
           {mapReady && !delivery.location && (
-            <p className="map-hint">
-              Or click the map to drop a pin. The demo covers {DELIVERY_AREA_NAME}, where the
-              model&apos;s orders were delivered.
-            </p>
+            <p className="map-hint">Or click the map ({DELIVERY_AREA_NAME} only).</p>
           )}
 
           {delivery.error && <Notice tone="warning">{delivery.error}</Notice>}
@@ -171,7 +167,7 @@ export function DeliveryWorkspace() {
           )}
 
           {mapReady && delivery.location && (
-            <p className="map-hint">Not quite right? Drag the pin to your door.</p>
+            <p className="map-hint">Drag the pin to adjust.</p>
           )}
 
           <RouteFigures route={route} status={routeStatus} />

@@ -415,6 +415,14 @@ a.route-step-inner:hover {
   font-family: var(--font-sans);
 }
 
+/* A normal arrow over the map instead of MapLibre's grab hand, also while dragging. */
+.maplibregl-map .maplibregl-canvas-container.maplibregl-interactive,
+.maplibregl-map .maplibregl-canvas-container.maplibregl-interactive:active,
+.maplibregl-map .maplibregl-canvas-container.maplibregl-touch-drag-pan,
+.maplibregl-map .maplibregl-canvas-container.maplibregl-touch-zoom-rotate {
+  cursor: default;
+}
+
 .maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-group {
   border-radius: var(--radius-md);
   background: var(--color-surface);

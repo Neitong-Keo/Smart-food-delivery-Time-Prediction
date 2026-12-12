@@ -11,8 +11,7 @@ export default function HomePage() {
           Predict a food delivery time
         </h1>
         <p className="home-lede">
-          Pick a Bengaluru restaurant, drop a pin, choose when you order, and compare what five
-          machine learning models predict.
+          Pick a restaurant, drop a pin, and compare five models&apos; predictions.
         </p>
         <div className="home-actions">
           <Link href="/restaurants" className="button button-primary button-lg">

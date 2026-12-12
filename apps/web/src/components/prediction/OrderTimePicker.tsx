@@ -100,7 +100,7 @@ export function OrderTimePicker({ value, timeZone, onChange }: OrderTimePickerPr
       )}
 
       <p className="field-hint">
-        Restaurant time (UTC{offset}). The model learned from orders placed {TRAINING_HOURS_LABEL}.
+        Restaurant time (UTC{offset}). Trained on {TRAINING_HOURS_LABEL}.
       </p>
     </fieldset>
   );

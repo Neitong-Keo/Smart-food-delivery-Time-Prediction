@@ -49,10 +49,7 @@ export function RestaurantBrowser() {
         <RouteSteps current="restaurant" />
 
         <div className="browse-header">
-          <div>
-            <h1 className="page-heading">Choose a restaurant</h1>
-            <p className="page-intro">Your delivery route starts from its kitchen.</p>
-          </div>
+          <h1 className="page-heading">Choose a restaurant</h1>
           <div className="browse-search input-with-icon">
             <label htmlFor="restaurant-search" className="visually-hidden">
               Search restaurants by name
@@ -129,7 +126,6 @@ export function RestaurantBrowser() {
         {status === "success" && data?.items.length === 0 && (
           <div className="empty-state">
             <h2>No restaurants match your search</h2>
-            <p>Try a different name, or show every cuisine.</p>
             <button type="button" className="button button-secondary" onClick={clearFilters}>
               Clear filters
             </button>
@@ -137,9 +133,7 @@ export function RestaurantBrowser() {
         )}
 
         {data?.data_source === "sample" && (
-          <p className="browse-source">
-            Restaurant pins come from the Bengaluru training data. Names and ratings are examples.
-          </p>
+          <p className="browse-source">Sample restaurants at Bengaluru locations from the dataset.</p>
         )}
       </div>
 

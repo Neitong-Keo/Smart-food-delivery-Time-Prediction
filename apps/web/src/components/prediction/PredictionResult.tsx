@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 import { formatClock, formatMinutes } from "@/lib/format";
-import type { RouteSummary } from "@/types/location";
 import type { ModelPrediction, PredictionComparison } from "@/types/prediction";
 
 interface PredictionResultProps {
@@ -14,7 +13,6 @@ interface PredictionResultProps {
   shown: ModelPrediction;
   /** When the order was placed, with its UTC offset. */
   placedAt: string;
-  route: RouteSummary;
   timeZone?: string | null;
   saveState: "pending" | "saved" | "failed";
   onNewOrder: () => void;
@@ -26,7 +24,6 @@ export function PredictionResult({
   result,
   shown,
   placedAt,
-  route,
   timeZone,
   saveState,
   onNewOrder,
@@ -67,13 +64,13 @@ export function PredictionResult({
           <p className="result-status">
             <FlaskConical size={16} aria-hidden />
             <span>
-              <strong>Demo result.</strong> A placeholder rule based on distance, not a trained model.
+              <strong>Demo rule</strong>, not a trained model.
             </span>
           </p>
         ) : (
           <p className="result-status result-status-live">
             <Sparkles size={16} aria-hidden />
-            <span>Predicted by a trained model. Drive time without traffic: {formatMinutes(route.durationMinutes)}.</span>
+            <span>Predicted by a trained model.</span>
           </p>
         )}
 
@@ -117,10 +114,7 @@ export function PredictionResult({
               ))}
             </tbody>
           </table>
-          <p className="compare-note">
-            Test MAE is each model&apos;s average error on newer orders it never saw in training.{" "}
-            <Link href="/technical/evaluation">How the models compare</Link>
-          </p>
+          <p className="compare-note">Test MAE: average error on unseen orders.</p>
         </div>
       )}
 
