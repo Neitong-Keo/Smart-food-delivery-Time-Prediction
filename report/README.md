@@ -34,7 +34,8 @@ typst compile src/report.typ out/ML_Report.pdf
 typst watch src/report.typ out/ML_Report.pdf   # rebuild on every save
 ```
 
-Without Fira Code installed, Typst warns about the code font and uses Consolas;
+Without Fira Code installed, Typst warns about the code font and uses DejaVu
+Sans Mono, which is built into Typst;
 the output is otherwise the same.
 
 `out/` is not committed. When the report changes, copy the new

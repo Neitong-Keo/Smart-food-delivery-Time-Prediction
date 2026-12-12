@@ -3,8 +3,9 @@
 #let blue = oklab(50%, -0.014, -0.08)
 #let light_grey = rgb("#8a8a8a")
 #let dark_grey = rgb("#585858")
-// Fira Code is in the Docker image; Consolas is the fallback on Windows.
-#let code-font = ("Fira Code", "Consolas")
+// Fira Code is in the Docker image. DejaVu Sans Mono ships inside Typst, so the
+// fallback exists everywhere and never adds a missing-font warning.
+#let code-font = ("Fira Code", "DejaVu Sans Mono")
 
 #let main-style(body) = {
   // ── Page ──────────────────────────────────────────────────────────────────
