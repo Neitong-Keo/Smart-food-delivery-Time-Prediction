@@ -1,0 +1,18 @@
+final/
+out/
+*.pdf
+# The finished report is kept in the repository; copy out/ML_Report.pdf here.
+!/ML_Report.pdf
+~$*.docx
+__pycache__/
+*.pyc
+*:Zone.Identifier
+.DS_Store
+.venv/
+.venv-shots/
+
+# Agent instruction files stay local; never commit or push them.
+AGENTS.md
+CLAUDE.md
+.claude/
+.codex/

@@ -11,6 +11,7 @@ The app runs without a dataset, a trained model, or any API keys. **Delivery tim
 
 - [Connect the trained model](docs/ml-integration.md)
 - [Project overview and architecture](docs/architecture.md)
+- [Course report (PDF)](report/ML_Report.pdf), written in Typst in [`report/`](report/)
 
 ## What you need
 
@@ -277,3 +278,4 @@ Tests that need the real dataset are skipped until the Parquet files exist. Once
 | [`docs/architecture.md`](docs/architecture.md) | Project overview, architecture, and status |
 | [`docs/image-credits.md`](docs/image-credits.md) | Sources for the restaurant photos |
 | [`infra/README.md`](infra/README.md) | Container setup |
+| [`report/`](report/) | The ML course report: Typst source, build scripts, and the finished `ML_Report.pdf` |

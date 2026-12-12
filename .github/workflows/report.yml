@@ -1,0 +1,41 @@
+name: Build report
+
+# Builds the Typst report in report/ inside the Docker image, with the same
+# scripts you run locally, so a broken Dockerfile, font or Typst error shows
+# up here. Runs only when the report changes.
+on:
+  push:
+    branches: [main]
+    paths: ["report/**", ".github/workflows/report.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["report/**", ".github/workflows/report.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: report
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image and compile the body
+        run: ./scripts/body-run.sh
+
+      - name: Produce the final PDF (the cover is part of the Typst body)
+        run: ./scripts/merge-run.sh --no-build
+
+      - name: Check the PDFs exist
+        run: |
+          test -s out/report-body.pdf
+          test -s out/ML_Report.pdf
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: report-pdf
+          path: report/out/*.pdf
