@@ -30,6 +30,10 @@ from ml.train import TIMESTAMP_COLUMN, split_routed_orders
 
 SEED = 42
 BASELINE_NAME = "Median baseline"
+# When an estimate is made. Checkout: the customer is ordering. Assigned: a rider has
+# accepted the order, so rider details and the current conditions are known.
+STAGES = ("checkout", "assigned")
+STAGE_FEATURES = {"checkout": "model_features", "assigned": "assigned_model_features"}
 
 
 @dataclass(frozen=True)
@@ -258,10 +262,20 @@ def run_model_training(
     *,
     candidates: tuple[Candidate, ...] = CANDIDATES,
     output_dir: Path | None = None,
+    stage: str = "checkout",
 ) -> dict:
-    """Export every refitted candidate, the selected pipeline, and the training evidence."""
+    """Export every refitted candidate, the selected pipeline, and the training evidence.
+
+    `stage` picks the inputs: `checkout` uses `serving.model_features` and writes to the
+    artifacts directory, `assigned` uses `serving.assigned_model_features` and writes to
+    `paths.assigned_artifacts_dir`, unless `output_dir` says otherwise.
+    """
+    if stage not in STAGES:
+        raise ValueError(f"Unknown stage '{stage}'. Use one of: {', '.join(STAGES)}.")
     config = load_dataset_config(config_path)
     paths = resolve_dataset_paths(config_path)
+    if output_dir is None and stage == "assigned":
+        output_dir = paths.assigned_artifacts_dir
     if output_dir is not None:
         paths = replace(
             paths,
@@ -278,12 +292,12 @@ def run_model_training(
     serving = config["serving"]
     result = fit_models(
         pd.read_parquet(data_path),
-        serving["model_features"],
+        serving[STAGE_FEATURES[stage]],
         config["schema"]["target_column"],
         serving["blocked_road_distance_km"],
         candidates=candidates,
     )
-    report = result.report
+    report = {"stage": stage, **result.report}
     with data_path.open("rb") as source:
         report["dataset_sha256"] = hashlib.file_digest(source, "sha256").hexdigest()
 

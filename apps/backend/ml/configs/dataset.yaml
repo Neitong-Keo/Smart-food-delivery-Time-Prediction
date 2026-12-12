@@ -20,6 +20,8 @@ paths:
   model_manifest: "artifacts/v1/manifest.json"
   # Every candidate, refitted on training + validation orders, for side-by-side predictions.
   models_dir: "artifacts/v1/models"
+  # The rider-assigned models, laid out like artifacts_dir: model.joblib, models/, manifest.json.
+  assigned_artifacts_dir: "artifacts/v1/assigned"
 
 schema:
   target_column: delivery_time_minutes
@@ -78,6 +80,25 @@ serving:
     - City
     - order_hour
     - road_distance_km
+  # Columns of the rider-assigned models: the checkout inputs plus what becomes known
+  # once a rider accepts the order. Weather and traffic are the conditions at that
+  # moment; the dataset recorded them during the delivery, which is minutes later.
+  # Left out on purpose:
+  #   Delivery_person_Age   sensitive personal trait; ETAs shouldn't depend on it
+  #   Delivery_person_ID    memorizes individual riders and doesn't work for new ones
+  #   Type_of_vehicle       no gain on validation (under 0.01 min)
+  #   Type_of_order         no gain on validation
+  # See the "Inputs left out" section of the technical training page.
+  assigned_model_features:
+    - Festival
+    - City
+    - order_hour
+    - road_distance_km
+    - Delivery_person_Ratings
+    - Vehicle_condition
+    - multiple_deliveries
+    - Weather_conditions
+    - Road_traffic_density
   # Range of the orders used to fit the exported pipeline. See the training manifest.
   training_road_distance_km: {min: 1.4858, max: 39.5105}
   # The API declines to predict outside these road distances.

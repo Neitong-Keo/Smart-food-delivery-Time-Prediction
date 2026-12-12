@@ -14,7 +14,11 @@ from app.core.logging import configure_logging
 from app.repositories.restaurants import SampleRestaurantRepository
 from app.schemas.health import HealthResponse
 from app.services.dataset import DatasetTables
-from app.services.prediction import create_model_registry, load_serving_limits
+from app.services.prediction import (
+    create_assigned_model_registry,
+    create_model_registry,
+    load_serving_limits,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +52,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         resolved_settings.prediction_mode, resolved_settings.model_path
     )
     application.state.predictor = application.state.models.selected.predictor
+    application.state.assigned_models = create_assigned_model_registry(
+        resolved_settings.prediction_mode, resolved_settings.assigned_model_dir
+    )
     application.state.datasets = DatasetTables.from_config()
 
     application.include_router(restaurants_router)

@@ -18,6 +18,7 @@ from app.core.config import Settings
 from app.main import create_app
 from app.schemas.prediction import PredictionRequest
 from app.services.prediction import (
+    PredictionUnavailableError,
     assess_delivery,
     build_delivery_features,
     create_predictor,
@@ -67,11 +68,19 @@ def save_pipeline(path: Path, columns: list[str] | None = None, scale: float = 1
         "order_day_of_week": [0, 2, 4, 6],
         "road_distance_km": [3.0, 8.0, 17.0, 28.0],
         "route_duration_minutes": [6.0, 14.0, 25.0, 40.0],
+        "Delivery_person_Ratings": [4.9, 4.7, 4.2, 3.5],
+        "Vehicle_condition": [2, 1, 1, 0],
+        "multiple_deliveries": [0, 1, 2, 3],
+        "Weather_conditions": ["sunny", "cloudy", "fog", "stormy"],
+        "Road_traffic_density": ["low", "medium", "high", "jam"],
     }
     dtypes = {
         "Type_of_order": "string", "Festival": "string", "City": "string",
         "order_hour": "Int64", "order_day_of_week": "Int64",
         "road_distance_km": "Float64", "route_duration_minutes": "Float64",
+        "Delivery_person_Ratings": "Float64", "Vehicle_condition": "Int64",
+        "multiple_deliveries": "Int64", "Weather_conditions": "string",
+        "Road_traffic_density": "string",
     }
     frame = pd.DataFrame(rows)[selected].astype({column: dtypes[column] for column in selected})
     categorical = [field for field in selected if field in CATEGORICAL_FEATURES]
@@ -296,13 +305,112 @@ def test_model_trained_on_straight_line_distance_is_refused(tmp_path: Path) -> N
 
 def test_model_with_unsupported_columns_is_reported(tmp_path: Path) -> None:
     path = tmp_path / "model.joblib"
-    frame = pd.DataFrame({"Weather_conditions": [1.0, 2.0]})
+    frame = pd.DataFrame({"Delivery_person_Age": [25.0, 35.0]})
     joblib.dump(LinearRegression().fit(frame, [10.0, 20.0]), path)
 
     predictor = create_predictor("model", str(path))
 
     assert predictor.status == "unavailable"
-    assert "Weather_conditions" in predictor.detail
+    assert "Delivery_person_Age" in predictor.detail
+
+
+ASSIGNED_COLUMNS = load_dataset_config(DEFAULT_DATASET_CONFIG_PATH)["serving"]["assigned_model_features"]
+RIDER = {"rating": 4.8, "vehicle_condition": 2, "extra_deliveries": 0, "weather": "sunny", "traffic": "low"}
+
+
+def assigned_client_for(directory: Path) -> TestClient:
+    """A model-mode app whose rider-assigned models are fitted on the assigned columns."""
+    for model_id, scale in {"median": 0.5, "xgboost": 1.0}.items():
+        save_pipeline(directory / "models" / f"{model_id}.joblib", ASSIGNED_COLUMNS, scale)
+    save_pipeline(directory / "model.joblib", ASSIGNED_COLUMNS)
+    manifest = {"selected_model_id": "xgboost", "features": ASSIGNED_COLUMNS}
+    (directory / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    checkout = save_pipeline(directory / "checkout" / "model.joblib")
+    settings = Settings(
+        prediction_mode="model", model_path=str(checkout), assigned_model_dir=str(directory)
+    )
+    return TestClient(create_app(settings))
+
+
+def test_assigned_estimate_uses_the_rider_and_conditions(tmp_path: Path) -> None:
+    model_client = assigned_client_for(tmp_path)
+    url = "/api/predict/assigned"
+
+    easy = model_client.post(url, json={**PAYLOAD, "rider": RIDER})
+    busy = model_client.post(
+        url, json={**PAYLOAD, "rider": {**RIDER, "extra_deliveries": 3, "traffic": "jam", "rating": 3.5}}
+    )
+
+    assert easy.status_code == busy.status_code == 200
+    assert easy.json()["model_status"] == "live"
+    assert easy.json()["selected_model_id"] == "xgboost"
+    assert [p["model_id"] for p in easy.json()["predictions"]] == ["median", "xgboost"]
+    selected = lambda body: next(p for p in body["predictions"] if p["selected"])  # noqa: E731
+    assert (
+        selected(busy.json())["predicted_delivery_time_minutes"]
+        > selected(easy.json())["predicted_delivery_time_minutes"]
+    )
+
+
+def test_assigned_estimate_requires_rider_details() -> None:
+    response = client.post("/api/predict/assigned", json=PAYLOAD)
+
+    assert response.status_code == 422
+    assert "rider" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "rider",
+    [
+        {**RIDER, "rating": 5.5},
+        {**RIDER, "vehicle_condition": 4},
+        {**RIDER, "extra_deliveries": -1},
+        {**RIDER, "weather": "snow"},
+        {**RIDER, "traffic": "none"},
+        {key: value for key, value in RIDER.items() if key != "weather"},
+    ],
+)
+def test_assigned_estimate_rejects_invalid_rider_details(rider: dict[str, object]) -> None:
+    assert client.post("/api/predict/assigned", json={**PAYLOAD, "rider": rider}).status_code == 422
+
+
+def test_assigned_estimate_blocks_orders_outside_the_limits() -> None:
+    payload = {**PAYLOAD, "rider": RIDER, "road_distance_km": LIMITS.blocked_max_km + 1}
+
+    response = client.post("/api/predict/assigned", json=payload)
+
+    assert response.status_code == 422
+    assert "too far" in response.json()["detail"]
+
+
+def test_rider_details_reach_the_assigned_model_input() -> None:
+    model_input = features_for(rider=RIDER).to_model_input(ASSIGNED_COLUMNS)
+
+    assert list(model_input) == ASSIGNED_COLUMNS
+    assert model_input["Delivery_person_Ratings"] == 4.8
+    assert model_input["Vehicle_condition"] == 2
+    assert model_input["multiple_deliveries"] == 0
+    assert model_input["Weather_conditions"] == "sunny"
+    assert model_input["Road_traffic_density"] == "low"
+    assert set(ASSIGNED_COLUMNS) <= SUPPORTED_MODEL_COLUMNS
+    assert set(LIMITS.model_features) <= set(ASSIGNED_COLUMNS)
+    # Deliberately left out: see assigned_model_features in dataset.yaml.
+    assert not {"Delivery_person_Age", "Delivery_person_ID"} & set(ASSIGNED_COLUMNS)
+
+
+def test_an_assigned_model_refuses_an_order_without_a_rider(tmp_path: Path) -> None:
+    predictor = create_predictor("model", str(save_pipeline(tmp_path / "model.joblib", ASSIGNED_COLUMNS)))
+
+    with pytest.raises(PredictionUnavailableError, match="rider"):
+        predictor.predict(features_for())
+    assert predictor.predict(features_for(rider=RIDER)) > 0
+
+
+def test_checkout_models_ignore_rider_details() -> None:
+    with_rider = client.post("/api/predict/compare", json={**PAYLOAD, "rider": RIDER}).json()
+    without = client.post("/api/predict/compare", json=PAYLOAD).json()
+
+    assert with_rider["predictions"] == without["predictions"]
 
 
 def test_corrupt_model_file_is_reported(tmp_path: Path) -> None:

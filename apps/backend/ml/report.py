@@ -15,6 +15,7 @@ import pandas as pd
 
 from ml import DEFAULT_DATASET_CONFIG_PATH
 from ml.manifest import load_dataset_config, resolve_dataset_paths
+from ml.pipeline import CATEGORICAL_FEATURES, build_training_pipeline
 from ml.train import split_routed_orders
 
 SEED = 42
@@ -60,7 +61,20 @@ FEATURE_SOURCES = {
     "order_hour": "Order time in the restaurant's time zone",
     "order_day_of_week": "Order date in the restaurant's time zone",
     "road_distance_km": "OSRM road route from the restaurant to the pin",
+    "Delivery_person_Ratings": "The assigned rider's profile",
+    "Vehicle_condition": "The assigned rider's vehicle record",
+    "multiple_deliveries": "Dispatch: other orders batched on the trip",
+    "Weather_conditions": "Weather service at assignment",
+    "Road_traffic_density": "Traffic service at assignment",
 }
+# Columns tested as an extra rider-assigned input and deliberately left out.
+EXCLUDED_CHECKS = (
+    "Delivery_person_Age",
+    "Type_of_vehicle",
+    "Type_of_order",
+    "order_day_of_week",
+    "route_duration_minutes",
+)
 
 
 def _round(value: Any, digits: int = 3) -> Any:
@@ -106,8 +120,15 @@ def _sample(frame: pd.DataFrame, size: int) -> pd.DataFrame:
 
 
 def build_eda(
-    cleaned: pd.DataFrame, routed: pd.DataFrame, dataset_report: dict, target: str, features: list[str]
+    cleaned: pd.DataFrame,
+    routed: pd.DataFrame,
+    dataset_report: dict,
+    target: str,
+    features: list[str],
+    assigned_features: list[str] = (),
 ) -> dict:
+    """`features` are the checkout inputs. `assigned_features` adds the rider-assigned ones."""
+    assigned_only = set(assigned_features) - set(features)
     model_sources = {*features}
     if {"order_hour", "order_day_of_week"} & model_sources:
         model_sources.update(("Time_Orderd", "Order_Date"))
@@ -138,6 +159,7 @@ def build_eda(
             "column": column,
             "label": LABELS[column],
             "model_input": column in features,
+            "assigned_input": column in assigned_only,
             "groups": groups,
         })
 
@@ -180,6 +202,7 @@ def build_eda(
             if cleaned_name.get(column, column) in cleaned
             else None,
             "model_input": column in model_sources,
+            "assigned_input": column in assigned_only,
         }
         for column in dataset_report["raw_profile"]["columns"]
         if column not in {"Restaurant_latitude", "Restaurant_longitude"}
@@ -222,6 +245,7 @@ def build_eda(
             "pearson": _round(pair["x"].corr(pair["y"])),
             "spearman": _round(pair["x"].corr(pair["y"], method="spearman")),
             "model_input": column in features,
+            "assigned_input": column in assigned_only,
         })
     correlation.sort(key=lambda row: -abs(row["pearson"] or 0))
 
@@ -502,7 +526,7 @@ def build_model(routed: pd.DataFrame, manifest: dict, predictions: pd.DataFrame,
         {
             "column": feature,
             "label": LABELS[feature],
-            "type": "category" if feature in {"Type_of_order", "Festival", "City"} else "number",
+            "type": "category" if feature in CATEGORICAL_FEATURES else "number",
             "source": FEATURE_SOURCES[feature],
             "importance": {
                 row["id"]: row["importance"].get(feature) for row in model_rows if row["importance"]
@@ -553,6 +577,81 @@ def build_model(routed: pd.DataFrame, manifest: dict, predictions: pd.DataFrame,
     }
 
 
+def build_assigned(routed: pd.DataFrame, manifest: dict, checkout_manifest: dict, config: dict) -> dict:
+    """Scores and inputs of the rider-assigned models, and the measured cost of each left-out column.
+
+    The checks refit the selected rider-assigned model with its chosen settings on the
+    training orders, adding one excluded column at a time, and score validation orders.
+    """
+    from sklearn.metrics import mean_absolute_error
+
+    from ml.model_training import CANDIDATES
+
+    features = list(manifest["features"])
+    checkout = set(checkout_manifest["features"])
+    models = manifest["models"]
+    selected_id = manifest["selected_model_id"]
+    selected = models[selected_id]
+    importance = selected.get("validation_feature_importance_mae_increase") or {}
+
+    split = split_routed_orders(routed, manifest["target"], config["serving"]["blocked_road_distance_km"]).split
+    candidate = next(candidate for candidate in CANDIDATES if candidate.model_id == selected_id)
+
+    def validation_mae(columns: list[str]) -> float:
+        pipeline = build_training_pipeline(columns, candidate.estimator(**selected["parameters"]))
+        pipeline.fit(split.train[columns], split.train[manifest["target"]])
+        return float(mean_absolute_error(split.validation[manifest["target"]], pipeline.predict(split.validation[columns])))
+
+    base = validation_mae(features)
+    additions = []
+    for column in EXCLUDED_CHECKS:
+        if column in features or column not in routed:
+            continue
+        mae = validation_mae([*features, column])
+        additions.append({
+            "column": column,
+            "label": LABELS[column],
+            "validation_mae": _round(mae, 4),
+            "change": _round(mae - base, 4),
+        })
+
+    return {
+        "selected_model_id": selected_id,
+        "features": sorted(
+            (
+                {
+                    "column": feature,
+                    "label": LABELS[feature],
+                    "type": "category" if feature in CATEGORICAL_FEATURES else "number",
+                    "source": FEATURE_SOURCES[feature],
+                    "checkout": feature in checkout,
+                    "importance": _round(importance.get(feature), 4),
+                }
+                for feature in features
+            ),
+            key=lambda row: -(row["importance"] or 0),
+        ),
+        "models": [
+            {
+                "id": model_id,
+                "name": model["name"],
+                "selected": model["selected"],
+                "parameters": model["parameters"],
+                "validation": {key: _round(value, 4) for key, value in model["validation"].items()},
+                "test": {key: _round(value, 4) for key, value in model["test"].items()},
+                "checkout_test_mae": _round(checkout_manifest["models"].get(model_id, {}).get("test", {}).get("mae"), 4),
+            }
+            for model_id, model in models.items()
+        ],
+        "bengaluru": manifest.get("bengaluru"),
+        "feature_checks": {
+            "model_name": selected["name"],
+            "base_validation_mae": _round(base, 4),
+            "additions": additions,
+        },
+    }
+
+
 def export_report(
     output_dir: Path, config_path: Path = DEFAULT_DATASET_CONFIG_PATH, *, comparison_path: Path | None = None
 ) -> list[Path]:
@@ -576,14 +675,28 @@ def export_report(
         raise ValueError("The training manifest has no per-model results. Retrain with ml.scripts.train_models.")
     predictions = pd.read_csv(paths.artifacts_dir / "test_predictions.csv")
 
+    assigned_path = paths.assigned_artifacts_dir / "manifest.json"
+    if not assigned_path.is_file():
+        raise FileNotFoundError(
+            f"Missing '{assigned_path}'. Run 'python -m ml.scripts.train_models --stage assigned' first."
+        )
+    assigned = json.loads(assigned_path.read_text(encoding="utf-8"))
+    if assigned.get("dataset_sha256") != manifest.get("dataset_sha256") or assigned.get("split") != manifest.get("split"):
+        raise ValueError("Retrain both stages on the same routed data: the checkout and rider-assigned splits differ.")
+
     generated = {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source_file": dataset_report.get("source_file"),
     }
     reports = {
-        "eda.json": build_eda(cleaned, routed, dataset_report, target, manifest["features"]),
+        "eda.json": build_eda(
+            cleaned, routed, dataset_report, target, manifest["features"], assigned["features"]
+        ),
         "outliers.json": build_outliers(cleaned, routed, dataset_report, manifest, target, config),
-        "model.json": build_model(routed, manifest, predictions, config),
+        "model.json": {
+            **build_model(routed, manifest, predictions, config),
+            "assigned": build_assigned(routed, assigned, manifest, config),
+        },
     }
     if comparison_path is not None:
         comparison = json.loads(comparison_path.read_text(encoding="utf-8"))

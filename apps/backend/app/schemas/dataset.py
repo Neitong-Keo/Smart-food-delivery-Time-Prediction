@@ -14,6 +14,7 @@ class DatasetColumn(BaseModel):
     type: ColumnType
     description: str | None = None
     model_input: bool = False
+    assigned_input: bool = False
 
 
 class DatasetPageResponse(BaseModel):

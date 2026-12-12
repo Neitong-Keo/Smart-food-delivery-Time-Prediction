@@ -15,7 +15,7 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 
-from ml.manifest import resolve_dataset_paths
+from ml.manifest import load_dataset_config, resolve_dataset_paths
 
 DatasetSource = Literal["cleaned", "raw"]
 SortOrder = Literal["asc", "desc"]
@@ -29,9 +29,6 @@ FILTER_COLUMNS = {
     "festival": "Festival",
     "weather": "Weather_conditions",
 }
-MODEL_INPUTS = frozenset(
-    {"Type_of_order", "Festival", "City", "order_hour", "order_day_of_week", "road_distance_km"}
-)
 RAW_NUMERIC_COLUMNS = frozenset(
     {
         "Delivery_person_Age",
@@ -45,25 +42,25 @@ RAW_NUMERIC_COLUMNS = frozenset(
         "Time_taken (min)",
     }
 )
-NOT_KNOWN_AT_ORDER = "Not a model input: it isn't known when the order is placed."
+CHECKOUT = "Input to every model."
+ASSIGNED = "Rider-assigned input: known once a rider accepts the order."
 COLUMN_DESCRIPTIONS = {
     "ID": "Order ID.",
-    "Delivery_person_ID": "Rider ID. " + NOT_KNOWN_AT_ORDER,
+    "Delivery_person_ID": "Rider ID. Not used: a model would memorize riders and fail on new ones.",
     "order_id_conflict": "True when another order has the same ID.",
-    "Weather_conditions": "Weather during the delivery. " + NOT_KNOWN_AT_ORDER,
-    "Road_traffic_density": "Traffic during the delivery. " + NOT_KNOWN_AT_ORDER,
-    "Type_of_order": "Model input. Snack, meal, drinks or buffet.",
-    "Type_of_vehicle": "Rider's vehicle. " + NOT_KNOWN_AT_ORDER,
-    "Festival": "Model input. Whether the order was placed during a festival.",
-    "City": "Model input. Metropolitan, urban or semi-urban area.",
-    "Delivery_person_Age": "Rider age. " + NOT_KNOWN_AT_ORDER,
-    "Delivery_person_Ratings": "Rider rating from 1 to 5. Ratings above 5 were cleared. "
-    + NOT_KNOWN_AT_ORDER,
-    "Vehicle_condition": "Vehicle condition score from 0 to 3. " + NOT_KNOWN_AT_ORDER,
-    "multiple_deliveries": "Other orders the rider carried on the same trip. " + NOT_KNOWN_AT_ORDER,
+    "Weather_conditions": "Weather at the delivery. " + ASSIGNED,
+    "Road_traffic_density": "Traffic at the delivery. " + ASSIGNED,
+    "Type_of_order": "Snack, meal, drinks or buffet. Not used: no effect on delivery time.",
+    "Type_of_vehicle": "Rider's vehicle. Not used: no gain once vehicle condition is known.",
+    "Festival": "Whether the order was placed during a festival. " + CHECKOUT,
+    "City": "Metropolitan, urban or semi-urban area. " + CHECKOUT,
+    "Delivery_person_Age": "Rider age. Not used: ETAs shouldn't depend on a rider's age.",
+    "Delivery_person_Ratings": "Rider rating from 1 to 5. Ratings above 5 were cleared. " + ASSIGNED,
+    "Vehicle_condition": "Vehicle condition score from 0 to 3. " + ASSIGNED,
+    "multiple_deliveries": "Other orders the rider carried on the same trip. " + ASSIGNED,
     "order_timestamp": "When the order was placed, in local time.",
-    "order_hour": "Model input. Hour the order was placed, 0 to 23.",
-    "order_day_of_week": "Model input. Day of the week, Monday = 0 to Sunday = 6.",
+    "order_hour": "Hour the order was placed, 0 to 23. " + CHECKOUT,
+    "order_day_of_week": "Day of the week, Monday = 0 to Sunday = 6. Not used: no effect once the hour is known.",
     "Restaurant_latitude": "Restaurant latitude. (0, 0) locations were cleared.",
     "Restaurant_longitude": "Restaurant longitude. (0, 0) locations were cleared.",
     "Delivery_location_latitude": "Customer latitude.",
@@ -71,11 +68,11 @@ COLUMN_DESCRIPTIONS = {
     "distance_km": "Straight-line distance in km. Replaced by road distance in the model.",
     "delivery_time_minutes": "Target. Minutes from order to delivery.",
     "long_delivery_review": "True when the delivery took over 60 minutes.",
-    "road_distance_km": "Model input. Distance along the road from OSRM, in km.",
-    "route_duration_minutes": "OSRM drive time without traffic. Shown for reference only.",
+    "road_distance_km": "Distance along the road from OSRM, in km. " + CHECKOUT,
+    "route_duration_minutes": "OSRM drive time without traffic. Not used: no gain over road distance.",
     "Order_Date": "Order date, DD-MM-YYYY.",
     "Time_Orderd": "Order time, HH:MM or a fraction of a day.",
-    "Time_Order_picked": "Pickup time. Excluded because it happens after the order.",
+    "Time_Order_picked": "Pickup time. Not used: it happens after the rider is assigned.",
     "Time_taken (min)": "Target. Minutes from order to delivery.",
 }
 
@@ -93,7 +90,10 @@ class DatasetColumnInfo:
     name: str
     type: ColumnType
     description: str | None
+    # Input to the checkout models (and so to the rider-assigned models too).
     model_input: bool
+    # Input to the rider-assigned models only.
+    assigned_input: bool = False
 
 
 @dataclass(frozen=True)
@@ -204,12 +204,16 @@ class DatasetTables:
             frame = pd.read_parquet(file)
         frame = frame.reset_index(drop=True)
 
+        serving = load_dataset_config()["serving"]
+        checkout_inputs = set(serving["model_features"])
+        assigned_inputs = set(serving.get("assigned_model_features", [])) - checkout_inputs
         columns = tuple(
             DatasetColumnInfo(
                 name=str(name),
                 type=_column_type(source, str(name), frame[name]),
                 description=COLUMN_DESCRIPTIONS.get(str(name)),
-                model_input=str(name) in MODEL_INPUTS,
+                model_input=str(name) in checkout_inputs,
+                assigned_input=str(name) in assigned_inputs,
             )
             for name in frame.columns
         )

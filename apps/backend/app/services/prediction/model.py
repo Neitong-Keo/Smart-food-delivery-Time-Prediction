@@ -10,7 +10,11 @@ from pathlib import Path
 from typing import Any, Literal
 
 from app.services.prediction.base import PredictionUnavailableError
-from app.services.prediction.features import SUPPORTED_MODEL_COLUMNS, DeliveryFeatures
+from app.services.prediction.features import (
+    ASSIGNED_MODEL_COLUMNS,
+    SUPPORTED_MODEL_COLUMNS,
+    DeliveryFeatures,
+)
 from app.services.prediction.serving import load_serving_limits
 from ml.manifest import resolve_dataset_paths
 
@@ -25,6 +29,11 @@ MODEL_INPUT_DTYPES = {
     "order_day_of_week": "Int64",
     "road_distance_km": "Float64",
     "route_duration_minutes": "Float64",
+    "Delivery_person_Ratings": "Float64",
+    "Vehicle_condition": "Int64",
+    "multiple_deliveries": "Int64",
+    "Weather_conditions": "string",
+    "Road_traffic_density": "string",
 }
 
 
@@ -84,6 +93,8 @@ class TrainedModelPredictor:
     def predict(self, features: DeliveryFeatures) -> float:
         if self._pipeline is None:
             raise PredictionUnavailableError(self.detail or "The trained model is unavailable.")
+        if features.rider is None and ASSIGNED_MODEL_COLUMNS & set(self.feature_columns):
+            raise PredictionUnavailableError("This model needs the assigned rider's details.")
 
         import pandas as pd
 

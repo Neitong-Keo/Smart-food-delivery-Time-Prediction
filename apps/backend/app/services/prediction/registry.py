@@ -112,20 +112,44 @@ def _recorded_scores(
     return validation, test
 
 
-def create_model_registry(mode: str, model_path: str | None = None) -> ModelRegistry:
-    """Load every available model, failing at startup on an unknown mode."""
-    if mode == "demo":
-        return ModelRegistry((ServedModel(DEMO_MODEL_ID, "Demo rule", DemoPredictor(), selected=True),))
-    if mode != "model":
+def _check_mode(mode: str) -> None:
+    if mode not in {"demo", "model"}:
         raise ValueError(f"Unknown PREDICTION_MODE '{mode}'. Use 'demo' or 'model'.")
+
+
+def _demo_registry() -> ModelRegistry:
+    return ModelRegistry((ServedModel(DEMO_MODEL_ID, "Demo rule", DemoPredictor(), selected=True),))
+
+
+def create_model_registry(mode: str, model_path: str | None = None) -> ModelRegistry:
+    """Load every available checkout model, failing at startup on an unknown mode."""
+    _check_mode(mode)
+    if mode == "demo":
+        return _demo_registry()
 
     paths = resolve_dataset_paths()
     selected_path = Path(model_path) if model_path else paths.model_artifact
     artifacts_dir = selected_path.parent
-    manifest = _read_manifest(
-        artifacts_dir / "manifest.json" if model_path else paths.model_manifest
+    return _load_registry(
+        selected_path,
+        artifacts_dir / "manifest.json" if model_path else paths.model_manifest,
+        artifacts_dir / "models" if model_path else paths.models_dir,
     )
-    models_dir = artifacts_dir / "models" if model_path else paths.models_dir
+
+
+def create_assigned_model_registry(mode: str, artifacts_dir: str | None = None) -> ModelRegistry:
+    """Load the rider-assigned models, trained with `train_models --stage assigned`."""
+    _check_mode(mode)
+    if mode == "demo":
+        return _demo_registry()
+
+    directory = Path(artifacts_dir) if artifacts_dir else resolve_dataset_paths().assigned_artifacts_dir
+    return _load_registry(directory / "model.joblib", directory / "manifest.json", directory / "models")
+
+
+def _load_registry(selected_path: Path, manifest_path: Path, models_dir: Path) -> ModelRegistry:
+    """Serve the selected pipeline and every other candidate saved beside it."""
+    manifest = _read_manifest(manifest_path)
     selected_id = _selected_id(manifest)
     selected_predictor = TrainedModelPredictor(selected_path)
 
@@ -146,5 +170,10 @@ def create_model_registry(mode: str, model_path: str | None = None) -> ModelRegi
         validation, test = _recorded_scores(manifest, selected_id, name, True)
         served.append(ServedModel(selected_id, name, selected_predictor, True, validation, test))
 
-    logger.info("Serving models: %s (selected: %s)", ", ".join(m.id for m in served), selected_id)
+    logger.info(
+        "Serving models from %s: %s (selected: %s)",
+        selected_path.parent,
+        ", ".join(m.id for m in served),
+        selected_id,
+    )
     return ModelRegistry(tuple(served))

@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.dependencies import (
+    get_assigned_model_registry,
     get_model_registry,
     get_predictor,
     get_restaurant_repository,
@@ -45,6 +46,7 @@ router = APIRouter(prefix="/api", tags=["predictions"])
 Repository = Annotated[RestaurantRepository, Depends(get_restaurant_repository)]
 ConfiguredPredictor = Annotated[Predictor, Depends(get_predictor)]
 Registry = Annotated[ModelRegistry, Depends(get_model_registry)]
+AssignedRegistry = Annotated[ModelRegistry, Depends(get_assigned_model_registry)]
 Limits = Annotated[ServingLimits, Depends(get_serving_limits)]
 
 
@@ -140,9 +142,32 @@ def compare_predictions(
     registry: Registry,
     limits: Limits,
 ) -> PredictionComparisonResponse:
-    """Predict the same order with every served model. `model_id` is ignored."""
+    """Predict the same order with every served checkout model. `model_id` is ignored."""
     features, issues = _checked_features(payload, repository, limits)
+    return _compare(registry, features, issues)
 
+
+@router.post("/predict/assigned", response_model=PredictionComparisonResponse)
+def compare_assigned_predictions(
+    payload: PredictionRequest,
+    repository: Repository,
+    registry: AssignedRegistry,
+    limits: Limits,
+) -> PredictionComparisonResponse:
+    """Update the estimate once a rider is assigned, with every rider-assigned model.
+
+    Needs `rider`: the rider's rating, vehicle condition and other orders on the trip,
+    and the weather and traffic at assignment. `model_id` is ignored.
+    """
+    if payload.rider is None:
+        raise HTTPException(422, detail="Add the assigned rider's details to update the estimate.")
+    features, issues = _checked_features(payload, repository, limits)
+    return _compare(registry, features, issues)
+
+
+def _compare(
+    registry: ModelRegistry, features: DeliveryFeatures, issues: list[PredictionIssue]
+) -> PredictionComparisonResponse:
     predictions = []
     for model in registry.models:
         minutes: int | None = None
@@ -176,7 +201,17 @@ def compare_predictions(
 
 @router.get("/models", response_model=ModelListResponse)
 def list_models(registry: Registry) -> ModelListResponse:
-    """List the models the app can predict with and their recorded scores."""
+    """List the checkout models the app can predict with and their recorded scores."""
+    return _model_list(registry)
+
+
+@router.get("/models/assigned", response_model=ModelListResponse)
+def list_assigned_models(registry: AssignedRegistry) -> ModelListResponse:
+    """List the rider-assigned models and their recorded scores."""
+    return _model_list(registry)
+
+
+def _model_list(registry: ModelRegistry) -> ModelListResponse:
     return ModelListResponse(
         selected_model_id=registry.selected.id,
         models=[

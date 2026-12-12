@@ -8,7 +8,9 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder
 
-CATEGORICAL_FEATURES = frozenset({"Type_of_order", "Festival", "City"})
+CATEGORICAL_FEATURES = frozenset(
+    {"Type_of_order", "Festival", "City", "Weather_conditions", "Road_traffic_density", "Type_of_vehicle"}
+)
 
 
 def _normalize_category_nulls(values: pd.DataFrame) -> pd.DataFrame:

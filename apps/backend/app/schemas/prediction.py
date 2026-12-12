@@ -9,6 +9,25 @@ OrderType = Literal["snack", "meal", "drinks", "buffet"]
 ModelStatus = Literal["demo", "live"]
 ModelAvailability = Literal["demo", "live", "unavailable"]
 IssueSeverity = Literal["warning", "blocked"]
+# Lowercase labels produced by dataset cleaning for `Weather_conditions` and `Road_traffic_density`.
+Weather = Literal["sunny", "cloudy", "windy", "fog", "stormy", "sandstorms"]
+Traffic = Literal["low", "medium", "high", "jam"]
+
+
+class AssignedRider(BaseModel):
+    """What becomes known once a rider accepts the order.
+
+    The rider's age and ID are deliberately not accepted: see `assigned_model_features`
+    in ml/configs/dataset.yaml.
+    """
+
+    rating: float = Field(ge=1, le=5, description="The rider's average rating, 1 to 5.")
+    vehicle_condition: int = Field(ge=0, le=3, description="Vehicle condition score, 0 to 3.")
+    extra_deliveries: int = Field(
+        ge=0, le=3, description="Other orders the rider carries on the same trip."
+    )
+    weather: Weather
+    traffic: Traffic
 
 
 class PredictionRequest(BaseModel):
@@ -35,6 +54,10 @@ class PredictionRequest(BaseModel):
         default=None,
         pattern=r"^[a-z0-9_]{1,32}$",
         description="Model to predict with, from GET /api/models. Defaults to the selected model.",
+    )
+    rider: AssignedRider | None = Field(
+        default=None,
+        description="Rider and conditions at assignment. Required by POST /api/predict/assigned.",
     )
 
     @model_validator(mode="after")
