@@ -41,7 +41,7 @@
   #text(size: 16pt, weight: "bold", fill: cadt-orange)[
     #set par(leading: 0.75em)
     Soklay HENG\
-    Sokchovy Monirath
+    Sokchovy MONIRATH
   ]
 
   #v(0.8cm)
