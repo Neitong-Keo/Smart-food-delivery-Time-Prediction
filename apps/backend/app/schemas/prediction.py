@@ -129,6 +129,10 @@ class ModelPrediction(BaseModel):
     predicted_delivery_time_minutes: int | None = Field(default=None, ge=1)
     detail: str | None = None
     test_mae: float | None = None
+    similar_mae: float | None = Field(
+        default=None,
+        description="Mean absolute error on the test orders most like this one, in minutes.",
+    )
 
 
 class PredictionComparisonResponse(BaseModel):
@@ -140,6 +144,9 @@ class PredictionComparisonResponse(BaseModel):
     selected_model_id: str
     predictions: list[ModelPrediction]
     warnings: list[PredictionIssue] = Field(default_factory=list)
+    similar_orders: int | None = Field(
+        default=None, description="How many test orders `similar_mae` is measured on."
+    )
 
 
 class PredictionPreviewResponse(BaseModel):

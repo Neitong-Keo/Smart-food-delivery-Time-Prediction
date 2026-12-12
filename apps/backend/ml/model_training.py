@@ -154,6 +154,10 @@ def fit_models(
         else np.nan,
         "actual_minutes": actual,
     })
+    # Keep every model input, so the API can score each model on test orders like a new one.
+    for column in features:
+        if column not in predictions:
+            predictions[column] = split.test[column].to_numpy()
     for candidate in candidates:
         model_id = candidate.model_id
         parameters = all_trials[candidate.name][0]["parameters"]

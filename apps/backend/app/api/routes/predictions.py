@@ -168,6 +168,13 @@ def compare_assigned_predictions(
 def _compare(
     registry: ModelRegistry, features: DeliveryFeatures, issues: list[PredictionIssue]
 ) -> PredictionComparisonResponse:
+    similar_mae: dict[str, float] = {}
+    similar_orders: int | None = None
+    if registry.similar is not None:
+        similar_mae, similar_orders = registry.similar.mae(
+            features.to_model_input(registry.similar.columns)
+        )
+
     predictions = []
     for model in registry.models:
         minutes: int | None = None
@@ -184,6 +191,7 @@ def _compare(
                 predicted_delivery_time_minutes=minutes,
                 detail=detail,
                 test_mae=(model.test or {}).get("mae"),
+                similar_mae=similar_mae.get(model.id),
             )
         )
 
@@ -196,6 +204,7 @@ def _compare(
         selected_model_id=registry.selected.id,
         predictions=predictions,
         warnings=issues,
+        similar_orders=similar_orders,
     )
 
 

@@ -85,6 +85,8 @@ export interface ModelPrediction {
   predicted_delivery_time_minutes: number | null;
   detail: string | null;
   test_mae: number | null;
+  /** Mean absolute error on the test orders most like this one. Null when the API can't measure it. */
+  similar_mae?: number | null;
 }
 
 /** Mirrors `PredictionComparisonResponse`: every model's prediction for the same order. */
@@ -93,6 +95,8 @@ export interface PredictionComparison {
   selected_model_id: string;
   predictions: ModelPrediction[];
   warnings: PredictionIssue[];
+  /** How many test orders `similar_mae` is measured on. */
+  similar_orders?: number | null;
 }
 
 /** The exact inputs the backend would give the model for an order. */

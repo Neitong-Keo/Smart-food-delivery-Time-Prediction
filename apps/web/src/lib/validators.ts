@@ -147,6 +147,7 @@ function parseModelPrediction(value: unknown): ModelPrediction {
     predicted_delivery_time_minutes: value.predicted_delivery_time_minutes as number | null,
     detail: typeof value.detail === "string" ? value.detail : null,
     test_mae: isFiniteNumber(value.test_mae) ? value.test_mae : null,
+    similar_mae: isFiniteNumber(value.similar_mae) ? value.similar_mae : null,
   };
 }
 
@@ -165,6 +166,7 @@ export function parsePredictionComparison(value: unknown): PredictionComparison 
     selected_model_id: value.selected_model_id,
     predictions: value.predictions.map(parseModelPrediction),
     warnings: Array.isArray(value.warnings) ? value.warnings.filter(isIssue) : [],
+    similar_orders: isFiniteNumber(value.similar_orders) ? value.similar_orders : null,
   };
 }
 

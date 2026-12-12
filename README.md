@@ -67,9 +67,9 @@ Open [http://localhost:3600](http://localhost:3600), then:
 1. Select **Start demo** and choose a restaurant.
 2. Search for an address or click the map. Drag the pin to adjust it. The map stays inside the Bengaluru delivery area from the dataset.
 3. Select **Confirm delivery location**.
-4. Choose the order time (now, or a day and time in the restaurant's time zone), then select **Predict delivery time**.
-5. Switch between models to see each one's prediction. The table under the result lists all five.
-6. Under **Rider assigned**, set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. The estimate updates as you change them.
+4. Choose the order time (now, or a day and time in the restaurant's time zone). All five models run as soon as the route is ready, and again whenever a setting changes.
+5. The table ranks the models by accuracy: each one's average error on the 300 test orders most like this order. The top model's prediction is the headline number.
+6. Turn on **Rider assigned** and set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. The rider-assigned models take over, and the table shows each change against checkout.
 7. Open **Technical** for the report, or **Prediction history** in the footer for past predictions.
 
 Press `Ctrl+C` in each terminal to stop the app.

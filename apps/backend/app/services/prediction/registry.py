@@ -14,6 +14,7 @@ from typing import Any
 from app.services.prediction.base import Predictor
 from app.services.prediction.demo import DemoPredictor
 from app.services.prediction.model import TrainedModelPredictor
+from app.services.prediction.similar import SimilarOrders
 from ml.manifest import resolve_dataset_paths
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,8 @@ class ModelRegistry:
     """The served models in display order. Exactly one is selected."""
 
     models: tuple[ServedModel, ...]
+    # Test orders for scoring each model on orders like a new one. None in demo mode.
+    similar: SimilarOrders | None = None
 
     @property
     def selected(self) -> ServedModel:
@@ -176,4 +179,9 @@ def _load_registry(selected_path: Path, manifest_path: Path, models_dir: Path) -
         ", ".join(m.id for m in served),
         selected_id,
     )
-    return ModelRegistry(tuple(served))
+    similar = SimilarOrders.load(
+        selected_path.parent / "test_predictions.csv",
+        list(selected_predictor.feature_columns),
+        [model.id for model in served],
+    )
+    return ModelRegistry(tuple(served), similar)

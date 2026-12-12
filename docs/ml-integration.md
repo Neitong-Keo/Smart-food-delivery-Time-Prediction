@@ -177,6 +177,8 @@ Add `"model_id": "decision_tree"` to predict with a specific model. The response
 }
 ```
 
+Each prediction also has `similar_mae`: the model's mean absolute error on the 300 test orders most like this one, and the response gives that count in `similar_orders`. Numbers count by their difference (3 km of road distance, 2 hours, 0.3 rating points, one vehicle score or extra order equals one unit), and each different category adds one. The demo ranks models by it, so the ranking follows the order. It needs `test_predictions.csv` beside the models, with the model inputs, which training writes; without it both fields are null.
+
 A model that couldn't load has a null prediction and a `detail`. The request fails with HTTP 503 only when no model can predict. In demo mode, both endpoints serve a single `demo` model.
 
 **Rider assigned:** `POST /api/predict/assigned` takes the same request plus a `rider` and returns the same shape from the rider-assigned models. Without `rider` it returns HTTP 422. `GET /api/models/assigned` lists those models.

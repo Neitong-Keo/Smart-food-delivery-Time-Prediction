@@ -1,30 +1,46 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { RouteSteps } from "@/components/flow/RouteSteps";
 import { WorkspaceSkeleton } from "@/components/flow/WorkspaceSkeleton";
 import { DeliveryMap } from "@/components/maps/DeliveryMap";
 import { OrderTimePicker } from "@/components/prediction/OrderTimePicker";
-import { PredictionInputs } from "@/components/prediction/PredictionInputs";
 import { PredictionIssues } from "@/components/prediction/PredictionIssues";
-import { PredictionResult } from "@/components/prediction/PredictionResult";
-import { RiderAssignment } from "@/components/prediction/RiderAssignment";
+import { PredictionResult, type SaveState } from "@/components/prediction/PredictionResult";
+import { DEFAULT_RIDER, RiderControls } from "@/components/prediction/RiderControls";
 import { Notice } from "@/components/ui/Notice";
 import { useDeliveryDraft, type DeliveryDraft } from "@/hooks/use-delivery-draft";
 import { useDeliveryRoute } from "@/hooks/use-delivery-route";
+import { useLiveComparison, shownResult } from "@/hooks/use-live-comparison";
 import { useMapEngine } from "@/hooks/use-map-engine";
-import { usePrediction } from "@/hooks/use-prediction";
 import { usePredictionPreview } from "@/hooks/use-prediction-preview";
 import { useRestaurant } from "@/hooks/use-restaurants";
+import { formatKm, toLocalIsoString } from "@/lib/format";
 import { buildPredictionRequest } from "@/lib/prediction-request";
 import { rankPredictions } from "@/lib/rank-models";
 import { historyRepository } from "@/services/history/history.repository";
+import type { AssignedRider } from "@/types/prediction";
 
 type OrderDetails = Partial<Pick<DeliveryDraft, "isFestival" | "orderPlacedAt">>;
+
+/** "Now", to the minute, so the live estimate refreshes once a minute rather than every render. */
+function useCurrentMinute() {
+  const read = () => {
+    const now = new Date();
+    now.setSeconds(0, 0);
+    return toLocalIsoString(now);
+  };
+  const [minute, setMinute] = useState(read);
+  useEffect(() => {
+    const timer = window.setInterval(() => setMinute(read()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return minute;
+}
 
 export function PredictionWorkspace() {
   const router = useRouter();
@@ -32,25 +48,35 @@ export function PredictionWorkspace() {
   const { restaurant, status, error, retry } = useRestaurant(isHydrated ? draft.restaurantId : null);
   const engine = useMapEngine();
   const { location } = draft;
-  const {
-    route,
-    status: routeStatus,
-    warning,
-    retry: retryRoute,
-  } = useDeliveryRoute(restaurant, location);
-  const { state, predict, reset } = usePrediction();
-  const [saveState, setSaveState] = useState<"pending" | "saved" | "failed">("pending");
+  const { route, status: routeStatus, warning, retry: retryRoute } = useDeliveryRoute(restaurant, location);
+  const [riderOn, setRiderOn] = useState(false);
+  const [rider, setRider] = useState<AssignedRider>(DEFAULT_RIDER);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const now = useCurrentMinute();
+  const routeReady = routeStatus === "ready" && route !== null;
+
   const preview = usePredictionPreview(
-    restaurant && location && route && routeStatus === "ready"
-      ? {
-          restaurant,
-          location,
-          route,
-          isFestival: draft.isFestival,
-          orderPlacedAt: draft.orderPlacedAt,
-        }
+    restaurant && location && routeReady
+      ? { restaurant, location, route, isFestival: draft.isFestival, orderPlacedAt: draft.orderPlacedAt }
       : null,
   );
+  const isBlocked = preview?.can_predict === false;
+  const placedAt = draft.orderPlacedAt ?? now;
+
+  const request = useMemo(
+    () =>
+      restaurant && location && route && routeReady && !isBlocked
+        ? buildPredictionRequest({ restaurant, location, route, isFestival: draft.isFestival }, placedAt)
+        : null,
+    [restaurant, location, route, routeReady, isBlocked, draft.isFestival, placedAt],
+  );
+  const checkout = useLiveComparison(request, null);
+  const assigned = useLiveComparison(riderOn ? request : null, rider);
+  const active = riderOn ? assigned : checkout;
+
+  // Any change makes a saved result stale, so it can be saved again.
+  const activeKey = JSON.stringify({ request, rider: riderOn ? rider : null });
+  useEffect(() => setSaveState("idle"), [activeKey]);
 
   if (!isHydrated || (draft.restaurantId && status === "loading")) {
     return (
@@ -70,7 +96,6 @@ export function PredictionWorkspace() {
           <h1 className="page-heading">
             {needsRestaurant ? "Choose a restaurant first" : "Set a delivery location first"}
           </h1>
-          <p>A delivery time needs both ends of the route.</p>
           <Link href={needsRestaurant ? "/restaurants" : "/delivery"} className="button button-primary">
             {needsRestaurant ? "Browse restaurants" : "Set delivery location"}
           </Link>
@@ -98,29 +123,14 @@ export function PredictionWorkspace() {
     );
   }
 
-  /** A changed input makes the old result wrong, so clear it. */
-  const updateOrder = (details: OrderDetails) => {
-    setOrderDetails(details);
-    reset();
-  };
+  const updateOrder = (details: OrderDetails) => setOrderDetails(details);
+  const result = shownResult(active);
+  const city = typeof preview?.model_input.City === "string" ? preview.model_input.City : null;
 
-  const handlePredict = async () => {
-    if (!route) return;
-    const request = buildPredictionRequest({
-      restaurant,
-      location,
-      route,
-      isFestival: draft.isFestival,
-      orderPlacedAt: draft.orderPlacedAt,
-    });
-
-    setSaveState("pending");
-    const result = await predict(request);
-    if (!result) return;
-    // Every model runs; history keeps the best-ranked one.
-    const chosen = rankPredictions(result.predictions)[0];
-    if (!chosen?.predicted_delivery_time_minutes) return;
-
+  const save = async () => {
+    const best = result ? rankPredictions(result.predictions)[0] : null;
+    if (!result || !route || !best?.predicted_delivery_time_minutes) return;
+    setSaveState("saving");
     try {
       await historyRepository.add({
         restaurantId: restaurant.id,
@@ -129,9 +139,9 @@ export function PredictionWorkspace() {
         destination: location.address,
         distanceKm: route.distanceKm,
         mapsDurationMinutes: route.durationMinutes,
-        predictedMinutes: chosen.predicted_delivery_time_minutes,
+        predictedMinutes: best.predicted_delivery_time_minutes,
         modelStatus: result.model_status,
-        modelName: result.predictions.length > 1 ? chosen.model_name : undefined,
+        modelName: result.predictions.length > 1 ? best.model_name : undefined,
         outsideTrainingRange: result.warnings.length > 0,
       });
       setSaveState("saved");
@@ -145,69 +155,33 @@ export function PredictionWorkspace() {
     router.push("/restaurants");
   };
 
-  const isPredicting = state.status === "loading";
-  const routeReady = routeStatus === "ready" && route !== null;
-  const isBlocked = preview?.can_predict === false;
-
   return (
-    <div className="container page">
+    <div className="container page predict-page">
       <RouteSteps current="prediction" />
 
-      {state.status === "success" && route && (
-        <PredictionResult
-          result={state.result}
-          placedAt={state.placedAt}
-          timeZone={restaurant.time_zone}
-          saveState={saveState}
-          onNewOrder={startNewOrder}
-        />
-      )}
-
-      <div className="workspace">
-        <div className="workspace-panel">
-          <h1 className="page-heading">Predict the delivery time</h1>
-
-          <div className="trip">
-            <div className="trip-stop">
-              <span className="trip-dot" aria-hidden="true" />
-              <div>
-                <p className="trip-label">From</p>
-                <p className="trip-name">{restaurant.name}</p>
-              </div>
+      <div className="predict-layout">
+        <div className="predict-config">
+          <section className="config-card" aria-label="Order">
+            <div className="trip-line">
+              <span className="trip-line-name">{restaurant.name}</span>
+              <ArrowRight size={14} aria-hidden />
+              <span className="trip-line-name">{location.address}</span>
             </div>
-            <div className="trip-stop">
-              <span className="trip-dot" aria-hidden="true" />
-              <div>
-                <p className="trip-label">To</p>
-                <p className="trip-name">{location.address}</p>
-                <Link href="/delivery" className="text-link">
-                  Change location
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          <hr className="section-divider" />
-
-          <section className="inputs" aria-label="Order details">
-            {route && routeStatus === "ready" && <PredictionInputs preview={preview} route={route} />}
-            {routeStatus === "loading" && (
-              <div className="skeleton" role="status" aria-label="Calculating route" style={{ height: "5rem" }} />
-            )}
+            <p className="trip-line-meta">
+              {route && routeReady ? `${formatKm(route.distanceKm)} by road` : "Finding the road route"}
+              {city ? ` · ${city}` : ""} ·{" "}
+              <Link href="/delivery" className="text-link">
+                Change
+              </Link>
+            </p>
 
             {warning && (
               <Notice
                 tone="warning"
-                title="A road route is needed to predict"
                 action={
-                  <span style={{ display: "inline-flex", gap: "var(--space-2)" }}>
-                    <button type="button" className="button button-secondary" onClick={retryRoute}>
-                      Try again
-                    </button>
-                    <Link href="/delivery" className="button button-ghost">
-                      Change location
-                    </Link>
-                  </span>
+                  <button type="button" className="button button-secondary" onClick={retryRoute}>
+                    Try again
+                  </button>
                 }
               >
                 {warning}
@@ -230,47 +204,35 @@ export function PredictionWorkspace() {
             </label>
           </section>
 
-          {preview && <PredictionIssues issues={preview.issues} />}
+          <RiderControls rider={rider} onChange={setRider} enabled={riderOn} onToggle={setRiderOn} />
 
-          {state.status === "error" && (
-            <Notice tone="error" title="The delivery time couldn't be predicted">
-              {state.message}
-            </Notice>
-          )}
-
-          {isBlocked ? (
-            <Link href="/delivery" className="button button-primary button-lg button-block">
+          {/* Range warnings appear with the result; only a refusal belongs here. */}
+          {preview && <PredictionIssues issues={preview.issues.filter((issue) => issue.severity === "blocked")} />}
+          {isBlocked && (
+            <Link href="/delivery" className="button button-primary button-block">
               Change delivery location
             </Link>
-          ) : (
-            <button
-              type="button"
-              className="button button-primary button-lg button-block"
-              onClick={() => void handlePredict()}
-              disabled={isPredicting || !routeReady}
-            >
-              {isPredicting && <Loader2 className="spin" size={18} aria-hidden />}
-              {isPredicting
-                ? "Predicting delivery time"
-                : state.status === "error"
-                  ? "Try again"
-                  : state.status === "success"
-                    ? "Predict again"
-                    : "Predict delivery time"}
-            </button>
-          )}
-
-          {state.status === "success" && route && !isBlocked && (
-            <RiderAssignment
-              input={{ restaurant, location, route, isFestival: draft.isFestival }}
-              placedAt={state.placedAt}
-              checkout={state.result}
-            />
           )}
         </div>
 
-        <div className="workspace-map">
-          <DeliveryMap engine={engine} restaurant={restaurant} location={location} route={route} />
+        <div className="predict-output">
+          {!isBlocked && (
+            <PredictionResult
+              result={result}
+              checkout={riderOn ? shownResult(checkout) : null}
+              riderAssigned={riderOn}
+              isUpdating={active.status === "loading"}
+              error={active.status === "error" ? active.message : null}
+              placedAt={placedAt}
+              timeZone={restaurant.time_zone}
+              saveState={saveState}
+              onSave={() => void save()}
+              onNewOrder={startNewOrder}
+            />
+          )}
+          <div className="predict-map">
+            <DeliveryMap engine={engine} restaurant={restaurant} location={location} route={route} />
+          </div>
         </div>
       </div>
     </div>
