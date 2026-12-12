@@ -125,7 +125,7 @@ def _demo_registry() -> ModelRegistry:
 
 
 def create_model_registry(mode: str, model_path: str | None = None) -> ModelRegistry:
-    """Load every available checkout model, failing at startup on an unknown mode."""
+    """Load every available model, failing at startup on an unknown mode."""
     _check_mode(mode)
     if mode == "demo":
         return _demo_registry()
@@ -138,16 +138,6 @@ def create_model_registry(mode: str, model_path: str | None = None) -> ModelRegi
         artifacts_dir / "manifest.json" if model_path else paths.model_manifest,
         artifacts_dir / "models" if model_path else paths.models_dir,
     )
-
-
-def create_assigned_model_registry(mode: str, artifacts_dir: str | None = None) -> ModelRegistry:
-    """Load the rider-assigned models, trained with `train_models --stage assigned`."""
-    _check_mode(mode)
-    if mode == "demo":
-        return _demo_registry()
-
-    directory = Path(artifacts_dir) if artifacts_dir else resolve_dataset_paths().assigned_artifacts_dir
-    return _load_registry(directory / "model.joblib", directory / "manifest.json", directory / "models")
 
 
 def _load_registry(selected_path: Path, manifest_path: Path, models_dir: Path) -> ModelRegistry:

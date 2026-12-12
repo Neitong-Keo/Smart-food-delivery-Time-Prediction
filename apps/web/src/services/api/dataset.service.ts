@@ -8,10 +8,8 @@ export interface DatasetColumn {
   name: string;
   type: "text" | "number" | "datetime" | "boolean";
   description: string | null;
-  /** Input to every model, from checkout. */
+  /** Input to every model. */
   model_input: boolean;
-  /** Input to the rider-assigned models only. */
-  assigned_input?: boolean;
 }
 
 /** Mirrors `DatasetPageResponse` in apps/backend/app/schemas/dataset.py. */

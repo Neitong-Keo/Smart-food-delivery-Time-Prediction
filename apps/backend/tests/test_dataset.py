@@ -47,10 +47,8 @@ def test_first_page_describes_columns_and_counts(dataset_client: TestClient) -> 
     columns = {column["name"]: column for column in body["columns"]}
     assert columns["road_distance_km"]["type"] == "number"
     assert columns["road_distance_km"]["model_input"] is True
-    assert columns["road_distance_km"]["assigned_input"] is False
-    assert columns["Weather_conditions"]["model_input"] is False
-    assert columns["Weather_conditions"]["assigned_input"] is True
-    assert "Rider-assigned input" in columns["Weather_conditions"]["description"]
+    assert columns["Weather_conditions"]["model_input"] is True
+    assert "known once a rider accepts" in columns["Weather_conditions"]["description"]
     if "Type_of_order" in columns:
         assert columns["Type_of_order"]["model_input"] is False
         assert "Not used" in columns["Type_of_order"]["description"]

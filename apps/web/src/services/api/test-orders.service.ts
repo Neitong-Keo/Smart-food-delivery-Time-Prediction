@@ -99,12 +99,12 @@ function parseCheck(value: unknown): TestOrderCheck {
   };
 }
 
-/** A repeatable random pick of rider-assigned test orders. */
+/** A repeatable random pick of test orders. */
 export function getTestOrders(seed: number, count: number, signal?: AbortSignal): Promise<TestOrderList> {
-  return apiRequest(`/api/test-orders?stage=assigned&count=${count}&seed=${seed}`, { signal, parse: parseList });
+  return apiRequest(`/api/test-orders?count=${count}&seed=${seed}`, { signal, parse: parseList });
 }
 
-/** Every rider-assigned model's live prediction for one test order. */
+/** Every model's live prediction for one test order. */
 export function checkTestOrder(index: number, signal?: AbortSignal): Promise<TestOrderCheck> {
-  return apiRequest(`/api/test-orders/${index}/predictions?stage=assigned`, { signal, parse: parseCheck });
+  return apiRequest(`/api/test-orders/${index}/predictions`, { signal, parse: parseCheck });
 }

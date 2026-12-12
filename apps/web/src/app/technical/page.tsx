@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import {
-  assignedReport,
-  assignedSelected,
   baselineModel,
   eda,
   formatCount,
@@ -39,10 +37,9 @@ export default function TechnicalOverviewPage() {
         <p className="tech-eyebrow">Technical report</p>
         <h1 className="page-heading">How the delivery time model works</h1>
         <p className="tech-lede">
-          Predicts how many minutes an order takes, twice. At checkout from {modelReport.features.length} inputs: road
-          distance, order hour, city type and festival. Once a rider accepts the order, from{" "}
-          {assignedReport.features.length}: those plus rider rating, vehicle condition, other orders on the trip, weather
-          and traffic.
+          Predicts how many minutes an order takes once a rider accepts it, from {modelReport.features.length} inputs:
+          road distance, order hour, city type and festival, plus rider rating, vehicle condition, other orders on the
+          trip, weather and traffic.
         </p>
       </header>
 
@@ -61,17 +58,13 @@ export default function TechnicalOverviewPage() {
         </div>
         <div className="stat">
           <dt>Inputs</dt>
-          <dd>
-            {modelReport.features.length} → {assignedReport.features.length}
-          </dd>
-          <dd className="stat-note">At checkout, then with a rider</dd>
+          <dd>{modelReport.features.length}</dd>
+          <dd className="stat-note">The order and the assigned rider</dd>
         </div>
         <div className="stat">
           <dt>{selectedModel.name} test error</dt>
-          <dd>
-            {formatFixed(selectedModel.test.mae)} → {formatFixed(assignedSelected.test.mae)} min
-          </dd>
-          <dd className="stat-note">Checkout: {testErrorNote.toLowerCase()}</dd>
+          <dd>{formatFixed(selectedModel.test.mae)} min</dd>
+          <dd className="stat-note">{testErrorNote}</dd>
         </div>
       </dl>
 
@@ -101,9 +94,8 @@ export default function TechnicalOverviewPage() {
           validation error, so it is the default.
         </p>
         <p>
-          The same {assignedReport.models.length} model types are trained a second time for the{" "}
-          <Link href="/technical/evaluation#assigned-title">rider-assigned estimate</Link>. Rider age, rider ID and
-          a few other columns are left out on purpose:{" "}
+          No model predicts before a rider is assigned. Rider age, rider ID and a few other columns are left out on
+          purpose:{" "}
           <Link href="/technical/training#left-out-title">see why</Link>.
         </p>
       </section>

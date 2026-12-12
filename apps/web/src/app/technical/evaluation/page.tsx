@@ -7,8 +7,6 @@ import { LineChart } from "@/components/charts/LineChart";
 import { ServingStatus } from "@/components/technical/ServingStatus";
 import {
   MODEL_COLORS,
-  assignedReport,
-  assignedSelected,
   baselineModel,
   formatCount,
   formatFixed,
@@ -53,9 +51,9 @@ export default function EvaluationPage() {
         <p className="tech-eyebrow">6. Evaluation</p>
         <h1 className="page-heading">How the models compare</h1>
         <p className="tech-lede">
-          {models.length} checkout models, refitted on training and validation, scored on the{" "}
-          {formatCount(evaluation.test_orders)} newest orders. Default: {selectedModel.name}, lowest validation MAE. The
-          rider-assigned models follow.
+          {models.length} models, each using the order and the assigned rider, refitted on training and validation,
+          scored on the {formatCount(evaluation.test_orders)} newest orders. Default: {selectedModel.name}, lowest
+          validation MAE.
         </p>
       </header>
 
@@ -161,39 +159,6 @@ export default function EvaluationPage() {
           />
         </section>
       )}
-
-      <section className="tech-section" aria-labelledby="assigned-title">
-        <h2 id="assigned-title">Once a rider is assigned</h2>
-        <p>
-          The rider-assigned models add rider rating, vehicle condition, other orders on the trip, weather and traffic
-          to the checkout inputs. Same split, same {formatCount(evaluation.test_orders)} test orders, so the scores
-          compare directly. {assignedSelected.name} is again the default. All scores are on the test orders.
-        </p>
-        <DataTable
-          table={{
-            columns: [
-              { label: "Model" },
-              { label: "Checkout MAE", numeric: true },
-              { label: "With rider MAE", numeric: true },
-              { label: "With rider R²", numeric: true },
-              { label: "Mean signed error", numeric: true },
-            ],
-            rows: assignedReport.models.map((model) => [
-              model.selected ? `${model.name} (selected)` : model.name,
-              model.checkout_test_mae === null ? "—" : `${formatFixed(model.checkout_test_mae)} min`,
-              `${formatFixed(model.test.mae)} min`,
-              formatFixed(model.test.r2, 3),
-              `${formatSigned(model.test.mean_signed_error_minutes)} min`,
-            ]),
-          }}
-        />
-        <p>
-          Knowing the rider and conditions cuts {assignedSelected.name}&apos;s average error from{" "}
-          {formatFixed(selectedModel.test.mae)} to {formatFixed(assignedSelected.test.mae)} min and raises R² from{" "}
-          {formatFixed(selectedModel.test.r2, 2)} to {formatFixed(assignedSelected.test.r2, 2)}. The median baseline
-          ignores every input, so it doesn&apos;t change.
-        </p>
-      </section>
 
       {etaRange && (
         <section className="tech-section" aria-labelledby="eta-range-title">
@@ -346,10 +311,10 @@ export default function EvaluationPage() {
         <ul className="bullets">
           <li>
             <strong>
-              An R² of {formatFixed(selectedModel.test.r2, 2)} leaves most of the variation unexplained.
+              An R² of {formatFixed(selectedModel.test.r2, 2)} leaves about{" "}
+              {formatFixed((1 - selectedModel.test.r2) * 100, 0)}% of the variation unexplained.
             </strong>{" "}
-            At checkout the app knows only the order. Once a rider is assigned, R² rises to{" "}
-            {formatFixed(assignedSelected.test.r2, 2)}.
+            How long the food takes at the restaurant, and what happens on the road, isn&apos;t in the data.
           </li>
           <li>
             <strong>Long deliveries are underestimated.</strong> See the 40+ minute coverage row before trusting the

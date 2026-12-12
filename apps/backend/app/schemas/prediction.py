@@ -17,7 +17,7 @@ Traffic = Literal["low", "medium", "high", "jam"]
 class AssignedRider(BaseModel):
     """What becomes known once a rider accepts the order.
 
-    The rider's age and ID are deliberately not accepted: see `assigned_model_features`
+    The rider's age and ID are deliberately not accepted: see `model_features`
     in ml/configs/dataset.yaml.
     """
 
@@ -57,7 +57,7 @@ class PredictionRequest(BaseModel):
     )
     rider: AssignedRider | None = Field(
         default=None,
-        description="Rider and conditions at assignment. Required by POST /api/predict/assigned.",
+        description="Rider and conditions at assignment. Required to predict; optional for the preview.",
     )
 
     @model_validator(mode="after")

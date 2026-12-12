@@ -11,7 +11,6 @@ from app.schemas.held_out import (
     HeldOutOrderListResponse,
     HeldOutOrderSchema,
     HeldOutPredictionResponse,
-    Stage,
 )
 from app.services.prediction import ModelRegistry, PredictionUnavailableError
 from app.services.prediction.held_out import HeldOutOrder, HeldOutOrders
@@ -19,11 +18,8 @@ from app.services.prediction.held_out import HeldOutOrder, HeldOutOrders
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/test-orders", tags=["test orders"])
 
-StageQuery = Annotated[Stage, Query(description="checkout: 4 inputs; assigned: also the rider and conditions.")]
-
-
-def _registry(request: Request, stage: Stage) -> ModelRegistry:
-    return request.app.state.assigned_models if stage == "assigned" else request.app.state.models
+def _registry(request: Request) -> ModelRegistry:
+    return request.app.state.models
 
 
 def _held_out(registry: ModelRegistry) -> HeldOutOrders:
@@ -47,14 +43,12 @@ def _schema(order: HeldOutOrder) -> HeldOutOrderSchema:
 @router.get("", response_model=HeldOutOrderListResponse)
 def list_test_orders(
     request: Request,
-    stage: StageQuery = "assigned",
     count: Annotated[int, Query(ge=1, le=100)] = 12,
     seed: Annotated[int, Query(ge=0, le=2**31 - 1)] = 0,
 ) -> HeldOutOrderListResponse:
     """A random pick of test orders. The same seed gives the same orders."""
-    held_out = _held_out(_registry(request, stage))
+    held_out = _held_out(_registry(request))
     return HeldOutOrderListResponse(
-        stage=stage,
         seed=seed,
         test_orders=len(held_out.inputs),
         complete_orders=len(held_out.complete),
@@ -63,9 +57,9 @@ def list_test_orders(
 
 
 @router.get("/{index}/predictions", response_model=HeldOutPredictionResponse)
-def predict_test_order(request: Request, index: int, stage: StageQuery = "assigned") -> HeldOutPredictionResponse:
+def predict_test_order(request: Request, index: int) -> HeldOutPredictionResponse:
     """Run every model on one test order now, and give each one's error against the real time."""
-    registry = _registry(request, stage)
+    registry = _registry(request)
     order = _held_out(registry).get(index)
     if order is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No complete test order with that index.")
@@ -94,7 +88,6 @@ def predict_test_order(request: Request, index: int, stage: StageQuery = "assign
         )
 
     return HeldOutPredictionResponse(
-        stage=stage,
         model_status="live" if registry.selected.predictor.status == "live" else "demo",
         order=_schema(order),
         predictions=predictions,

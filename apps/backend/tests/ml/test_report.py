@@ -46,14 +46,10 @@ def test_report_export_matches_the_training_manifest(tmp_path) -> None:
     assert [step["rows"] for step in funnel] == sorted((step["rows"] for step in funnel), reverse=True)
     eda = written["eda.json"]
     assert sum(row["orders"] for row in eda["target_histogram"]) == eda["rows"]
-    assigned_manifest = json.loads((paths.assigned_artifacts_dir / "manifest.json").read_text(encoding="utf-8"))
-    assigned = model["assigned"]
-    assert [row["id"] for row in assigned["models"]] == list(assigned_manifest["models"])
-    assert {row["column"] for row in assigned["features"]} == set(assigned_manifest["features"])
-    assert {row["column"] for row in assigned["features"] if row["checkout"]} == set(manifest["features"])
-    checks = assigned["feature_checks"]
+    assert {row["column"] for row in model["features"]} == set(manifest["features"])
+    checks = model["feature_checks"]
     assert {row["column"] for row in checks["additions"]} >= {"Delivery_person_Age", "Type_of_vehicle"}
-    selected = next(row for row in assigned["models"] if row["selected"])
+    selected = next(row for row in model["models"] if row["selected"])
     # The check refits on training orders only, as tuning did, so it matches the validation score.
     assert checks["base_validation_mae"] == pytest.approx(selected["validation"]["mae"], abs=0.001)
 
@@ -63,9 +59,6 @@ def test_report_export_matches_the_training_manifest(tmp_path) -> None:
     client = TestClient(create_app(Settings(prediction_mode="model")))
     info = client.get("/api/model").json()
     catalog = client.get("/api/models").json()
-    assigned_catalog = client.get("/api/models/assigned").json()
-    check_release(committed_report, info, catalog, assigned_catalog)
+    check_release(committed_report, info, catalog)
     with pytest.raises(ValueError, match="catalog does not match"):
-        check_release(committed_report, info, {**catalog, "models": catalog["models"][:1]}, assigned_catalog)
-    with pytest.raises(ValueError, match="rider-assigned model catalog does not match"):
-        check_release(committed_report, info, catalog, {**assigned_catalog, "models": assigned_catalog["models"][:1]})
+        check_release(committed_report, info, {**catalog, "models": catalog["models"][:1]})

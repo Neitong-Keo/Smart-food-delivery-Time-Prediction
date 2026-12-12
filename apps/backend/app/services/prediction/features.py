@@ -13,8 +13,8 @@ from app.schemas.prediction import AssignedRider, OrderType, PredictionRequest
 from app.schemas.restaurant import CityType, Restaurant
 from app.services.prediction.serving import load_serving_limits
 
-# Known once a rider accepts the order. Used only by the rider-assigned models.
-ASSIGNED_MODEL_COLUMNS = frozenset(
+# Known once a rider accepts the order. Every model needs them.
+RIDER_COLUMNS = frozenset(
     {
         "Delivery_person_Ratings",
         "Vehicle_condition",
@@ -32,7 +32,7 @@ SUPPORTED_MODEL_COLUMNS = frozenset(
         "order_day_of_week",
         "road_distance_km",
         "route_duration_minutes",
-        *ASSIGNED_MODEL_COLUMNS,
+        *RIDER_COLUMNS,
     }
 )
 

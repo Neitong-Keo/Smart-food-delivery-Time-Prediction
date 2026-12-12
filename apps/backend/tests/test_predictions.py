@@ -25,7 +25,7 @@ from app.services.prediction import (
     load_serving_limits,
 )
 from app.services.prediction.demo import DEMO_BASE_MINUTES, DEMO_MINUTES_PER_ROAD_KM
-from app.services.prediction.features import SUPPORTED_MODEL_COLUMNS
+from app.services.prediction.features import RIDER_COLUMNS, SUPPORTED_MODEL_COLUMNS
 from ml import DEFAULT_DATASET_CONFIG_PATH
 from ml.manifest import load_dataset_config, resolve_dataset_paths
 from ml.pipeline import CATEGORICAL_FEATURES
@@ -35,6 +35,7 @@ from ml.train import split_chronologically
 client = TestClient(create_app())
 LIMITS = load_serving_limits()
 
+RIDER = {"rating": 4.8, "vehicle_condition": 2, "extra_deliveries": 0, "weather": "sunny", "traffic": "low"}
 PAYLOAD = {
     "restaurant_id": "restaurant_001",
     "restaurant_latitude": 12.972532,
@@ -46,6 +47,7 @@ PAYLOAD = {
     "order_type": "snack",
     "is_festival": True,
     "order_placed_at": "2026-11-20T19:30:00+05:30",
+    "rider": RIDER,
 }
 
 
@@ -314,29 +316,14 @@ def test_model_with_unsupported_columns_is_reported(tmp_path: Path) -> None:
     assert "Delivery_person_Age" in predictor.detail
 
 
-ASSIGNED_COLUMNS = load_dataset_config(DEFAULT_DATASET_CONFIG_PATH)["serving"]["assigned_model_features"]
-RIDER = {"rating": 4.8, "vehicle_condition": 2, "extra_deliveries": 0, "weather": "sunny", "traffic": "low"}
+NO_RIDER = {key: value for key, value in PAYLOAD.items() if key != "rider"}
 
 
-def assigned_client_for(directory: Path) -> TestClient:
-    """A model-mode app whose rider-assigned models are fitted on the assigned columns."""
-    for model_id, scale in {"median": 0.5, "xgboost": 1.0}.items():
-        save_pipeline(directory / "models" / f"{model_id}.joblib", ASSIGNED_COLUMNS, scale)
-    save_pipeline(directory / "model.joblib", ASSIGNED_COLUMNS)
-    manifest = {"selected_model_id": "xgboost", "features": ASSIGNED_COLUMNS}
-    (directory / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-    checkout = save_pipeline(directory / "checkout" / "model.joblib")
-    settings = Settings(
-        prediction_mode="model", model_path=str(checkout), assigned_model_dir=str(directory)
-    )
-    return TestClient(create_app(settings))
+def test_estimate_uses_the_rider_and_conditions(tmp_path: Path) -> None:
+    model_client = model_client_for(save_artifacts(tmp_path))
+    url = "/api/predict/compare"
 
-
-def test_assigned_estimate_uses_the_rider_and_conditions(tmp_path: Path) -> None:
-    model_client = assigned_client_for(tmp_path)
-    url = "/api/predict/assigned"
-
-    easy = model_client.post(url, json={**PAYLOAD, "rider": RIDER})
+    easy = model_client.post(url, json=PAYLOAD)
     busy = model_client.post(
         url, json={**PAYLOAD, "rider": {**RIDER, "extra_deliveries": 3, "traffic": "jam", "rating": 3.5}}
     )
@@ -344,7 +331,6 @@ def test_assigned_estimate_uses_the_rider_and_conditions(tmp_path: Path) -> None
     assert easy.status_code == busy.status_code == 200
     assert easy.json()["model_status"] == "live"
     assert easy.json()["selected_model_id"] == "xgboost"
-    assert [p["model_id"] for p in easy.json()["predictions"]] == ["median", "xgboost"]
     selected = lambda body: next(p for p in body["predictions"] if p["selected"])  # noqa: E731
     assert (
         selected(busy.json())["predicted_delivery_time_minutes"]
@@ -352,11 +338,19 @@ def test_assigned_estimate_uses_the_rider_and_conditions(tmp_path: Path) -> None
     )
 
 
-def test_assigned_estimate_requires_rider_details() -> None:
-    response = client.post("/api/predict/assigned", json=PAYLOAD)
+@pytest.mark.parametrize("url", ["/api/predict", "/api/predict/compare"])
+def test_prediction_requires_rider_details(url: str) -> None:
+    response = client.post(url, json=NO_RIDER)
 
     assert response.status_code == 422
     assert "rider" in response.json()["detail"]
+
+
+def test_preview_works_before_a_rider_is_chosen() -> None:
+    body = client.post("/api/predict/preview", json=NO_RIDER).json()
+
+    assert body["can_predict"] is True
+    assert body["model_input"]["Delivery_person_Ratings"] is None
 
 
 @pytest.mark.parametrize(
@@ -370,48 +364,30 @@ def test_assigned_estimate_requires_rider_details() -> None:
         {key: value for key, value in RIDER.items() if key != "weather"},
     ],
 )
-def test_assigned_estimate_rejects_invalid_rider_details(rider: dict[str, object]) -> None:
-    assert client.post("/api/predict/assigned", json={**PAYLOAD, "rider": rider}).status_code == 422
+def test_prediction_rejects_invalid_rider_details(rider: dict[str, object]) -> None:
+    assert client.post("/api/predict/compare", json={**PAYLOAD, "rider": rider}).status_code == 422
 
 
-def test_assigned_estimate_blocks_orders_outside_the_limits() -> None:
-    payload = {**PAYLOAD, "rider": RIDER, "road_distance_km": LIMITS.blocked_max_km + 1}
+def test_rider_details_reach_the_model_input() -> None:
+    model_input = features_for().to_model_input()
 
-    response = client.post("/api/predict/assigned", json=payload)
-
-    assert response.status_code == 422
-    assert "too far" in response.json()["detail"]
-
-
-def test_rider_details_reach_the_assigned_model_input() -> None:
-    model_input = features_for(rider=RIDER).to_model_input(ASSIGNED_COLUMNS)
-
-    assert list(model_input) == ASSIGNED_COLUMNS
+    assert list(model_input) == list(LIMITS.model_features)
     assert model_input["Delivery_person_Ratings"] == 4.8
     assert model_input["Vehicle_condition"] == 2
     assert model_input["multiple_deliveries"] == 0
     assert model_input["Weather_conditions"] == "sunny"
     assert model_input["Road_traffic_density"] == "low"
-    assert set(ASSIGNED_COLUMNS) <= SUPPORTED_MODEL_COLUMNS
-    assert set(LIMITS.model_features) <= set(ASSIGNED_COLUMNS)
-    # Deliberately left out: see assigned_model_features in dataset.yaml.
-    assert not {"Delivery_person_Age", "Delivery_person_ID"} & set(ASSIGNED_COLUMNS)
+    assert RIDER_COLUMNS <= set(LIMITS.model_features)
+    # Deliberately left out: see model_features in dataset.yaml.
+    assert not {"Delivery_person_Age", "Delivery_person_ID"} & set(LIMITS.model_features)
 
 
-def test_an_assigned_model_refuses_an_order_without_a_rider(tmp_path: Path) -> None:
-    predictor = create_predictor("model", str(save_pipeline(tmp_path / "model.joblib", ASSIGNED_COLUMNS)))
+def test_a_model_refuses_an_order_without_a_rider(tmp_path: Path) -> None:
+    predictor = create_predictor("model", str(save_pipeline(tmp_path / "model.joblib")))
 
     with pytest.raises(PredictionUnavailableError, match="rider"):
-        predictor.predict(features_for())
-    assert predictor.predict(features_for(rider=RIDER)) > 0
-
-
-def test_checkout_models_ignore_rider_details() -> None:
-    with_rider = client.post("/api/predict/compare", json={**PAYLOAD, "rider": RIDER}).json()
-    without = client.post("/api/predict/compare", json=PAYLOAD).json()
-
-    assert with_rider["predictions"] == without["predictions"]
-
+        predictor.predict(features_for(rider=None))
+    assert predictor.predict(features_for()) > 0
 
 def test_corrupt_model_file_is_reported(tmp_path: Path) -> None:
     path = tmp_path / "model.joblib"
@@ -572,9 +548,10 @@ def test_model_input_matches_the_configured_features() -> None:
 
     assert list(model_input) == list(LIMITS.model_features)
     assert set(LIMITS.model_features) <= SUPPORTED_MODEL_COLUMNS
-    # Road distance replaces the straight-line column. Every other feature is order-time data.
-    assert set(LIMITS.model_features) - {"road_distance_km"} <= set(schema["feature_allowlist"]) - {"distance_km"}
-    assert set(model_input) == {"Festival", "City", "order_hour", "road_distance_km"}
+    # Road distance replaces the straight-line column; the rest is known once a rider accepts.
+    order_inputs = set(LIMITS.model_features) - {"road_distance_km"} - RIDER_COLUMNS
+    assert order_inputs <= set(schema["feature_allowlist"]) - {"distance_km"}
+    assert set(model_input) == {"Festival", "City", "order_hour", "road_distance_km", *RIDER_COLUMNS}
     assert model_input["Festival"] == "yes"
     assert model_input["City"] == "Metropolitan"
     assert model_input["order_hour"] == 19

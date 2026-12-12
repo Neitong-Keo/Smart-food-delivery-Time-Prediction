@@ -11,11 +11,8 @@ import type { PredictionComparison } from "@/types/prediction";
 export type SaveState = "idle" | "saving" | "saved" | "failed";
 
 interface PredictionResultProps {
-  /** Predictions for the current stage: checkout, or rider assigned. */
+  /** Every model's prediction for the order and its assigned rider. */
   result: PredictionComparison | null;
-  /** Checkout predictions, to show how much the rider changed each one. */
-  checkout: PredictionComparison | null;
-  riderAssigned: boolean;
   isUpdating: boolean;
   error: string | null;
   /** When the order was placed, with its UTC offset. */
@@ -26,15 +23,8 @@ interface PredictionResultProps {
   onNewOrder: () => void;
 }
 
-function signed(value: number) {
-  if (value === 0) return "±0";
-  return `${value > 0 ? "+" : "−"}${Math.abs(value)}`;
-}
-
 export function PredictionResult({
   result,
-  checkout,
-  riderAssigned,
   isUpdating,
   error,
   placedAt,
@@ -72,16 +62,12 @@ export function PredictionResult({
   const arrival = minutes !== null ? new Date(placed.getTime() + minutes * 60_000) : null;
   const isDemo = result.model_status === "demo";
   const comparable = result.predictions.length > 1;
-  const checkoutMinutes = (modelId: string) =>
-    checkout?.predictions.find((prediction) => prediction.model_id === modelId)?.predicted_delivery_time_minutes ?? null;
-  const bestCheckout = checkoutMinutes(best.model_id);
-  const showChange = riderAssigned && checkout !== null;
 
   return (
     <section className="result" aria-labelledby="result-heading" aria-busy={isUpdating}>
       <div className="result-headline">
         <p className="result-stage">
-          {riderAssigned ? "Rider assigned" : "At checkout"}
+          With the assigned rider
           {isUpdating && <Loader2 className="spin" size={14} aria-label="Updating" />}
         </p>
         <h2 id="result-heading" className="result-heading">
@@ -98,11 +84,6 @@ export function PredictionResult({
         {arrival && (
           <p className="result-arrival">
             Ordered {formatClock(placed, timeZone)}, arrives ≈ {formatClock(arrival, timeZone)}
-          </p>
-        )}
-        {showChange && minutes !== null && bestCheckout !== null && (
-          <p className="result-change">
-            {signed(minutes - bestCheckout)} min vs checkout ({formatMinutes(bestCheckout)})
           </p>
         )}
         {isDemo && (
@@ -140,11 +121,6 @@ export function PredictionResult({
                 <th scope="col" className="is-numeric">
                   Predicted
                 </th>
-                {showChange && (
-                  <th scope="col" className="is-numeric">
-                    vs checkout
-                  </th>
-                )}
                 <th scope="col" className="is-numeric">
                   Avg error
                 </th>
@@ -152,7 +128,6 @@ export function PredictionResult({
             </thead>
             <tbody>
               {ranked.map((prediction, index) => {
-                const before = checkoutMinutes(prediction.model_id);
                 const now = prediction.predicted_delivery_time_minutes;
                 return (
                   <tr
@@ -166,11 +141,6 @@ export function PredictionResult({
                       {prediction === best && <span className="result-table-tag">Best</span>}
                     </th>
                     <td className="is-numeric">{now !== null ? formatMinutes(now) : "Unavailable"}</td>
-                    {showChange && (
-                      <td className="is-numeric result-delta">
-                        {now !== null && before !== null ? signed(now - before) : "—"}
-                      </td>
-                    )}
                     <td className="is-numeric">
                       {accuracyOf(prediction) === null ? "—" : `${accuracyOf(prediction)!.toFixed(2)} min`}
                     </td>

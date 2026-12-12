@@ -24,7 +24,6 @@ class DatasetPaths:
     routed_parquet: Path
     models_dir: Path
     prepared_parquet: Path
-    assigned_artifacts_dir: Path
 
 
 def load_dataset_config(
@@ -68,8 +67,6 @@ def resolve_dataset_paths(
             "routed_parquet", "data/processed/dataset_with_routes.parquet"
         ),
         models_dir=base_dir / paths.get("models_dir", "artifacts/v1/models"),
-        assigned_artifacts_dir=base_dir
-        / paths.get("assigned_artifacts_dir", "artifacts/v1/assigned"),
     )
 
 

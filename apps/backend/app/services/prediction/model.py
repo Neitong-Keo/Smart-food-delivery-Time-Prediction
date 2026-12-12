@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 from app.services.prediction.base import PredictionUnavailableError
 from app.services.prediction.features import (
-    ASSIGNED_MODEL_COLUMNS,
+    RIDER_COLUMNS,
     SUPPORTED_MODEL_COLUMNS,
     DeliveryFeatures,
 )
@@ -93,7 +93,7 @@ class TrainedModelPredictor:
     def predict(self, features: DeliveryFeatures) -> float:
         if self._pipeline is None:
             raise PredictionUnavailableError(self.detail or "The trained model is unavailable.")
-        if features.rider is None and ASSIGNED_MODEL_COLUMNS & set(self.feature_columns):
+        if features.rider is None and RIDER_COLUMNS & set(self.feature_columns):
             raise PredictionUnavailableError("This model needs the assigned rider's details.")
 
         import pandas as pd

@@ -34,7 +34,7 @@ export interface PredictionRequest {
   order_placed_at: string;
   /** Model to predict with. The API uses its selected model when this is left out. */
   model_id?: string;
-  /** Required by the rider-assigned estimate, ignored by the checkout one. */
+  /** Required to predict: every model uses the assigned rider. The preview works without it. */
   rider?: AssignedRider;
 }
 

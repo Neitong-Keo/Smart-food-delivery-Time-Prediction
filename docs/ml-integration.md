@@ -32,11 +32,11 @@ The model must train on the same measure it receives in the app. The Kaggle data
 
 Training and the app use OSRM's driving profile and reject points more than 500 m from a road. The route-by-route enrichment and the app prefer an alternative without a ferry when available. The optional `--table` enrichment batches nearby trips and uses fastest-route distances without step details.
 
-Order type, weekday, and estimated drive time made negligible differences in the validation comparisons. The [EDA notebook](../apps/backend/ml/notebooks/03_exploratory_analysis.ipynb) shows the feature comparisons and the four-input selection.
+Order type, weekday, and estimated drive time made negligible differences in the validation comparisons. The [EDA notebook](../apps/backend/ml/notebooks/03_exploratory_analysis.ipynb) shows the feature comparisons.
 
-### Rider-assigned inputs
+### Rider inputs
 
-A second set of models, configured under `serving.assigned_model_features`, updates the estimate once a rider accepts the order. They use the four checkout columns plus:
+The models predict once a rider accepts the order, so `serving.model_features` also lists what is known by then. These come from `rider` in the request, which `/api/predict` and `/api/predict/compare` require:
 
 | Model column | In the app (`rider` in the request) | Values |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ A second set of models, configured under `serving.assigned_model_features`, upda
 
 Weather and traffic are described on Kaggle as measured during delivery. The app treats them as the conditions when the rider accepts, which is the closest a real app can get.
 
-These Kaggle columns are deliberately not inputs to either set. `ml.scripts.export_report` measures what adding each one would change, and the training page shows the result.
+These Kaggle columns are deliberately not inputs. `ml.scripts.export_report` measures what adding each one would change, and the training page shows the result.
 
 - **Rider age** would lower validation MAE by 0.74 minutes. It is a personal trait the rider can't change, so it stays out.
 - **Rider ID** would memorize riders in the data and fail for every new rider.
@@ -82,9 +82,7 @@ The trainer uses orders with usable road distances inside the app's supported de
 | `test_predictions.csv` | Actual minutes and `predicted_<id>` for every test order |
 | `evaluation.png` | Actual against predicted, and the error histogram, for the selected model |
 
-The trainer then repeats this for the rider-assigned inputs and writes the same files to `ml/artifacts/v1/assigned/`. Pass `--stage checkout` or `--stage assigned` to train only one set. The API reads the assigned models from `ASSIGNED_MODEL_DIR`, which defaults to that folder.
-
-After training, run `python -m ml.scripts.export_report` to refresh the technical pages' data in `apps/web/public/report/`. It requires both sets, trained on the same data and split.
+After training, run `python -m ml.scripts.export_report` to refresh the technical pages' data in `apps/web/public/report/`.
 
 #### Evaluation on the Zomato dataset
 
@@ -93,25 +91,24 @@ The run used OSRM Table distances for the Kaggle coordinates. Of 45,584 cleaned 
 | Validation model | MAE (min) | RMSE (min) | R² |
 | --- | ---: | ---: | ---: |
 | Median baseline | 7.77 | 9.71 | -0.021 |
-| Linear Regression | 6.85 | 8.44 | 0.229 |
-| Decision Tree | 6.23 | 7.81 | 0.339 |
-| Random Forest | 6.18 | 7.74 | 0.351 |
-| XGBoost | 6.16 | 7.71 | 0.357 |
+| Linear Regression | 5.10 | 6.40 | 0.557 |
+| Decision Tree | 4.28 | 5.54 | 0.667 |
+| Random Forest | 4.02 | 5.16 | 0.712 |
+| XGBoost | 3.98 | 5.10 | 0.718 |
 
-XGBoost won with 150 trees, depth 3, and a learning rate of 0.1. After refitting, its test MAE was **6.02 minutes**, RMSE was **7.54 minutes**, and R² was **0.319**. Shuffling order hour on validation increased MAE the most, by 1.06 minutes. On test orders that took more than 35 minutes, the model underestimated by 9.93 minutes on average.
+XGBoost won with 300 trees, depth 5, and a learning rate of 0.1. After refitting, its test MAE was **3.90 minutes**, RMSE was **4.97 minutes**, and R² was **0.704**. Shuffling rider rating or traffic on validation increased MAE the most, by about 1.5 minutes each. On test orders that took more than 35 minutes, the model underestimated by 3.74 minutes on average.
 
 Every model is refitted and scored on the same test orders:
 
 | Test model | MAE (min) | RMSE (min) | R² | Mean signed error (min) |
 | --- | ---: | ---: | ---: | ---: |
 | Median baseline | 7.30 | 9.17 | -0.008 | -0.81 |
-| Linear Regression | 6.62 | 8.17 | 0.201 | +0.31 |
-| Decision Tree | 6.09 | 7.63 | 0.303 | +0.12 |
-| Random Forest | 6.05 | 7.56 | 0.316 | +0.12 |
-| XGBoost | 6.02 | 7.54 | 0.319 | +0.11 |
+| Linear Regression | 4.98 | 6.23 | 0.535 | +0.05 |
+| Decision Tree | 4.19 | 5.40 | 0.651 | -0.03 |
+| Random Forest | 3.93 | 5.05 | 0.694 | -0.01 |
+| XGBoost | 3.90 | 4.97 | 0.704 | -0.03 |
 
-The dataset's `BANGRES` identifier marks 519 Bengaluru test orders. XGBoost averaged 5.82 minutes of absolute error on those orders. For the experimental ETA range, the 10th and 90th percentiles of validation residuals set the offsets around the selected model's point estimate. After applying the offsets to test predictions and rounding outward to whole minutes, the range covered 85.5% of all test orders, 85.9% of Bengaluru orders and 43.6% of orders lasting 40 minutes or more. The demo displays a point estimate. See [Before presenting model results](#before-presenting-model-results) for the dataset's location limitations.
-
+The dataset's `BANGRES` identifier marks 519 Bengaluru test orders. XGBoost averaged 3.89 minutes of absolute error on those orders. For the experimental ETA range, the 10th and 90th percentiles of validation residuals set the offsets around the selected model's point estimate. After applying the offsets to test predictions and rounding outward to whole minutes, the range covered 86.7% of all test orders, 86.7% of Bengaluru orders and 74.2% of orders lasting 40 minutes or more. The demo displays a point estimate. See [Before presenting model results](#before-presenting-model-results) for the dataset's location limitations.
 ### 3. Start the API in model mode
 
 ```powershell
@@ -140,11 +137,12 @@ Only load `model.joblib` files from a source you trust, because loading one can 
   "road_distance_km": 4.6892,
   "route_duration_minutes": 7.47,
   "is_festival": false,
-  "order_placed_at": "2026-11-23T19:00:00+05:30"
+  "order_placed_at": "2026-11-23T19:00:00+05:30",
+  "rider": { "rating": 4.7, "vehicle_condition": 1, "extra_deliveries": 1, "weather": "sunny", "traffic": "low" }
 }
 ```
 
-`road_distance_km` is required.
+`road_distance_km` is required. `rider` is required to predict: without it, `/api/predict` and `/api/predict/compare` return HTTP 422. The preview works without it.
 
 **Response:** `POST /api/predict`
 
@@ -168,10 +166,10 @@ Add `"model_id": "decision_tree"` to predict with a specific model. The response
   "selected_model_id": "xgboost",
   "predictions": [
     { "model_id": "median", "model_name": "Median baseline", "selected": false, "predicted_delivery_time_minutes": 25, "detail": null, "test_mae": 7.3 },
-    { "model_id": "linear_regression", "model_name": "Linear Regression", "selected": false, "predicted_delivery_time_minutes": 24, "detail": null, "test_mae": 6.62 },
-    { "model_id": "decision_tree", "model_name": "Decision Tree", "selected": false, "predicted_delivery_time_minutes": 27, "detail": null, "test_mae": 6.09 },
-    { "model_id": "random_forest", "model_name": "Random Forest", "selected": false, "predicted_delivery_time_minutes": 27, "detail": null, "test_mae": 6.05 },
-    { "model_id": "xgboost", "model_name": "XGBoost", "selected": true, "predicted_delivery_time_minutes": 27, "detail": null, "test_mae": 6.02 }
+    { "model_id": "linear_regression", "model_name": "Linear Regression", "selected": false, "predicted_delivery_time_minutes": 24, "detail": null, "test_mae": 4.98 },
+    { "model_id": "decision_tree", "model_name": "Decision Tree", "selected": false, "predicted_delivery_time_minutes": 27, "detail": null, "test_mae": 4.19 },
+    { "model_id": "random_forest", "model_name": "Random Forest", "selected": false, "predicted_delivery_time_minutes": 27, "detail": null, "test_mae": 3.93 },
+    { "model_id": "xgboost", "model_name": "XGBoost", "selected": true, "predicted_delivery_time_minutes": 27, "detail": null, "test_mae": 3.9 }
   ],
   "warnings": []
 }
@@ -181,13 +179,7 @@ Each prediction also has `similar_mae`: the model's mean absolute error on the 3
 
 A model that couldn't load has a null prediction and a `detail`. The request fails with HTTP 503 only when no model can predict. In demo mode, both endpoints serve a single `demo` model.
 
-**Rider assigned:** `POST /api/predict/assigned` takes the same request plus a `rider` and returns the same shape from the rider-assigned models. Without `rider` it returns HTTP 422. `GET /api/models/assigned` lists those models.
-
-```json
-"rider": { "rating": 4.7, "vehicle_condition": 1, "extra_deliveries": 1, "weather": "sunny", "traffic": "low" }
-```
-
-**Test orders:** the same `test_predictions.csv` backs the app's **Test orders** page, which checks the models against real delivery times. Both endpoints take `stage=checkout` or `stage=assigned` (the default).
+**Test orders:** the same `test_predictions.csv` backs the app's **Test orders** page, which checks the models against real delivery times.
 
 - `GET /api/test-orders?count=12&seed=0` returns a random pick of test orders with every input recorded (5,136 of the 5,463). The same seed returns the same orders.
 - `GET /api/test-orders/{index}/predictions` runs every model on that order now, from the saved pipelines, and returns each `predicted_minutes` (unrounded) and `error_minutes`: predicted minus real, so positive means the model said longer. The predictions match the ones training recorded in the CSV.
@@ -226,7 +218,7 @@ docker run -t -i -p 5000:5000 -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backen
 
 ## Changing the features
 
-1. Add the column to `serving.model_features` (checkout) or `serving.assigned_model_features` (rider assigned), and to `SUPPORTED_MODEL_COLUMNS`.
+1. Add the column to `serving.model_features` and to `SUPPORTED_MODEL_COLUMNS`.
 2. Add it to `PredictionRequest` (or `AssignedRider`), `DeliveryFeatures`, and `to_model_input()`.
 3. Add its pandas type to `MODEL_INPUT_DTYPES` in `model.py`.
 4. Add it to [`types/prediction.ts`](../apps/web/src/types/prediction.ts) and [`prediction-request.ts`](../apps/web/src/lib/prediction-request.ts).

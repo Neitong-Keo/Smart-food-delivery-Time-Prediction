@@ -10,17 +10,16 @@ import { eda, formatCount, formatFixed } from "@/lib/report";
 
 export const metadata: Metadata = { title: "Exploratory analysis" };
 
-const MODEL_INPUT = { label: "Checkout input" } as const;
-const ASSIGNED_INPUT = { label: "Rider-assigned input" } as const;
+const MODEL_INPUT = { label: "Model input" } as const;
 const NOT_USED = { label: "Not used", tone: "muted" } as const;
 const CATEGORY_NOTES: Record<string, string> = {
   Type_of_order: "All four types take about the same time. Dropping it barely changed validation error.",
   Festival: "About 45 min against 26. Rare, but a big effect.",
   City: "Semi-urban is far slower. Metropolitan is a few minutes slower than urban.",
-  Weather_conditions: "Sunny is faster. Known once a rider is assigned, not at checkout.",
-  Road_traffic_density: "A jam adds about 10 min over low traffic. Known once a rider is assigned.",
-  multiple_deliveries: "2 or 3 extra deliveries take far longer. Known once a rider is assigned.",
-  Vehicle_condition: "Condition 0 is about 6 min slower. Known once a rider is assigned.",
+  Weather_conditions: "Sunny is faster.",
+  Road_traffic_density: "A jam adds about 10 min over low traffic.",
+  multiple_deliveries: "2 or 3 extra deliveries take far longer.",
+  Vehicle_condition: "Condition 0 is about 6 min slower.",
   Type_of_vehicle: "Motorcycles are about 3 min slower. Not used: no gain once vehicle condition is known.",
 };
 
@@ -35,10 +34,9 @@ function hourLabel(hour: number): string {
   return `${displayHour} ${period}`;
 }
 
-function inputLabel(row: { column: string; model_input: boolean; assigned_input: boolean }): string | undefined {
+function inputLabel(row: { column: string; model_input: boolean }): string | undefined {
   if (row.column === "Restaurant_latitude") return "Used for routing";
   if (row.model_input) return MODEL_INPUT.label;
-  if (row.assigned_input) return ASSIGNED_INPUT.label;
   return undefined;
 }
 
@@ -60,16 +58,15 @@ export default function EdaPage() {
         <p className="tech-eyebrow">2. Exploratory analysis</p>
         <h1 className="page-heading">What drives delivery time</h1>
         <p className="tech-lede">
-          Two questions per column: does it change delivery time, and is it known when the customer orders?
+          Two questions per column: does it change delivery time, and is it known when the estimate is made?
         </p>
       </header>
 
       <div className="callout">
-        <p className="callout-title">Each input must be known when its estimate is made</p>
+        <p className="callout-title">The estimate is made once a rider accepts the order</p>
         <p>
-          Weather, traffic, rider details and extra deliveries matter, but nobody knows them until a rider accepts the
-          order. The checkout models skip them; the rider-assigned models use them, tagged{" "}
-          <strong>Rider-assigned input</strong>. The rest are <strong>Not used</strong>:{" "}
+          So the models can use the rider, the weather, the traffic and other orders on the trip. Columns tagged{" "}
+          <strong>Model input</strong> are used. The rest are <strong>Not used</strong>:{" "}
           <Link href="/technical/training#left-out-title">see why</Link>.
         </p>
       </div>
@@ -163,16 +160,8 @@ export default function EdaPage() {
         <p>Box: middle half. Line: median. Whiskers: 1.5× box width. Hover for numbers.</p>
         <div className="figure-grid">
           {categories.map((category) => {
-            let tag: typeof MODEL_INPUT | typeof ASSIGNED_INPUT | typeof NOT_USED = NOT_USED;
-            let color = "var(--color-text-subtle)";
-
-            if (category.model_input) {
-              tag = MODEL_INPUT;
-              color = "var(--series-1)";
-            } else if (category.assigned_input) {
-              tag = ASSIGNED_INPUT;
-              color = "var(--series-4)";
-            }
+            const tag = category.model_input ? MODEL_INPUT : NOT_USED;
+            const color = category.model_input ? "var(--series-1)" : "var(--color-text-subtle)";
 
             return (
               <ChartFigure
@@ -293,7 +282,7 @@ export default function EdaPage() {
         <ChartFigure
           title="Correlation with delivery time"
           description="Pearson correlation with delivery time. Blue rises with it, red falls."
-          takeaway="Multiple deliveries and rider rating correlate most (both rider-assigned inputs). Among checkout inputs, road distance leads."
+          takeaway="Multiple deliveries and rider rating correlate most. Road distance comes next."
           table={{
             columns: [
               { label: "Column" },

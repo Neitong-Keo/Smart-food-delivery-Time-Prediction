@@ -8,7 +8,6 @@ export function SiteFooter() {
         <nav className="footer-links" aria-label="Footer">
           <Link href="/history">Prediction history</Link>
           <Link href="/explore">Route explorer</Link>
-          <Link href="/technical/slides">Slides</Link>
         </nav>
       </div>
     </footer>

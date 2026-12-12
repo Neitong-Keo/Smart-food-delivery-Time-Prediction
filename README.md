@@ -2,8 +2,8 @@
 
 A food delivery web app that estimates how long an order will take, in two parts:
 
-- **Demo**: choose a Bengaluru restaurant, drop a pin on the map, pick when the order is placed, and compare five checkout models.
-- **Technical**: a report that walks through the [Zomato delivery dataset](https://www.kaggle.com/datasets/saurabhbadole/zomato-delivery-operations-analytics-dataset), the exploratory analysis, outliers and cleaning, the data split, training, evaluation and the presentation slides.
+- **Demo**: choose a Bengaluru restaurant, drop a pin on the map, pick when the order is placed, set the assigned rider, and compare five models.
+- **Technical**: a report that walks through the [Zomato delivery dataset](https://www.kaggle.com/datasets/saurabhbadole/zomato-delivery-operations-analytics-dataset), the exploratory analysis, outliers and cleaning, the data split, training and evaluation.
 
 The repository also contains the Python workflow that prepares the data and trains the models.
 
@@ -67,29 +67,28 @@ Open [http://localhost:3600](http://localhost:3600), then:
 1. Select **Start demo** and choose a restaurant.
 2. Search for an address or click the map. Drag the pin to adjust it. The map stays inside the Bengaluru delivery area from the dataset.
 3. Select **Confirm delivery location**.
-4. Choose the order time (now, or a day and time in the restaurant's time zone). All five models run as soon as the route is ready, and again whenever a setting changes.
+4. Choose the order time (now, or a day and time in the restaurant's time zone), and under **Assigned rider** set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. All five models run once, with the order and the rider together, as soon as the route is ready, and again whenever a setting changes.
 5. The table ranks the models by accuracy: each one's average error on the 300 test orders most like this order. The top model's prediction is the headline number.
-6. Under **Assigned rider**, set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. The estimate uses the rider-assigned models, and the table shows how far each one moved from its checkout estimate.
-7. Open **Test orders** to check the models against real results. It lists orders from the test set, which no model was trained or tuned on. Pick one and every model predicts it live, next to its real delivery time; **Check all 10** runs the whole list and keeps a tally of each model's average miss.
-8. Open **Technical** for the report, or **Prediction history** in the footer for past predictions.
+6. Open **Test orders** to check the models against real results. It lists orders from the test set, which no model was trained or tuned on. Pick one and every model predicts it live, next to its real delivery time; **Check all 10** runs the whole list and keeps a tally of each model's average miss.
+7. Open **Technical** for the report, or **Prediction history** in the footer for past predictions.
 
 Press `Ctrl+C` in each terminal to stop the app.
 
 ## How a delivery time is calculated
 
-Each order gets two estimates. The **checkout** estimate uses only what is known when the customer orders. The **rider-assigned** estimate adds what becomes known once a rider accepts the order.
+The estimate is made once a rider accepts the order, so every model uses the order and the rider together. No model predicts without the rider's details.
 
-| Model input | Estimate | Where it comes from |
-| --- | --- | --- |
-| Road distance | Both | Actual route from the restaurant to the customer, from OSRM |
-| Order hour | Both | The chosen order time, or now, in the restaurant's local time |
-| Festival | Both | Checkbox on the prediction page |
-| Area type | Both | Metropolitan, urban, or semi-urban, stored on the restaurant |
-| Rider rating | Rider assigned | The assigned rider's profile |
-| Vehicle condition | Rider assigned | The assigned rider's vehicle record, 0 to 2 |
-| Other orders on the trip | Rider assigned | Dispatch, 0 to 3 |
-| Weather | Rider assigned | Conditions when the rider accepts |
-| Traffic | Rider assigned | Conditions when the rider accepts |
+| Model input | Where it comes from |
+| --- | --- |
+| Road distance | Actual route from the restaurant to the customer, from OSRM |
+| Order hour | The chosen order time, or now, in the restaurant's local time |
+| Festival | Checkbox on the prediction page |
+| Area type | Metropolitan, urban, or semi-urban, stored on the restaurant |
+| Rider rating | The assigned rider's profile |
+| Vehicle condition | The assigned rider's vehicle record, 0 to 2 |
+| Other orders on the trip | Dispatch, 0 to 3 |
+| Weather | Conditions when the rider accepts |
+| Traffic | Conditions when the rider accepts |
 
 - Road distance is never estimated from a straight line. If a road route can't be found, the app asks the customer to retry or move the pin.
 - The app warns when an order is outside the range of the training data, and declines deliveries beyond the limits in [`dataset.yaml`](apps/backend/ml/configs/dataset.yaml).
@@ -101,8 +100,8 @@ Each order gets two estimates. The **checkout** estimate uses only what is known
 The API serves every model the training command saves. Use model mode for the demo, so predictions come from the trained models instead of the demo rule.
 
 1. Add road distances to the training data, as described in [Prepare the training data](#prepare-the-training-data).
-2. Run the model training command. It saves the Median baseline, Linear Regression, Decision Tree, Random Forest, and XGBoost, once for checkout and once for the rider-assigned estimate.
-3. Check `apps/backend/ml/artifacts/v1/` for `model.joblib` (the selected model), `models/` (every model), the metrics and the evaluation chart. `assigned/` holds the same files for the rider-assigned models.
+2. Run the model training command. It saves the Median baseline, Linear Regression, Decision Tree, Random Forest, and XGBoost.
+3. Check `apps/backend/ml/artifacts/v1/` for `model.joblib` (the selected model), `models/` (every model), the metrics and the evaluation chart.
 4. Restart the API in model mode:
 
    ```powershell
@@ -111,7 +110,7 @@ The API serves every model the training command saves. Use model mode for the de
    .\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8600
    ```
 
-5. Open **Technical → Evaluation**. Under **What the running API serves now**, all five models should be **Live**, for both checkout and rider assigned.
+5. Open **Technical → Evaluation**. Under **What the running API serves now**, all five models should be **Live**.
 
 The frontend needs no changes. See the [integration guide](docs/ml-integration.md) for the training code and checks.
 
@@ -169,15 +168,13 @@ This tunes each model on the validation orders and selects the one with the lowe
 - `manifest.json`: the split, tuning results, and validation and test scores for every model
 - `metrics.json`, `evaluation.png` and `test_predictions.csv` (one prediction column per model)
 
-It then does the same for the rider-assigned models and writes the same files to `ml/artifacts/v1/assigned/`. Use `--stage checkout` or `--stage assigned` to train only one set.
-
 **5. Export the report data**
 
 ```powershell
 .\.venv\Scripts\python.exe -m ml.scripts.export_report
 ```
 
-This writes `eda.json`, `outliers.json` and `model.json` to `apps/web/public/report/`. The evaluation page includes Bengaluru scores, a test of ETA-range coverage and the rider-assigned scores. The export also refits the selected rider-assigned model with each left-out column added, for the "Inputs left out" table. Commit the updated reports after retraining. The VPS builds the model bundle from the same commit as the website and checks that the loaded models agree with the report.
+This writes `eda.json`, `outliers.json` and `model.json` to `apps/web/public/report/`. The evaluation page includes Bengaluru scores and a test of ETA-range coverage. The export also refits the selected model with each left-out column added, for the "Inputs left out" table. Commit the updated reports after retraining. The VPS builds the model bundle from the same commit as the website and checks that the loaded models agree with the report.
 
 The original median baseline also runs on the cleaned data before routing:
 

@@ -69,8 +69,7 @@ export function PredictionWorkspace() {
         : null,
     [restaurant, location, route, routeReady, isBlocked, draft.isFestival, placedAt],
   );
-  // The rider-assigned models give the estimate; the checkout ones show what the rider changed.
-  const checkout = useLiveComparison(request, null);
+  // One call: every model uses the order and the assigned rider together.
   const active = useLiveComparison(request, rider);
 
   // Any change makes a saved result stale, so it can be saved again.
@@ -218,8 +217,6 @@ export function PredictionWorkspace() {
           {!isBlocked && (
             <PredictionResult
               result={result}
-              checkout={shownResult(checkout)}
-              riderAssigned
               isUpdating={active.status === "loading"}
               error={active.status === "error" ? active.message : null}
               placedAt={placedAt}

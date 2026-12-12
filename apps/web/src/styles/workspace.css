@@ -1090,17 +1090,6 @@
   font-weight: var(--weight-semibold);
 }
 
-.result-change {
-  margin-top: var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-
-.result-delta {
-  opacity: 0.78;
-}
-
 .result-history-link {
   color: inherit;
   font-size: var(--text-sm);

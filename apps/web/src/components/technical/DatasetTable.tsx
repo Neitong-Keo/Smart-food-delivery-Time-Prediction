@@ -270,8 +270,7 @@ export function DatasetTable() {
                 <div key={column.name}>
                   <dt>
                     {column.name}
-                    {column.model_input && <span className="tag">Checkout input</span>}
-                    {column.assigned_input && <span className="tag">Rider-assigned input</span>}
+                    {column.model_input && <span className="tag">Model input</span>}
                   </dt>
                   <dd>{column.description ?? "Source column."}</dd>
                 </div>

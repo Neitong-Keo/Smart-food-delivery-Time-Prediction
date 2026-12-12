@@ -4,11 +4,21 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from app.schemas.prediction import AssignedRider
 from app.services.prediction.features import DeliveryFeatures
 from app.services.prediction.model import MODEL_INPUT_DTYPES, TrainedModelPredictor
 from ml.evaluate import evaluate_eta_range
 from ml.manifest import load_dataset_config
 from ml.model_training import fit_models
+
+# The assigned rider and conditions, the same for every synthetic order.
+RIDER_COLUMNS = {
+    "Delivery_person_Ratings": 4.6,
+    "Vehicle_condition": 1,
+    "multiple_deliveries": 1,
+    "Weather_conditions": "sunny",
+    "Road_traffic_density": "medium",
+}
 
 
 def test_eta_range_counts_orders_on_the_bounds_and_misses_on_each_side() -> None:
@@ -42,6 +52,7 @@ def test_winning_pipeline_can_score_an_app_order(tmp_path) -> None:
         "road_distance_km": distances,
         "order_timestamp": pd.date_range("2022-03-01", periods=len(distances), freq="h"),
         target: 10.0 + 2.0 * distances,
+        **RIDER_COLUMNS,
     }).astype({feature: MODEL_INPUT_DTYPES[feature] for feature in features})
     records.loc[0, "road_distance_km"] = pd.NA
     records.loc[1, "road_distance_km"] = 50.0
@@ -56,7 +67,8 @@ def test_winning_pipeline_can_score_an_app_order(tmp_path) -> None:
     assert report["rows_outside_road_distance_limits"] == 1
     assert report["split"]["Test"]["Rows"] == len(test_predictions)
     assert report["test"]["mae"] < report["validation"]["Median baseline"]["mae"]
-    order = DeliveryFeatures("buffet", True, "Semi-Urban", 19, 3, 5.0, None)
+    rider = AssignedRider(rating=4.6, vehicle_condition=1, extra_deliveries=1, weather="sunny", traffic="medium")
+    order = DeliveryFeatures("buffet", True, "Semi-Urban", 19, 3, 5.0, None, rider)
     for model_id, pipeline in [("model", result.selected), *result.pipelines.items()]:
         path = tmp_path / f"{model_id}.joblib"
         joblib.dump(pipeline, path)
@@ -81,6 +93,7 @@ def test_every_candidate_is_refitted_and_scored_on_the_test_orders() -> None:
         "road_distance_km": distances,
         "order_timestamp": pd.date_range("2022-03-01", periods=len(distances), freq="h"),
         target: 10.0 + 2.0 * distances,
+        **RIDER_COLUMNS,
     }).astype({feature: MODEL_INPUT_DTYPES[feature] for feature in features})
 
     result = fit_models(records, features, target, serving["blocked_road_distance_km"])

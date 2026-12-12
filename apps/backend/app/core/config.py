@@ -28,8 +28,6 @@ class Settings:
     )
     prediction_mode: str = "demo"
     model_path: str | None = None
-    # Folder with the rider-assigned model.joblib, models/ and manifest.json.
-    assigned_model_dir: str | None = None
 
 
 def get_settings() -> Settings:
@@ -41,6 +39,5 @@ def get_settings() -> Settings:
         cors_allow_origins=_parse_origins(os.getenv("CORS_ALLOW_ORIGINS")),
         prediction_mode=os.getenv("PREDICTION_MODE", "demo").strip().lower(),
         model_path=os.getenv("MODEL_PATH", "").strip() or None,
-        assigned_model_dir=os.getenv("ASSIGNED_MODEL_DIR", "").strip() or None,
     )
 

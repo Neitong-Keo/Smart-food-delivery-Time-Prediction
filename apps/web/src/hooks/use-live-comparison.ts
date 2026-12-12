@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { getErrorMessage, isAbortError } from "@/services/api/api-client";
-import { requestAssignedComparison, requestComparison } from "@/services/api/prediction.service";
+import { requestComparison } from "@/services/api/prediction.service";
 import type { AssignedRider, PredictionComparison, PredictionRequest } from "@/types/prediction";
 
 export type LiveComparison =
@@ -20,10 +20,10 @@ export function shownResult(state: LiveComparison): PredictionComparison | null 
 }
 
 /**
- * Re-run every model whenever the order (or the rider) changes. With a rider, the
- * rider-assigned models answer; without one, the checkout models. Pass a null request to stop.
+ * Re-run every model whenever the order or the assigned rider changes.
+ * Pass a null request to stop: the models only predict with both.
  */
-export function useLiveComparison(request: PredictionRequest | null, rider: AssignedRider | null) {
+export function useLiveComparison(request: PredictionRequest | null, rider: AssignedRider) {
   const [state, setState] = useState<LiveComparison>({ status: "idle" });
   const latest = useRef({ request, rider });
   latest.current = { request, rider };
@@ -40,10 +40,7 @@ export function useLiveComparison(request: PredictionRequest | null, rider: Assi
     const timer = window.setTimeout(() => {
       const { request: current, rider: currentRider } = latest.current;
       if (!current) return;
-      const call = currentRider
-        ? requestAssignedComparison({ ...current, rider: currentRider }, controller.signal)
-        : requestComparison(current, controller.signal);
-      call
+      requestComparison({ ...current, rider: currentRider }, controller.signal)
         .then((result) => setState({ status: "success", result }))
         .catch((error: unknown) => {
           if (!isAbortError(error) && !controller.signal.aborted) {

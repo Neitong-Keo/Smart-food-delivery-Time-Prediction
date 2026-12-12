@@ -1,13 +1,8 @@
 """Held-out test orders and live predictions checked against their real delivery times."""
 
-from typing import Literal
-
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.prediction import ModelStatus
-
-Stage = Literal["checkout", "assigned"]
-
 
 class HeldOutOrderSchema(BaseModel):
     """A test order no model was fitted or tuned on, with its real delivery time."""
@@ -21,7 +16,6 @@ class HeldOutOrderSchema(BaseModel):
 class HeldOutOrderListResponse(BaseModel):
     """A random pick of test orders."""
 
-    stage: Stage
     seed: int
     test_orders: int = Field(description="Orders in the test set.")
     complete_orders: int = Field(description="Test orders with every input recorded; the pick is from these.")
@@ -45,7 +39,6 @@ class CheckedPrediction(BaseModel):
 class HeldOutPredictionResponse(BaseModel):
     """Every model's live prediction for one test order."""
 
-    stage: Stage
     model_status: ModelStatus
     order: HeldOutOrderSchema
     predictions: list[CheckedPrediction]

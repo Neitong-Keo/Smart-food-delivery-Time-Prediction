@@ -41,8 +41,6 @@ export interface EdaReport extends Generated {
     column: string;
     label: string;
     model_input: boolean;
-    /** Input to the rider-assigned models only. */
-    assigned_input: boolean;
     groups: CategoryGroup[];
   }[];
   distance: {
@@ -57,7 +55,6 @@ export interface EdaReport extends Generated {
     raw_missing: number | null;
     missing_after_cleaning: number | null;
     model_input: boolean;
-    assigned_input: boolean;
   }[];
   correlation: {
     column: string;
@@ -66,7 +63,6 @@ export interface EdaReport extends Generated {
     pearson: number;
     spearman: number;
     model_input: boolean;
-    assigned_input: boolean;
   }[];
 }
 
@@ -159,32 +155,6 @@ export interface ModelReport extends Generated {
     scatter: Record<string, [number, number][]>;
   };
   dataset_sha256: string | null;
-  assigned: AssignedReport;
-}
-
-/** The rider-assigned models: the checkout inputs plus the rider and conditions at assignment. */
-export interface AssignedReport {
-  selected_model_id: string;
-  features: {
-    column: string;
-    label: string;
-    type: "category" | "number";
-    source: string;
-    /** Also a checkout input. */
-    checkout: boolean;
-    /** Selected model's validation MAE increase when the input is shuffled. */
-    importance: number | null;
-  }[];
-  models: {
-    id: string;
-    name: string;
-    selected: boolean;
-    parameters: Record<string, string | number | boolean>;
-    validation: Scores;
-    test: Scores & { mean_signed_error_minutes: number };
-    checkout_test_mae: number | null;
-  }[];
-  bengaluru?: { orders: number; models: Record<string, number> } | null;
   /** Validation MAE of the selected model with one left-out column added. */
   feature_checks: {
     model_name: string;

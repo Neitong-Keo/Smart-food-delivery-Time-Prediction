@@ -42,24 +42,24 @@ RAW_NUMERIC_COLUMNS = frozenset(
         "Time_taken (min)",
     }
 )
-CHECKOUT = "Input to every model."
-ASSIGNED = "Rider-assigned input: known once a rider accepts the order."
+MODEL_INPUT = "Input to every model."
+RIDER_INPUT = "Input to every model, known once a rider accepts the order."
 COLUMN_DESCRIPTIONS = {
     "ID": "Order ID.",
     "Delivery_person_ID": "Rider ID. Not used: a model would memorize riders and fail on new ones.",
     "order_id_conflict": "True when another order has the same ID.",
-    "Weather_conditions": "Weather at the delivery. " + ASSIGNED,
-    "Road_traffic_density": "Traffic at the delivery. " + ASSIGNED,
+    "Weather_conditions": "Weather at the delivery. " + RIDER_INPUT,
+    "Road_traffic_density": "Traffic at the delivery. " + RIDER_INPUT,
     "Type_of_order": "Snack, meal, drinks or buffet. Not used: no effect on delivery time.",
     "Type_of_vehicle": "Rider's vehicle. Not used: no gain once vehicle condition is known.",
-    "Festival": "Whether the order was placed during a festival. " + CHECKOUT,
-    "City": "Metropolitan, urban or semi-urban area. " + CHECKOUT,
+    "Festival": "Whether the order was placed during a festival. " + MODEL_INPUT,
+    "City": "Metropolitan, urban or semi-urban area. " + MODEL_INPUT,
     "Delivery_person_Age": "Rider age. Not used: ETAs shouldn't depend on a rider's age.",
-    "Delivery_person_Ratings": "Rider rating from 1 to 5. Ratings above 5 were cleared. " + ASSIGNED,
-    "Vehicle_condition": "Vehicle condition score from 0 to 3. " + ASSIGNED,
-    "multiple_deliveries": "Other orders the rider carried on the same trip. " + ASSIGNED,
+    "Delivery_person_Ratings": "Rider rating from 1 to 5. Ratings above 5 were cleared. " + RIDER_INPUT,
+    "Vehicle_condition": "Vehicle condition score from 0 to 3. " + RIDER_INPUT,
+    "multiple_deliveries": "Other orders the rider carried on the same trip. " + RIDER_INPUT,
     "order_timestamp": "When the order was placed, in local time.",
-    "order_hour": "Hour the order was placed, 0 to 23. " + CHECKOUT,
+    "order_hour": "Hour the order was placed, 0 to 23. " + MODEL_INPUT,
     "order_day_of_week": "Day of the week, Monday = 0 to Sunday = 6. Not used: no effect once the hour is known.",
     "Restaurant_latitude": "Restaurant latitude. (0, 0) locations were cleared.",
     "Restaurant_longitude": "Restaurant longitude. (0, 0) locations were cleared.",
@@ -68,7 +68,7 @@ COLUMN_DESCRIPTIONS = {
     "distance_km": "Straight-line distance in km. Replaced by road distance in the model.",
     "delivery_time_minutes": "Target. Minutes from order to delivery.",
     "long_delivery_review": "True when the delivery took over 60 minutes.",
-    "road_distance_km": "Distance along the road from OSRM, in km. " + CHECKOUT,
+    "road_distance_km": "Distance along the road from OSRM, in km. " + MODEL_INPUT,
     "route_duration_minutes": "OSRM drive time without traffic. Not used: no gain over road distance.",
     "Order_Date": "Order date, DD-MM-YYYY.",
     "Time_Orderd": "Order time, HH:MM or a fraction of a day.",
@@ -90,10 +90,8 @@ class DatasetColumnInfo:
     name: str
     type: ColumnType
     description: str | None
-    # Input to the checkout models (and so to the rider-assigned models too).
+    # Input to every model.
     model_input: bool
-    # Input to the rider-assigned models only.
-    assigned_input: bool = False
 
 
 @dataclass(frozen=True)
@@ -205,15 +203,13 @@ class DatasetTables:
         frame = frame.reset_index(drop=True)
 
         serving = load_dataset_config()["serving"]
-        checkout_inputs = set(serving["model_features"])
-        assigned_inputs = set(serving.get("assigned_model_features", [])) - checkout_inputs
+        model_inputs = set(serving["model_features"])
         columns = tuple(
             DatasetColumnInfo(
                 name=str(name),
                 type=_column_type(source, str(name), frame[name]),
                 description=COLUMN_DESCRIPTIONS.get(str(name)),
-                model_input=str(name) in checkout_inputs,
-                assigned_input=str(name) in assigned_inputs,
+                model_input=str(name) in model_inputs,
             )
             for name in frame.columns
         )

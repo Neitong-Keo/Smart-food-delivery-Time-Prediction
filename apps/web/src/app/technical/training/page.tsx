@@ -5,8 +5,6 @@ import { BarList } from "@/components/charts/BarList";
 import { ChartFigure, DataTable } from "@/components/charts/ChartFigure";
 import {
   MODEL_COLORS,
-  assignedReport,
-  assignedSelected,
   eda,
   formatFixed,
   formatParameters,
@@ -40,7 +38,7 @@ const LEFT_OUT: { name: string; why: string; measured?: string }[] = [
   { name: "Day of week", why: "No effect once the order hour is known.", measured: "order_day_of_week" },
   { name: "OSRM drive time", why: "Says the same as road distance.", measured: "route_duration_minutes" },
   { name: "Straight-line distance", why: "Replaced by road distance, which is what riders actually drive." },
-  { name: "Pickup time", why: "Happens after the rider is assigned, so neither estimate can know it." },
+  { name: "Pickup time", why: "Happens after the rider is assigned, so the estimate can't know it." },
   {
     name: "Coordinates",
     why: "Used to measure the road distance. As inputs they would memorize places, and the dataset's delivery points look shifted.",
@@ -50,8 +48,7 @@ const LEFT_OUT: { name: string; why: string; measured?: string }[] = [
 export default function TrainingPage() {
   const tuned = modelReport.models.filter((model) => model.trials.length > 0);
   const baseline = modelReport.models.find((model) => model.id === "median");
-  const checkoutInputCount = modelReport.features.length;
-  const checks = assignedReport.feature_checks;
+  const checks = modelReport.feature_checks;
   const checkFor = (column?: string) => checks.additions.find((row) => row.column === column);
   const age = checkFor("Delivery_person_Age");
 
@@ -67,16 +64,17 @@ export default function TrainingPage() {
         <p className="tech-eyebrow">5. Features and training</p>
         <h1 className="page-heading">Delivery estimate inputs and training</h1>
         <p className="tech-lede">
-          Two estimates per order. At checkout, only the order is known. Once a rider accepts it, the rider and the
-          conditions are known too, and the estimate updates.
+          One estimate per order, made once a rider accepts it. By then the order, the rider and the conditions on the
+          road are all known.
         </p>
       </header>
 
       <section className="tech-section" aria-labelledby="features-title">
-        <h2 id="features-title">Checkout ETA inputs ({checkoutInputCount})</h2>
+        <h2 id="features-title">ETA inputs ({modelReport.features.length})</h2>
         <p>
-          All {modelReport.models.length} models behind <strong>Predict delivery time</strong> use these inputs.
-          Importance: minutes of validation error added when the input is shuffled.
+          All {modelReport.models.length} models behind <strong>Predict delivery time</strong> use these inputs, and
+          none of them predicts without the rider&apos;s details. Importance: minutes of validation error added when the
+          input is shuffled.
         </p>
         <DataTable
           table={{
@@ -86,52 +84,15 @@ export default function TrainingPage() {
               { label: "Where the app gets it" },
               { label: `Importance (${selectedModel.name})`, numeric: true },
             ],
-            rows: modelReport.features.map((feature) => {
-              const importance = Math.max(0, feature.importance[selectedModel.id] ?? 0);
-              let featureType = "Number";
-
-              if (feature.type === "category") {
-                featureType = "Category";
-              }
-
-              return [
-                feature.label,
-                featureType,
-                feature.source,
-                `+${formatFixed(importance)} min`,
-              ];
-            }),
-          }}
-        />
-      </section>
-
-      <section className="tech-section" aria-labelledby="assigned-inputs-title">
-        <h2 id="assigned-inputs-title">Rider-assigned ETA inputs ({assignedReport.features.length})</h2>
-        <p>
-          The same {assignedReport.models.length} model types, trained again on the same split with{" "}
-          {assignedReport.features.length - checkoutInputCount} more inputs. In the demo they appear under{" "}
-          <strong>Rider assigned</strong> after the first prediction. {assignedSelected.name} has the lowest validation
-          error, as at checkout: its test error falls from {formatFixed(selectedModel.test.mae)} to{" "}
-          <strong>{formatFixed(assignedSelected.test.mae)} min</strong>.
-        </p>
-        <DataTable
-          table={{
-            columns: [
-              { label: "Input" },
-              { label: "Known from" },
-              { label: "Where the app gets it" },
-              { label: `Importance (${assignedSelected.name})`, numeric: true },
-            ],
-            rows: assignedReport.features.map((feature) => [
+            rows: modelReport.features.map((feature) => [
               feature.label,
-              feature.checkout ? "Checkout" : "Rider assigned",
+              feature.type === "category" ? "Category" : "Number",
               feature.source,
-              `+${formatFixed(Math.max(0, feature.importance ?? 0))} min`,
+              `+${formatFixed(Math.max(0, feature.importance[selectedModel.id] ?? 0))} min`,
             ]),
           }}
         />
         <p>
-          Traffic takes over most of what order hour said at checkout: rush hour and jams happen at the same times.
           Weather and traffic are the conditions when the rider accepts; the dataset recorded them during the delivery,
           which is minutes later.
         </p>
@@ -140,10 +101,9 @@ export default function TrainingPage() {
       <section className="tech-section" aria-labelledby="left-out-title">
         <h2 id="left-out-title">Inputs left out and why</h2>
         <p>
-          The dataset has more columns than either estimate uses. Each one below was left out on purpose. Where a number
-          is shown, it is the change in {checks.model_name}&apos;s validation MAE when that column is added to the
-          rider-assigned inputs ({formatFixed(checks.base_validation_mae)} min without it). Negative means it would
-          help.
+          The dataset has more columns than the models use. Each one below was left out on purpose. Where a number is
+          shown, it is the change in {checks.model_name}&apos;s validation MAE when that column is added to the inputs (
+          {formatFixed(checks.base_validation_mae)} min without it). Negative means it would help.
         </p>
         <DataTable
           table={{
@@ -154,20 +114,13 @@ export default function TrainingPage() {
             }),
           }}
         />
-        <p>
-          Weather, traffic, rider rating, vehicle condition and other orders on the trip are not checkout inputs. When
-          the customer orders, no rider has accepted yet, and training on information the app won&apos;t have would make
-          the test scores look better than real use.
-          {age && age.change < 0 && (
-            <>
-              {" "}
-              Rider age is the only left-out column that would help: about {formatFixed(Math.abs(age.change))} min less
-              error. That is the price of keeping it out.
-            </>
-          )}
-        </p>
+        {age && age.change < 0 && (
+          <p>
+            Rider age is the only left-out column that would help: about {formatFixed(Math.abs(age.change))} min less
+            error. That is the price of keeping it out.
+          </p>
+        )}
       </section>
-
       <section className="tech-section" aria-labelledby="road-title">
         <h2 id="road-title">Why road distance instead of a straight line</h2>
         <p>
@@ -185,7 +138,7 @@ export default function TrainingPage() {
       <section className="tech-section" aria-labelledby="pipeline-title">
         <h2 id="pipeline-title">The preprocessing pipeline</h2>
         <p>
-          Shared by all checkout models, in <code>ml/pipeline.py</code>. Saved whole with the model, so the API applies
+          Shared by all models, in <code>ml/pipeline.py</code>. Saved whole with the model, so the API applies
           the exact same transforms.
         </p>
         <div

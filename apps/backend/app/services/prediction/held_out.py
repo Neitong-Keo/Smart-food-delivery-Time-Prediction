@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 
 from app.schemas.prediction import AssignedRider
-from app.services.prediction.features import ASSIGNED_MODEL_COLUMNS, DeliveryFeatures
+from app.services.prediction.features import RIDER_COLUMNS, DeliveryFeatures
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +53,7 @@ class HeldOutOrder:
         except ValueError:
             placed_at = None
         rider = None
-        if ASSIGNED_MODEL_COLUMNS <= values.keys():
+        if RIDER_COLUMNS <= values.keys():
             rider = AssignedRider(
                 rating=float(values["Delivery_person_Ratings"]),
                 vehicle_condition=int(values["Vehicle_condition"]),

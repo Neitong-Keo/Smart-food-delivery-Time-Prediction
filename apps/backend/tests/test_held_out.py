@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import joblib
@@ -6,7 +7,9 @@ import pytest
 
 from app.services.prediction.held_out import HeldOutOrders
 from app.services.prediction.model import MODEL_INPUT_DTYPES
-from tests.test_predictions import ASSIGNED_COLUMNS, assigned_client_for, client
+from tests.test_predictions import LIMITS, client, model_client_for, save_pipeline
+
+COLUMNS = list(LIMITS.model_features)
 
 
 def _write(path: Path) -> Path:
@@ -55,7 +58,7 @@ def test_missing_inputs_disable_it(tmp_path):
     assert HeldOutOrders.load(tmp_path / "missing.csv", ["City"], ["a"]) is None
 
 
-def _write_assigned_test_orders(directory: Path) -> None:
+def _write_test_orders(directory: Path) -> None:
     rows = [
         {
             "order_timestamp": f"2022-04-0{day}T{hour:02d}:30:00",
@@ -80,13 +83,19 @@ def _write_assigned_test_orders(directory: Path) -> None:
 
 
 @pytest.fixture
-def assigned_client(tmp_path: Path):
-    _write_assigned_test_orders(tmp_path)
-    return assigned_client_for(tmp_path), tmp_path
+def trained_client(tmp_path: Path):
+    """A model-mode app serving a median and a selected XGBoost model, with test orders."""
+    _write_test_orders(tmp_path)
+    save_pipeline(tmp_path / "models" / "median.joblib", scale=0.5)
+    save_pipeline(tmp_path / "models" / "xgboost.joblib")
+    model_path = save_pipeline(tmp_path / "model.joblib")
+    manifest = {"selected_model_id": "xgboost", "features": COLUMNS}
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    return model_client_for(model_path), tmp_path
 
 
-def test_test_orders_are_a_repeatable_pick_of_complete_orders(assigned_client) -> None:
-    model_client, _ = assigned_client
+def test_test_orders_are_a_repeatable_pick_of_complete_orders(trained_client) -> None:
+    model_client, _ = trained_client
 
     first = model_client.get("/api/test-orders", params={"count": 5, "seed": 7}).json()
     again = model_client.get("/api/test-orders", params={"count": 5, "seed": 7}).json()
@@ -98,13 +107,13 @@ def test_test_orders_are_a_repeatable_pick_of_complete_orders(assigned_client) -
     assert len(first["orders"]) == 5
     assert 3 not in [order["index"] for order in every["orders"]]
     order = every["orders"][0]
-    assert set(order["inputs"]) == set(ASSIGNED_COLUMNS)
+    assert set(order["inputs"]) == set(COLUMNS)
     assert order["placed_at"] == "2022-04-01T09:30:00"
     assert order["inputs"]["multiple_deliveries"] == 1
 
 
-def test_test_order_predictions_are_live_and_checked_against_the_real_time(assigned_client) -> None:
-    model_client, directory = assigned_client
+def test_test_order_predictions_are_live_and_checked_against_the_real_time(trained_client) -> None:
+    model_client, directory = trained_client
 
     body = model_client.get("/api/test-orders/5/predictions").json()
 
@@ -113,8 +122,8 @@ def test_test_order_predictions_are_live_and_checked_against_the_real_time(assig
     assert [p["model_id"] for p in body["predictions"]] == ["median", "xgboost"]
     # The prediction comes from the saved pipeline now, not from the recorded CSV.
     pipeline = joblib.load(directory / "model.joblib")
-    frame = pd.DataFrame([body["order"]["inputs"]])[ASSIGNED_COLUMNS].astype(
-        {column: MODEL_INPUT_DTYPES[column] for column in ASSIGNED_COLUMNS}
+    frame = pd.DataFrame([body["order"]["inputs"]])[COLUMNS].astype(
+        {column: MODEL_INPUT_DTYPES[column] for column in COLUMNS}
     )
     selected = next(p for p in body["predictions"] if p["selected"])
     assert selected["predicted_minutes"] == pytest.approx(float(pipeline.predict(frame)[0]))
@@ -122,8 +131,8 @@ def test_test_order_predictions_are_live_and_checked_against_the_real_time(assig
         assert prediction["error_minutes"] == pytest.approx(prediction["predicted_minutes"] - 26.0)
 
 
-def test_incomplete_or_unknown_test_orders_are_not_found(assigned_client) -> None:
-    model_client, _ = assigned_client
+def test_incomplete_or_unknown_test_orders_are_not_found(trained_client) -> None:
+    model_client, _ = trained_client
 
     assert model_client.get("/api/test-orders/3/predictions").status_code == 404
     assert model_client.get("/api/test-orders/99/predictions").status_code == 404

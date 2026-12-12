@@ -19,10 +19,6 @@ def get_model_registry(request: Request) -> ModelRegistry:
     return request.app.state.models
 
 
-def get_assigned_model_registry(request: Request) -> ModelRegistry:
-    return request.app.state.assigned_models
-
-
 def get_serving_limits(request: Request) -> ServingLimits:
     return request.app.state.serving_limits
 
