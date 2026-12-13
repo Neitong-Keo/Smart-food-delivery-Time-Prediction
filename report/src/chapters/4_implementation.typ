@@ -82,7 +82,8 @@ model saw during training or tuning.
 
 === Quantitative Results
 
-@tab_results and @fig_mae summarise the validation and test scores. Every
+@tab_results and @fig_mae summarise the validation and test scores. All errors
+are in minutes. Every
 model beats the median baseline by a wide margin. XGBoost has the lowest error
 on both sets, with 3.98 minutes on validation and 3.90 on test and an $R^2$ of
 0.70. The baseline reaches 7.30 minutes and an $R^2$ of about 0. The random
@@ -103,12 +104,12 @@ validation set.
     [Random Forest], [4.02], [5.16], [3.93], [5.06], [0.69],
     [*XGBoost*], [*3.98*], [*5.10*], [*3.90*], [*4.97*], [*0.70*],
   ),
-  caption: [Validation and test scores (minutes, except R²)],
+  caption: [Validation and test scores],
 ) <tab_results>
 
 #figure(
   image("../media/figures/evaluation-mae.png", width: 95%),
-  caption: [Validation and test MAE of each model],
+  caption: [MAE of each model],
 ) <fig_mae>
 
 The rider's rating, the traffic and the weather are the most important inputs
@@ -120,7 +121,7 @@ traffic already carries most of the time-of-day effect seen in the EDA.
 
 #figure(
   image("../media/figures/training-importance.png", width: 100%),
-  caption: [Permutation importance on the validation orders],
+  caption: [Permutation importance],
 ) <fig_importance>
 
 The errors of the learned models are centred on zero and most are within
@@ -134,7 +135,7 @@ why a delivery was unusually fast or slow.
 
 #figure(
   image("../media/figures/evaluation-errors-compare.png", width: 95%),
-  caption: [Distribution of the test errors for three of the models],
+  caption: [Distribution of test errors],
 ) <fig_error_hist>
 
 #figure(
@@ -156,7 +157,7 @@ the ranking picks the one that did better on orders like this one.
 
 #figure(
   image("../media/app-predict-busy.png", width: 100%),
-  caption: [Prediction for an 8.2 km evening order in fog and a traffic jam with two other orders on the trip],
+  caption: [Prediction for a busy evening order],
 ) <fig_app_busy>
 
 === Discussion

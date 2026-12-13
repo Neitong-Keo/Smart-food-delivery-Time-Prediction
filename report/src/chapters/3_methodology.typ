@@ -5,7 +5,8 @@
 
 This chapter describes the data, the exploratory analysis, the preprocessing,
 the inputs, the split, the five models and their evaluation, and the tools we
-used. @fig_pipeline shows the whole pipeline.
+used. @fig_pipeline shows the whole pipeline. The dark boxes are the steps where
+the learning happens, and the second row runs from right to left.
 
 #figure(
   block(width: 100%)[
@@ -26,7 +27,7 @@ used. @fig_pipeline shows the whole pipeline.
     )
   ],
   kind: image,
-  caption: [The pipeline. Dark boxes are where the learning happens, and the second row runs from right to left],
+  caption: [Project pipeline],
 ) <fig_pipeline>
 
 == Dataset
@@ -51,7 +52,7 @@ models use.
     [Trip], [Other orders on the trip, weather, traffic density], [All three],
     [After the order], [Time the order was picked up], [Not used (known too late)],
   ),
-  caption: [The 20 columns of the dataset, grouped],
+  caption: [Dataset columns],
 ) <tab_columns>
 
 The dataset has known weaknesses. Its source does not explain how the
@@ -76,7 +77,7 @@ spread.
 
 #figure(
   image("../media/figures/eda-delivery-time.png", width: 95%),
-  caption: [Delivery time of the 45,584 orders],
+  caption: [Distribution of delivery time],
 ) <fig_target>
 
 Second, the conditions of the trip matter most. The number of other orders on
@@ -91,7 +92,7 @@ festival or carried at least two other orders.
 
 #figure(
   image("../media/figures/eda-conditions.png", width: 100%),
-  caption: [Delivery time by traffic, weather, other orders on the trip and vehicle condition],
+  caption: [Delivery time by trip conditions],
 ) <fig_conditions>
 
 Third, distance helps less than expected. Delivery time rises with the road
@@ -104,7 +105,7 @@ the variation.
 
 #figure(
   image("../media/figures/eda-distance.png", width: 100%),
-  caption: [Orders by road distance and delivery time, with the mean and middle half per 2 km],
+  caption: [Delivery time by road distance],
 ) <fig_distance>
 
 Fourth, the hour of the order matters but the day of the week does not. No
@@ -116,7 +117,7 @@ with the delivery time and was left out, as @sec_left_out explains.
 
 #figure(
   image("../media/figures/eda-by-hour.png", width: 95%),
-  caption: [Mean delivery time per order hour],
+  caption: [Delivery time by order hour],
 ) <fig_hour>
 
 == Data Preprocessing
@@ -142,7 +143,7 @@ rows survive cleaning. @tab_cleaning lists the rules that changed rows.
     [Missing order time], [Timestamp set to empty], [1,731],
     [Order time written as a fraction of a day], [Converted to a clock time], [4,068],
   ),
-  caption: [Cleaning rules that changed rows],
+  caption: [Cleaning rules],
 ) <tab_cleaning>
 
 === Road Distances
@@ -194,7 +195,7 @@ is known at that moment, which is the order, the route and the assigned rider.
     [Weather], [Category], [Conditions when the rider accepts],
     [Traffic], [Category], [Conditions when the rider accepts],
   ),
-  caption: [The nine model inputs and their source in the application],
+  caption: [Model inputs],
 ) <tab_inputs>
 
 The dataset describes weather and traffic as measured during the delivery,
@@ -222,7 +223,7 @@ compared the validation MAE (@fig_feature_checks).
 
 #figure(
   image("../media/figures/training-feature-checks.png", width: 95%),
-  caption: [Change in XGBoost validation MAE when each left-out input is added],
+  caption: [Effect of adding left-out inputs],
 ) <fig_feature_checks>
 
 == Data Split
@@ -243,7 +244,7 @@ every choice is made.
     [Validation], [5,464], [15%], [25 Mar 19:35 to 31 Mar 21:50],
     [Test], [5,463], [15%], [31 Mar 21:55 to 7 Apr 00:00],
   ),
-  caption: [The chronological split],
+  caption: [Chronological split],
 ) <tab_split>
 
 == Models
@@ -330,7 +331,7 @@ random seed was fixed at 42.
     [Random Forest], [Depth 8 or 16, 5 or 20 per leaf, 100 or 200 trees], [Depth 16, 5 per leaf, 200 trees],
     [XGBoost], [Depth 3 or 5, learning rate 0.03 or 0.1, 150 or 300 trees], [Depth 5, rate 0.1, 300 trees],
   ),
-  caption: [Settings tried for each model and the ones selected on validation],
+  caption: [Tuning settings],
 ) <tab_tuning>
 
 After tuning, every model was refitted with its selected settings on the
