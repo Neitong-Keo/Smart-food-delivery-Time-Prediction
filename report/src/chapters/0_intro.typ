@@ -14,8 +14,8 @@
 = ABSTRACT
 
 A food delivery app has to tell a customer how long an order will take, and
-a wrong promise costs trust either way. This project predicts the delivery
-time of a food order in minutes once a rider has accepted it. We use the
+customers lose trust when the estimate is wrong. This project predicts the
+delivery time of a food order in minutes once a rider has accepted it. We use the
 Zomato Delivery Operations dataset of 45,584 orders from 22 Indian cities,
 add the real road distance of every order with the OSRM route planner, and
 split the 36,416 usable orders by time so that every model is tested on newer

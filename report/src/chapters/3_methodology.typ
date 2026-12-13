@@ -26,7 +26,7 @@ used. @fig_pipeline shows the whole pipeline.
     )
   ],
   kind: image,
-  caption: [The pipeline; dark boxes are where the learning happens. The second row runs from right to left],
+  caption: [The pipeline. Dark boxes are where the learning happens, and the second row runs from right to left],
 ) <fig_pipeline>
 
 == Dataset
@@ -47,7 +47,7 @@ models use.
     [Target], [Delivery time in minutes], [Predicted],
     [Order], [Order date, order time, order type, festival, city type], [Order hour, festival and city type],
     [Locations], [Restaurant and customer latitude and longitude], [Turned into the road distance],
-    [Rider], [Rider ID, age and rating; vehicle type and condition], [Rating and vehicle condition],
+    [Rider], [Rider ID, age, rating, vehicle type and vehicle condition], [Rating and vehicle condition],
     [Trip], [Other orders on the trip, weather, traffic density], [All three],
     [After the order], [Time the order was picked up], [Not used (known too late)],
   ),
@@ -59,31 +59,31 @@ locations or the delivery times were recorded, and in 41,513 of the 41,944
 rows with a usable pair of coordinates the customer point is offset from the
 restaurant by nearly the same positive amount in latitude and longitude, which
 suggests that the delivery points were generated or shifted. We therefore treat
-the road distance as a measured property of each pair of points, not as proof
-of a real trip, and we come back to this limitation in @sec_limitations.
+the road distance as a property of each pair of points that may not match a
+real trip, and we return to this limitation in @sec_limitations.
 
 == Exploratory Data Analysis
 
 Before building any model, we explored the data. Four findings shaped the
 rest of the project.
 
-*Delivery times are short and bounded.* Every order took between 10 and 54
-minutes, with a median of 26 and a mean of 26.3 minutes; half of the orders
-took between 19 and 32 minutes (@fig_target). Only 270 orders lie above the
-upper fence of 51.5 minutes, and none take over an hour. The target is
-therefore well behaved: no transformation is needed, and an error of a few
-minutes is large relative to the spread.
+First, delivery times are short and bounded. Every order took between 10 and
+54 minutes, with a median of 26 and a mean of 26.3 minutes, and half of the
+orders took between 19 and 32 minutes (@fig_target). Only 270 orders lie above
+the upper fence of 51.5 minutes, and none take over an hour. The target needs
+no transformation, and an error of a few minutes is large compared with the
+spread.
 
 #figure(
   image("../media/figures/eda-delivery-time.png", width: 95%),
   caption: [Delivery time of the 45,584 orders],
 ) <fig_target>
 
-*The conditions of the trip matter most.* The number of other orders on the
-same trip has the strongest effect: orders with no other order took 22.9
+Second, the conditions of the trip matter most. The number of other orders on
+the same trip has the strongest effect. Orders with no other order took 22.9
 minutes on average, with two others 40.5 minutes and with three 47.8 minutes
-(@fig_conditions). Traffic follows: 21.3 minutes in low traffic and 31.2 in a
-jam. Sunny weather is the fastest (21.9 minutes) and fog and cloudy the
+(@fig_conditions). Traffic comes next, with 21.3 minutes in low traffic and
+31.2 in a jam. Sunny weather is the fastest (21.9 minutes) and fog and cloudy the
 slowest (28.9). A vehicle in condition 0, the worst, adds about six minutes.
 Festivals are rare, 896 orders, but those took 45.5 minutes on average against
 26.0 otherwise. Of the long deliveries above the fence, 58.9% were during a
@@ -94,7 +94,7 @@ festival or carried at least two other orders.
   caption: [Delivery time by traffic, weather, other orders on the trip and vehicle condition],
 ) <fig_conditions>
 
-*Distance helps, but less than expected.* Delivery time rises with the road
+Third, distance helps less than expected. Delivery time rises with the road
 distance from about 21 minutes for the shortest routes to about 30 minutes at
 17 km, and then stays flat (@fig_distance). The correlation between road
 distance and delivery time is only 0.31. The rider's rating (−0.34) and the
@@ -107,12 +107,12 @@ the variation.
   caption: [Orders by road distance and delivery time, with the mean and middle half per 2 km],
 ) <fig_distance>
 
-*The hour matters, the weekday does not.* No orders were placed between 1 AM
-and 8 AM. Morning orders, from 8 to 10 AM, took about 19.5 minutes; lunch orders,
-from 11 AM to 2 PM, and orders at 5 and 6 PM about 27 minutes; and the
-evening peak, from 7 to 9 PM, about 31 minutes (@fig_hour). The
-day of the week has a correlation of 0.006 with the delivery time and was left
-out, as @sec_left_out explains.
+Fourth, the hour of the order matters but the day of the week does not. No
+orders were placed between 1 AM and 8 AM. Morning orders, from 8 to 10 AM,
+took about 19.5 minutes. Lunch orders, from 11 AM to 2 PM, and orders at 5 and
+6 PM took about 27 minutes, and orders in the evening peak, from 7 to 9 PM,
+about 31 minutes (@fig_hour). The day of the week has a correlation of 0.006
+with the delivery time and was left out, as @sec_left_out explains.
 
 #figure(
   image("../media/figures/eda-by-hour.png", width: 95%),
@@ -125,8 +125,8 @@ out, as @sec_left_out explains.
 
 The cleaning step reads the raw CSV and applies one rule at a time, counting
 the rows each rule touches. Rows are only removed when the target itself is
-unusable; otherwise a bad value is set to empty and filled later inside the
-model pipeline, so no order is lost for a single wrong field. No row had a
+unusable. Any other bad value is set to empty and filled later inside the
+model pipeline, so no order is lost because of a single wrong field. No row had a
 duplicate, a conflicting order ID or an invalid delivery time, so all 45,584
 rows survive cleaning. @tab_cleaning lists the rules that changed rows.
 
@@ -148,8 +148,7 @@ rows survive cleaning. @tab_cleaning lists the rules that changed rows.
 === Road Distances
 
 The models must receive the same measure in training as in the application,
-and the application knows the route along the roads, not the straight line.
-We therefore asked OSRM @luxen2011 for the driving route of each unique pair of
+and the application knows the route along the roads. We therefore asked OSRM @luxen2011 for the driving route of each unique pair of
 restaurant and customer coordinates, and kept the route's length as
 `road_distance_km`. A point more than 500 m from any road gets no route,
 because its distance would be unreliable, and when OSRM offers an alternative
@@ -167,9 +166,9 @@ order timestamp for the chronological split.
 The remaining missing values are filled inside the model pipeline, so the
 same treatment runs in training and for every live order. A numeric input is
 filled with the median of the training orders. A categorical input (festival,
-city type, weather and traffic) gets an `unknown` category, and is then
-one-hot encoded: each category becomes its own 0 or 1 column, and a category
-never seen in training is ignored rather than causing an error. The medians
+city type, weather and traffic) gets an `unknown` category and is then
+one-hot encoded, so each category becomes its own 0 or 1 column. A category
+never seen in training is ignored and does not cause an error. The medians
 and categories are learned from the training orders only.
 
 == Feature Selection
@@ -177,7 +176,7 @@ and categories are learned from the training orders only.
 === Model Inputs
 
 The models predict once a rider has accepted the order, so they may use what
-is known at that moment: the order, the route and the assigned rider.
+is known at that moment, which is the order, the route and the assigned rider.
 @tab_inputs lists the nine inputs and where the application gets each one.
 
 #figure(
@@ -188,7 +187,7 @@ is known at that moment: the order, the route and the assigned rider.
     [Road distance (km)], [Number], [OSRM route from the restaurant to the customer's pin],
     [Order hour], [Number], [Order time in the restaurant's time zone],
     [Festival], [Category], [Checkbox on the prediction page],
-    [City type], [Category], [Stored on the restaurant: metropolitan, urban or semi-urban],
+    [City type], [Category], [Stored on the restaurant (metropolitan, urban or semi-urban)],
     [Rider rating], [Number], [The assigned rider's profile, 1 to 5],
     [Vehicle condition], [Number], [The rider's vehicle record, 0 (worst) to 2],
     [Other orders on the trip], [Number], [Dispatch, 0 to 3],
@@ -200,26 +199,26 @@ is known at that moment: the order, the route and the assigned rider.
 
 The dataset describes weather and traffic as measured during the delivery,
 which is a few minutes after the rider accepts. The application uses the
-conditions at acceptance, the closest a real app can get, and we note the
-small mismatch.
+conditions at the moment the rider accepts, which is as close as a real app
+can get, so there is a small mismatch.
 
 === Inputs Left Out <sec_left_out>
 
-Several columns were left out on purpose, each for a stated reason. To
-measure what each would change, we refitted the selected model with that
-column added and compared the validation MAE (@fig_feature_checks).
+Several columns were left out, each for a stated reason. To measure what each
+would change, we refitted the selected model with that column added and
+compared the validation MAE (@fig_feature_checks).
 
-- *Rider age* would lower the validation MAE by 0.74 minutes, the only large
+- Rider age would lower the validation MAE by 0.74 minutes, the only large
   gain. It is a personal trait the rider cannot change, so we decided that the
   estimate should not depend on it.
-- *Rider ID* would let the model memorise individual riders, and it would
-  fail for every new rider.
-- *Order type, vehicle type and day of week* change the validation MAE by
-  0.02 minutes or less, so they add complexity for nothing.
-- *OSRM drive time* repeats the road distance and made the error slightly
+- Rider ID would let the model memorise individual riders, and it would fail
+  for every new rider.
+- Order type, vehicle type and day of week change the validation MAE by 0.02
+  minutes or less, so they add complexity without a real gain.
+- OSRM drive time repeats the road distance and made the error slightly
   worse.
-- *Pickup time* is only known after the rider has collected the food, after the
-  prediction is needed; using it would be leakage @kaufman2012.
+- Pickup time is only known after the rider has collected the food, which is
+  after the prediction is needed. Using it would be leakage @kaufman2012.
 
 #figure(
   image("../media/figures/training-feature-checks.png", width: 95%),
@@ -230,9 +229,8 @@ column added and compared the validation MAE (@fig_feature_checks).
 
 Orders follow each other in time, and a real app predicts orders that come
 after the ones it learned from. We therefore split the 36,416 usable orders by
-their order timestamp, not at random @bergmeir2012: the oldest 70% for
-training, the next 15% for validation and the newest 15% for testing
-(@tab_split). The validation orders are used to choose each model's
+their order timestamp @bergmeir2012. The oldest 70% are used for training, the
+next 15% for validation and the newest 15% for testing (@tab_split). The validation orders are used to choose each model's
 settings and to choose between models. The test orders are used once, after
 every choice is made.
 
@@ -250,10 +248,10 @@ every choice is made.
 
 == Models
 
-All five models use the same pipeline: the missing-value and encoding steps of
-@sec_missing, then the regressor. Each model is a scikit-learn pipeline
-@pedregosa2011, saved as one file, so the application runs exactly the steps
-that were trained. In the formulas below, $bold(x)$ is the vector of encoded
+All five models use the same pipeline, with the missing-value and encoding
+steps of @sec_missing followed by the regressor. Each model is a scikit-learn
+pipeline @pedregosa2011 saved as one file, so the application runs the same
+steps that were trained. In the formulas below, $bold(x)$ is the vector of encoded
 inputs of an order, $y$ its delivery time and $hat(y)$ the prediction.
 
 === Median Baseline
@@ -263,7 +261,7 @@ of the training orders, 25 minutes:
 
 $ hat(y) = "median"(y_1, dots, y_n) $
 
-Every other model must beat it to be worth using.
+Any useful model should have a lower error than this baseline.
 
 === Linear Regression
 
@@ -316,7 +314,7 @@ and $w$ the leaf values @friedman2001 @chen2016.
 
 === Tuning
 
-Each model's settings were chosen by a grid search: every combination in its
+Each model's settings were chosen by a grid search. Every combination in its
 grid was trained on the training orders and scored on the validation orders,
 and the combination with the lowest validation MAE was kept (@tab_tuning). The
 random seed was fixed at 42.
@@ -328,9 +326,9 @@ random seed was fixed at 42.
     table.header([*Model*], [*Settings tried*], [*Selected*]),
     [Median baseline], [None], [Training median],
     [Linear Regression], [Weights unrestricted or positive only], [Unrestricted],
-    [Decision Tree], [Depth 3, 5 or 8; at least 20 or 80 orders per leaf], [Depth 8, 20 per leaf],
-    [Random Forest], [Depth 8 or 16; 5 or 20 per leaf; 100 or 200 trees], [Depth 16, 5 per leaf, 200 trees],
-    [XGBoost], [Depth 3 or 5; learning rate 0.03 or 0.1; 150 or 300 trees], [Depth 5, rate 0.1, 300 trees],
+    [Decision Tree], [Depth 3, 5 or 8, with at least 20 or 80 orders per leaf], [Depth 8, 20 per leaf],
+    [Random Forest], [Depth 8 or 16, 5 or 20 per leaf, 100 or 200 trees], [Depth 16, 5 per leaf, 200 trees],
+    [XGBoost], [Depth 3 or 5, learning rate 0.03 or 0.1, 150 or 300 trees], [Depth 5, rate 0.1, 300 trees],
   ),
   caption: [Settings tried for each model and the ones selected on validation],
 ) <tab_tuning>
@@ -353,8 +351,8 @@ $ R^2 = 1 - (sum_i (y_i - hat(y)_i)^2) / (sum_i (y_i - overline(y))^2) $
 
 An $R^2$ of 0 means the model is no better than predicting the average, and 1
 means it is perfect. To explain the models, we use permutation importance
-@breiman2001: the increase in validation MAE when one input is shuffled
-across orders, which breaks its link to the delivery time:
+@breiman2001. It measures the increase in validation MAE when one input is
+shuffled across orders, which breaks its link to the delivery time:
 
 $ I_j = "MAE"(bold(X)_("shuffled " j)) - "MAE"(bold(X)) $
 
@@ -362,9 +360,8 @@ Each input was shuffled five times and the increases averaged.
 
 == Tools and Technologies
 
-In selecting the technologies, priority was given to tools that let us write
-the data and model code once and run exactly the same code in training and in
-the application. The project uses Python for the data, the models and the
+We chose tools that let us write the data and model code once and run the
+same code in training and in the application. The project uses Python for the data, the models and the
 backend, and TypeScript for the website.
 
 === Machine Learning Libraries
@@ -375,7 +372,7 @@ backend, and TypeScript for the website.
 scikit-learn provides linear regression, the decision tree, the random forest,
 the median baseline, the imputers and one-hot encoder, the pipelines, the grid
 search helpers and permutation importance @pedregosa2011. Each fitted pipeline
-is saved with joblib, so the application loads exactly the model that was
+is saved with joblib, so the application loads the same model that was
 trained.
 ]
 
@@ -415,8 +412,8 @@ prepares them for a live order.
 ==== FastAPI and Pydantic
 
 #logo([FastAPI and Pydantic], "fastapi.svg", "pydantic.svg")[
-FastAPI serves the backend API: the restaurants, the predictions of every
-model, the test orders and the dataset table @fastapi. Pydantic validates each
+FastAPI serves the backend API, which provides the restaurants, the
+predictions of every model, the test orders and the dataset table @fastapi. Pydantic validates each
 request, so an input outside the limits of the training data is refused
 before it reaches a model.
 ]
@@ -441,8 +438,8 @@ prediction API are written once and shared by the pages and the API client.
 ==== Next.js and React
 
 #logo([Next.js and React], "nextjs.svg", "react.svg")[
-Next.js and React build the website: the demo, the test orders page and the
-technical report pages @nextjs. The Next.js server also forwards the API
+Next.js and React build the website, including the demo, the test orders page
+and the technical report pages @nextjs. The Next.js server also forwards the API
 requests, so the site and the API share one address.
 ]
 

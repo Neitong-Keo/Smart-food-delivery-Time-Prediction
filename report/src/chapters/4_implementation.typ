@@ -2,28 +2,29 @@
 
 = IMPLEMENTATION <ch_implementation>
 
-This chapter turns the methodology into a working system. It first describes
-how the workflow scripts, the backend and the website fit together, then how
-the application decides which of the five models to show for a given order.
-It ends with the results: the scores of every model on the test orders, what
-the models rely on, where they make their largest errors, and how the
-predictions behave in the deployed application.
+This chapter describes how the methodology was built into a working system.
+It first explains how the workflow scripts, the backend and the website fit
+together, and then how the application decides which of the five models to
+show for a given order. It ends with the results, covering the scores of
+every model on the test orders, the inputs the models rely on, where they make
+their largest errors, and how the predictions behave in the deployed
+application.
 
 == System Overview
 
 Every step of the workflow is a script that reads the file the previous step
-wrote: clean the CSV, add road distances, prepare the partitions, train the
-models and export the data for the technical pages. The model inputs and their
-limits live in one configuration file that the training code, the API and the
-tests all read, so they cannot drift apart.
+wrote. The scripts clean the CSV, add road distances, prepare the partitions,
+train the models and export the data for the technical pages. The model inputs
+and their limits live in one configuration file that the training code, the
+API and the tests all read, so they cannot drift apart.
 
 The browser talks to the Next.js server, which serves the pages and forwards
 `/api` requests to the FastAPI backend (@fig_architecture). The browser calls
-the map services directly: OpenFreeMap for the tiles, Photon for address
+the map services directly, using OpenFreeMap for the tiles, Photon for address
 search and OSRM for the route. FastAPI loads the five saved pipelines at
 start-up and reads the test predictions used for the ranking. If OSRM finds no
-route, the application asks the user to move the pin instead of falling back
-to a straight line, and the API declines to predict below 0.1 km or above
+route, the application asks the user to move the pin and does not fall back
+to a straight line. The API also declines to predict below 0.1 km or above
 40 km. The models run again whenever the user changes a setting, so the page
 shows directly how traffic, weather or another order on the trip changes the
 estimate.
@@ -35,7 +36,7 @@ estimate.
       align: horizon,
       node[*Browser*\ pages, map, rider form],
       arr-right,
-      node[*Next.js server*\ pages; forwards `/api`],
+      node[*Next.js server*\ pages, forwards `/api`],
       arr-right,
       node(dark: true)[*FastAPI*\ 5 pipelines, input limits, ranking],
     )
@@ -47,7 +48,7 @@ estimate.
       align: horizon,
       node[*Map services*\ OpenFreeMap tiles, Photon search, OSRM routes],
       [],
-      node[*Model bundle*: one `joblib` pipeline per model, the manifest and the test predictions, built by CI from the same commit],
+      node[*Model bundle*\ one `joblib` pipeline per model, the manifest and the test predictions, built by CI from the same commit],
     )
   ],
   kind: image,
@@ -56,12 +57,13 @@ estimate.
 
 == Ranking the Models for Each Order <sec_ranking>
 
-The test scores say which model is best on average, but not which is best for
-a particular order: one model may be better on short trips in light traffic
-and another in a jam. The application therefore ranks the five models for
-every order by their error on the test orders most like it. The distance
-between the current order $a$ and a test order $b$ adds the differences of the
-inputs, each scaled so that one unit means a comparable change:
+The test scores show which model is best on average, but a different model
+may be best for a particular order. One model may be better on short trips in
+light traffic and another in a jam. The application therefore ranks the five
+models for every order by their error on the test orders most like it. The
+distance between the current order $a$ and a test order $b$ adds the
+differences of the inputs, each scaled so that one unit means a comparable
+change:
 
 $ d(a, b) = & (|Delta "road km"|) / 3 + (|Delta "hour"|) / 2 + (|Delta "rating"|) / 0.3 \
   & + |Delta "vehicle"| + |Delta "other orders"| + sum_c bb(1)[a_c != b_c] $
@@ -69,8 +71,8 @@ $ d(a, b) = & (|Delta "road km"|) / 3 + (|Delta "hour"|) / 2 + (|Delta "rating"|
 where the last sum adds one for each categorical input $c$ (festival, city
 type, weather, traffic) that differs. For each model, the application takes
 the 300 test orders with the smallest distance, averages that model's absolute
-error on them, and ranks the models by this local error. The top model's
-prediction is the headline number. Because the test orders were never used for
+error on them, and ranks the models by this local error. The prediction of the
+top model is the headline number. Because the test orders were never used for
 training or tuning, this ranking does not reward a model for memorising them.
 
 == Results and Discussion
@@ -80,11 +82,11 @@ model saw during training or tuning.
 
 === Quantitative Results
 
-*Overall.* @tab_results and @fig_mae summarise the validation and test scores.
-Every model beats the median baseline by a wide margin. XGBoost has the lowest
-error on both sets: 3.98 minutes on validation and 3.90 on test, with an $R^2$
-of 0.70, against 7.30 minutes and an $R^2$ of about 0 for the baseline. The
-random forest is only 0.03 minutes behind. The test errors are slightly lower
+@tab_results and @fig_mae summarise the validation and test scores. Every
+model beats the median baseline by a wide margin. XGBoost has the lowest error
+on both sets, with 3.98 minutes on validation and 3.90 on test and an $R^2$ of
+0.70. The baseline reaches 7.30 minutes and an $R^2$ of about 0. The random
+forest is only 0.03 minutes behind XGBoost. The test errors are slightly lower
 than the validation errors for every model, so tuning did not overfit the
 validation set.
 
@@ -109,27 +111,26 @@ validation set.
   caption: [Validation and test MAE of each model],
 ) <fig_mae>
 
-*What the models use.* The rider's rating, the traffic and the weather are the
-most important inputs for every tree-based model, followed by the road
-distance, the vehicle condition and the other orders on the trip
-(@fig_importance). Shuffling the rating or the traffic raises the XGBoost error
-by about 1.5 minutes each. The order hour adds almost nothing once traffic is
-known, probably because traffic already carries most of the time-of-day
-effect seen in the EDA.
+The rider's rating, the traffic and the weather are the most important inputs
+for every tree-based model, followed by the road distance, the vehicle
+condition and the other orders on the trip (@fig_importance). Shuffling the
+rating or the traffic raises the XGBoost error by about 1.5 minutes each. The
+order hour adds almost nothing once traffic is known, probably because
+traffic already carries most of the time-of-day effect seen in the EDA.
 
 #figure(
   image("../media/figures/training-importance.png", width: 100%),
   caption: [Permutation importance on the validation orders],
 ) <fig_importance>
 
-*Errors.* The errors of the learned models are centred on zero and most are
-within about six minutes, while the baseline's errors are spread widely
-(@fig_error_hist). The errors depend on the length of the delivery
-(@fig_by_actual): every model predicts too long for the shortest deliveries
+The errors of the learned models are centred on zero and most are within
+about six minutes, while the errors of the baseline are spread widely
+(@fig_error_hist). The errors also depend on the length of the delivery
+(@fig_by_actual). Every model predicts too long for the shortest deliveries
 (XGBoost by 3.6 minutes for orders of 10 to 19 minutes) and too short for the
 longest (by 4.8 minutes for orders of 40 minutes or more). The models pull
-extreme cases towards the average, because the inputs do not fully explain why
-a delivery was unusually fast or slow.
+extreme cases towards the average, because the inputs do not fully explain
+why a delivery was unusually fast or slow.
 
 #figure(
   image("../media/figures/evaluation-errors-compare.png", width: 95%),
@@ -146,12 +147,12 @@ a delivery was unusually fast or slow.
 We placed test orders through the deployed application. For an 8.2 km order
 on a Saturday evening, with a rider rated 4.7, sunny weather, low traffic and
 one other order on the trip, the learned models agree on 18 to 19 minutes and
-XGBoost is ranked first. Changing only the conditions, to fog, a traffic jam
-and two other orders on the trip, doubles the estimate to 34 to 37 minutes
-(@fig_app_busy). For this kind of order the random forest has the lowest error
-on similar test orders, 3.94 minutes against 3.98 for XGBoost, so it is ranked
-first. This is the situation the ranking was built for: the two best models
-are close on average, and which one to trust depends on the order.
+XGBoost is ranked first. We then changed only the conditions, to fog, a
+traffic jam and two other orders on the trip. The learned models now predict
+34 to 37 minutes (@fig_app_busy). For this kind of order the random forest has
+the lowest error on similar test orders, 3.94 minutes against 3.98 for
+XGBoost, so it is ranked first. The two best models are close on average, and
+the ranking picks the one that did better on orders like this one.
 
 #figure(
   image("../media/app-predict-busy.png", width: 100%),
@@ -160,10 +161,10 @@ are close on average, and which one to trust depends on the order.
 
 === Discussion
 
-Classical models predict food delivery times well from what an app knows
-when a rider accepts an order: the two ensembles are within about four minutes
-on a typical order, almost half the baseline's error. The inputs the EDA
-singled out are the ones the models rely on. Long deliveries, however, are
-underestimated by about five minutes, and the scores measure how well the
-models fit this dataset more than how they would perform in a real city
-(@sec_limitations).
+The results show that classical models can predict food delivery times well
+from what an app knows when a rider accepts an order. The two ensembles are
+within about four minutes on a typical order, which is almost half the error
+of the baseline. The models also rely on the same inputs that the EDA pointed
+to. Long deliveries, however, are underestimated by about five minutes. The
+scores also say more about how well the models fit this dataset than about
+how they would perform in a real city (@sec_limitations).
