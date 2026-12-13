@@ -1,7 +1,15 @@
 = INTRODUCTION <ch_introduction>
 
-This project applies machine learning to an everyday question in food
-delivery: how long will this order take?
+Food delivery apps promise customers an arrival time for every order, and
+the quality of that promise shapes how customers judge the service. This
+project applies supervised machine learning to predict that time: given an
+order, its route and the rider who accepted it, the models estimate the
+delivery time in minutes. We clean a public dataset of 45,584 food orders, add
+the real road distance of each order with a route planner, compare five
+regression models under the same rules, and serve them in a web application
+where anyone can place a test order on a map and see every model's estimate.
+This chapter presents the project, the problem it addresses, its goal and
+objectives, and how the work was planned.
 
 == Presentation of Project
 

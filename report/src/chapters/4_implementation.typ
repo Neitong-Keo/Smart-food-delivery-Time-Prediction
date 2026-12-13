@@ -2,8 +2,12 @@
 
 = IMPLEMENTATION <ch_implementation>
 
-This chapter describes the application, how it ranks the models for each
-order, and the results.
+This chapter turns the methodology into a working system. It first describes
+how the workflow scripts, the backend and the website fit together, then how
+the application decides which of the five models to show for a given order.
+It ends with the results: the scores of every model on the test orders, what
+the models rely on, where they make their largest errors, and how the
+predictions behave in the deployed application.
 
 == System Overview
 
