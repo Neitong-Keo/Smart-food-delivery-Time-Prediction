@@ -707,7 +707,7 @@ charts.
 
 ==== pytest
 
-#logo([pytest], "pytest.svg")[
+#logo([pytest], "pytest.svg", height: 2.2cm)[
 pytest runs the automated tests for the API, cleaning, routing, training and
 the configured input limits.
 ]
@@ -735,6 +735,6 @@ server that provides HTTPS @docker.
 
 ==== Typst
 
-#logo([Typst], "typst.svg")[
+#logo([Typst], "typst.svg", width: 3.6cm)[
 Typst creates this report from plain-text source files.
 ]
