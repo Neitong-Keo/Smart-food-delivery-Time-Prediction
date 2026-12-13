@@ -26,17 +26,25 @@ export const formatSigned = (value: number, digits = 2) =>
 export const formatPercent = (part: number, whole: number, digits = 1) =>
   `${((100 * part) / whole).toFixed(digits)}%`;
 
+const PARAMETER_NAMES: Record<string, string> = {
+  max_depth: "depth",
+  min_samples_leaf: "min leaf",
+  learning_rate: "learning rate",
+  n_estimators: "trees",
+  strategy: "strategy",
+  positive: "positive coefficients",
+};
+
+/** The short name of a tuning setting, e.g. "depth" for max_depth. */
+export const parameterLabel = (key: string) => PARAMETER_NAMES[key] ?? key;
+
+/** A setting's value as shown on the pages: booleans become yes or no. */
+export const formatParameterValue = (value: string | number | boolean) =>
+  typeof value === "boolean" ? (value ? "yes" : "no") : String(value);
+
 /** "max_depth 5, learning_rate 0.03" for a tuning trial. */
 export function formatParameters(parameters: Record<string, string | number | boolean>): string {
-  const names: Record<string, string> = {
-    max_depth: "depth",
-    min_samples_leaf: "min leaf",
-    learning_rate: "learning rate",
-    n_estimators: "trees",
-    strategy: "strategy",
-    positive: "positive coefficients",
-  };
   return Object.entries(parameters)
-    .map(([key, value]) => `${names[key] ?? key} ${typeof value === "boolean" ? (value ? "yes" : "no") : value}`)
+    .map(([key, value]) => `${parameterLabel(key)} ${formatParameterValue(value)}`)
     .join(", ");
 }

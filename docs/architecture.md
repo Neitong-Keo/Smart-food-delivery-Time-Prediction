@@ -62,6 +62,8 @@ Five models share the chronological split. Of 36,416 usable orders, 25,489 are f
 | Random Forest | Depth 16, at least 5 orders per leaf, 200 trees | 4.02 | 3.93 | 5.06 | 0.69 |
 | **XGBoost** (selected) | Depth 5, learning rate 0.1, 300 trees | **3.98** | **3.90** | **4.97** | **0.70** |
 
+The five models form a ladder from the simplest answer to the strongest common method for tabular data, so the comparison shows what each idea adds. The course's other models were not trained: logistic regression classifies while the target is a number, an SVM is slow on this many rows, a neural network needs more data and tuning than tree ensembles on tables this size, and K-Means is unsupervised. In tuning, tree depth mattered most, then leaf size and learning rate, and the number of trees least. The [training page](../apps/web/src/app/technical/training/page.tsx) shows every setting tried and why the selected one won.
+
 XGBoost has the lowest validation error, so the API serves it by default. Its test MAE in Bengaluru was 3.89 minutes across 519 orders. The experimental ETA range covered 86.7% of all test orders and 74.2% of orders that took at least 40 minutes. The [evaluation page](../apps/web/src/app/technical/evaluation/page.tsx) shows the complete breakdown.
 Adding rider age would lower validation MAE by 0.74 minutes. It is left out so the estimate doesn't depend on a rider's personal trait.
 
