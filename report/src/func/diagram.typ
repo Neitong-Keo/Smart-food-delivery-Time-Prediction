@@ -1,5 +1,7 @@
 // Small helpers for box-and-arrow diagrams drawn directly in Typst.
 
+#import "../theme/spacing.typ": line-spacing
+
 #let dark-fill = rgb("#1f3b63")
 #let line-grey = luma(150)
 
@@ -12,8 +14,9 @@
   stroke: 0.8pt + if dark { dark-fill } else { line-grey },
   {
     // Body paragraphs are justified, indented and 1.5-spaced; boxes are not.
-    set par(justify: false, first-line-indent: 0pt, leading: 0.45em, spacing: 0.45em)
-    align(center + horizon, text(size: 9pt, fill: if dark { white } else { black }, body))
+    set par(justify: false, first-line-indent: 0pt)
+    set text(size: 9pt, fill: if dark { white } else { black })
+    align(center + horizon, line-spacing(1.0, body))
   },
 )
 

@@ -1,4 +1,4 @@
-#import "spacing.typ": body-gap
+#import "spacing.typ": empty-line, khmer-lines, line-spacing
 
 #let blue = oklab(50%, -0.014, -0.08)
 #let light_grey = rgb("#8a8a8a")
@@ -6,18 +6,23 @@
 // Fira Code is in the Docker image. DejaVu Sans Mono ships inside Typst, so the
 // fallback exists everywhere and never adds a missing-font warning.
 #let code-font = ("Fira Code", "DejaVu Sans Mono")
+// Colour of the figure and table captions in the official template.
+#let caption-colour = rgb("#0E2841")
 
 #let main-style(body) = {
   // ── Page ──────────────────────────────────────────────────────────────────
   // A4, normal margins (2.54 cm), page number in Times New Roman 10 pt at the
-  // bottom centre. The number style (I, II … or 1, 2 …) is set in report.typ.
+  // bottom centre, on the same baseline as in the Word template. The number
+  // style (I, II … or 1, 2 …) is set in report.typ.
   set page(
     paper: "a4",
     margin: 2.54cm,
+    footer-descent: 31.59pt,
     footer: context {
       let style = here().page-numbering()
       if style != none {
-        align(center, text(font: "Times New Roman", size: 10pt, counter(page).display(style)))
+        set text(font: "Times New Roman", size: 10pt, top-edge: "baseline", bottom-edge: "baseline")
+        align(center, counter(page).display(style))
       }
     },
   )
@@ -30,14 +35,19 @@
     lang: "en",
     hyphenate: false,
   )
-  // Justified, 1.5 line spacing, no extra space before or after paragraphs,
-  // first line of every paragraph indented by one tab (0.5 in).
+  // Justified, 1.5 line spacing, no space before or after paragraphs, first
+  // line of every paragraph indented by one tab (0.5 in). The line spacing
+  // comes from `line-spacing` (see spacing.typ), so Typst's own leading and
+  // paragraph spacing are switched off.
+  show: line-spacing.with(1.5)
+  show: khmer-lines
   set par(
     justify: true,
     first-line-indent: (amount: 0.5in, all: true),
-    leading: body-gap,
-    spacing: body-gap,
+    leading: 0pt,
+    spacing: 0pt,
   )
+  set block(spacing: 0pt)
 
   // ── Lists ─────────────────────────────────────────────────────────────────
   // Top-level lists are indented 0.5 in; a list inside a list gets 0.25 in
@@ -56,33 +66,64 @@
   show enum: keep-sub-list
 
   // ── Figures and tables ────────────────────────────────────────────────────
-  // Captions: centred, Times New Roman italic 9 pt, the same colour for
-  // figures and tables; below figures, above tables. Format "Figure X: …".
-  show figure.where(kind: image): set figure.caption(position: bottom)
-  show figure.where(kind: table): set figure.caption(position: top)
+  // As in the template: captions centred, Times New Roman italic 9 pt, single
+  // spacing, the same colour for figures and tables, "Figure X: …". A figure
+  // caption sits 8.45 pt under the picture; a table caption sits 10 pt (plus
+  // 0.8 pt, because the template's table caption is set in the taller Aptos
+  // font) above the table. One empty line follows every figure and table, as
+  // on the sample page of the template.
   set figure.caption(separator: [: ])
-  show figure.caption: set text(size: 9pt, style: "italic")
+  show figure.caption: set text(size: 9pt, style: "italic", fill: caption-colour)
   show figure.caption: set par(first-line-indent: 0pt, justify: false)
-  show figure: set block(above: body-gap + 6pt, below: body-gap + 6pt)
-  // A long table continues on the next page (its header row repeats) instead
-  // of overflowing the page.
-  show figure.where(kind: table): set block(breakable: true)
+  show figure.caption: line-spacing.with(1.0)
 
+  show figure.where(kind: image): it => block(
+    width: 100%,
+    breakable: false,
+    below: 10pt + empty-line,
+    {
+      set par(first-line-indent: 0pt, justify: false)
+      v(1pt)
+      align(center, it.body)
+      v(8.45pt)
+      align(center, it.caption)
+    },
+  )
+  // A long table continues on the next page instead of overflowing it; its
+  // caption always stays with the first rows.
+  show figure.where(kind: table): it => block(
+    width: 100%,
+    breakable: true,
+    below: empty-line,
+    {
+      set par(first-line-indent: 0pt, justify: false)
+      block(sticky: true, below: 10.8pt, align(center, it.caption))
+      it.body
+    },
+  )
+
+  // Plain tables like Word's "Table Grid": 0.5 pt black lines, 5.4 pt side
+  // padding, single-spaced text. The small side insets put the outer lines
+  // exactly where Word draws them.
   set table(
-    inset: 8pt,
-    stroke: 0.5pt + luma(200),
-    fill: (x, y) => if y == 0 { luma(245) } else { white },
-    align: horizon,
+    inset: (x: 5.4pt, y: 0.25pt),
+    stroke: 0.5pt + black,
+    align: left + top,
   )
-  show table: set par(justify: false, first-line-indent: 0pt, leading: 0.65em, spacing: 0.65em)
-  show table: it => block(
-    radius: 8pt,
-    stroke: 1pt + blue.lighten(60%).desaturate(40%),
-    clip: true,
-    it,
-  )
+  show table: it => block(inset: (left: 0.25pt, right: 0.43pt), breakable: true, {
+    set par(justify: false, first-line-indent: 0pt)
+    line-spacing(1.0, it)
+  })
+
+  // ── Equations ─────────────────────────────────────────────────────────────
+  // Block spacing is 0 in this theme, so give display equations their own gap
+  // from the text and from each other.
+  show math.equation.where(block: true): set block(above: 8pt, below: 8pt)
 
   // ── Code ──────────────────────────────────────────────────────────────────
+  // Code keeps its own, tighter line spacing.
+  show raw: set text(top-edge: "cap-height", bottom-edge: "baseline")
+
   // Folder trees: write them in a ```folder block to grey out the tree lines.
   show raw.where(lang: "folder", block: true): it => {
     show regex("#.*"): set text(fill: light_grey)

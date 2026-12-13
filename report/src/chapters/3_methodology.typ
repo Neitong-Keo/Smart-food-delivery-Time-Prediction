@@ -3,11 +3,9 @@
 
 = METHODOLOGY <ch_methodology>
 
-This chapter describes the data, what the exploratory analysis showed, how
-the data was cleaned and given road distances, which inputs the models use
-and why, how the orders were split in time, the five models and how they were
-evaluated, and finally the tools and technologies. @fig_pipeline shows the
-whole pipeline.
+This chapter describes the data, the exploratory analysis, the preprocessing,
+the inputs, the split, the five models and their evaluation, and the tools we
+used. @fig_pipeline shows the whole pipeline.
 
 #figure(
   block(width: 100%)[
@@ -101,18 +99,13 @@ distance from about 21 minutes for the shortest routes to about 30 minutes at
 17 km, and then stays flat (@fig_distance). The correlation between road
 distance and delivery time is only 0.31. The rider's rating (−0.34) and the
 other orders on the trip (0.39) are as strongly related to the delivery time
-as the distance (@fig_correlation), so a model that knew only the distance
-would miss most of the variation.
+as the distance, so a model that knew only the distance would miss most of
+the variation.
 
 #figure(
   image("../media/figures/eda-distance.png", width: 100%),
   caption: [Orders by road distance and delivery time, with the mean and middle half per 2 km],
 ) <fig_distance>
-
-#figure(
-  image("../media/figures/eda-correlation.png", width: 95%),
-  caption: [Correlation of each numeric column with the delivery time],
-) <fig_correlation>
 
 *The hour matters, the weekday does not.* No orders were placed between 1 AM
 and 8 AM. Morning orders, from 8 to 10 AM, took about 19.5 minutes; lunch orders,
@@ -133,35 +126,24 @@ out, as @sec_left_out explains.
 The cleaning step reads the raw CSV and applies one rule at a time, counting
 the rows each rule touches. Rows are only removed when the target itself is
 unusable; otherwise a bad value is set to empty and filled later inside the
-model pipeline, so no order is lost for a single wrong field. @tab_cleaning
-lists the rules. No row had a duplicate, a conflicting order ID or an invalid
-delivery time, so all 45,584 rows survive cleaning.
+model pipeline, so no order is lost for a single wrong field. No row had a
+duplicate, a conflicting order ID or an invalid delivery time, so all 45,584
+rows survive cleaning. @tab_cleaning lists the rules that changed rows.
 
 #figure(
   table(
     columns: (34%, 46%, 20%),
     align: (left, left, right),
     table.header([*Rule*], [*Action*], [*Rows*]),
-    [Exact duplicate rows], [Dropped], [0],
-    [Conflicting order IDs], [Kept and flagged], [0],
-    [Missing or non-positive delivery time], [Dropped], [0],
-    [Delivery over 60 minutes], [Kept and flagged for review], [0],
     [Restaurant at (0, 0)], [Location set to empty], [3,640],
     [Straight line over 100 km], [Distance set to empty], [431],
     [Rider rating above 5], [Rating set to empty], [53],
-    [Rider age outside 1 to 120], [Age set to empty], [0],
     [Rider under 18], [Kept and flagged for review], [38],
     [Missing order time], [Timestamp set to empty], [1,731],
     [Order time written as a fraction of a day], [Converted to a clock time], [4,068],
   ),
-  caption: [Cleaning rules and the rows each one touched],
+  caption: [Cleaning rules that changed rows],
 ) <tab_cleaning>
-
-Two rules need a word of explanation. All 431 orders with a straight-line
-distance over 100 km have a restaurant with negative coordinates, which puts
-it thousands of kilometres away (2,216 to 19,693 km); the remaining orders are
-all within 21 km in a straight line. And 4,068 order times were stored as a
-fraction of a day, such as 0.5 for noon, and were converted to clock times.
 
 === Road Distances
 
@@ -175,16 +157,10 @@ route without a ferry, that route is preferred. The 4,360 unique pairs were
 cached, so the step can be stopped and resumed. The median road distance is
 1.42 times the straight-line distance.
 
-Not every order can be used for training. @fig_funnel shows how many orders
-remain after each requirement: valid coordinates (41,513), a road route
-(37,700), a road distance between 0.1 and 40 km, the limits the application
-accepts (37,614), and a usable order timestamp for the chronological split
-(36,416).
-
-#figure(
-  image("../media/figures/outliers-funnel.png", width: 95%),
-  caption: [Orders remaining after each requirement for training],
-) <fig_funnel>
+Not every order can be used for training. Of the 45,584 orders, 41,513 have
+valid coordinates, 37,700 a road route, 37,614 a road distance between 0.1
+and 40 km (the limits the application accepts), and 36,416 also a usable
+order timestamp for the chronological split.
 
 === Missing Values and Encoding <sec_missing>
 
@@ -194,13 +170,7 @@ filled with the median of the training orders. A categorical input (festival,
 city type, weather and traffic) gets an `unknown` category, and is then
 one-hot encoded: each category becomes its own 0 or 1 column, and a category
 never seen in training is ignored rather than causing an error. The medians
-and categories are learned from the training orders only. @fig_missing shows
-the columns with missing values in the CSV and after cleaning.
-
-#figure(
-  image("../media/figures/eda-missing.png", width: 95%),
-  caption: [Rows with no value in the CSV and after cleaning, per column],
-) <fig_missing>
+and categories are learned from the training orders only.
 
 == Feature Selection
 
@@ -262,7 +232,7 @@ Orders follow each other in time, and a real app predicts orders that come
 after the ones it learned from. We therefore split the 36,416 usable orders by
 their order timestamp, not at random @bergmeir2012: the oldest 70% for
 training, the next 15% for validation and the newest 15% for testing
-(@tab_split, @fig_split). The validation orders are used to choose each model's
+(@tab_split). The validation orders are used to choose each model's
 settings and to choose between models. The test orders are used once, after
 every choice is made.
 
@@ -277,11 +247,6 @@ every choice is made.
   ),
   caption: [The chronological split],
 ) <tab_split>
-
-#figure(
-  image("../media/figures/split-daily.png", width: 100%),
-  caption: [Orders per day in each partition],
-) <fig_split>
 
 == Models
 
@@ -379,14 +344,12 @@ orders.
 
 The main score is the mean absolute error, the average number of minutes a
 prediction is off. We also report the root mean squared error, which weighs
-large misses more, the coefficient of determination $R^2$, and the mean signed
-error, which shows whether a model predicts too long or too short on average:
+large misses more, and the coefficient of determination $R^2$:
 
 $ "MAE" = 1/n sum_(i=1)^n |hat(y)_i - y_i|, quad
   "RMSE" = sqrt(1/n sum_(i=1)^n (hat(y)_i - y_i)^2) $
 
-$ R^2 = 1 - (sum_i (y_i - hat(y)_i)^2) / (sum_i (y_i - overline(y))^2), quad
-  "Bias" = 1/n sum_(i=1)^n (hat(y)_i - y_i) $
+$ R^2 = 1 - (sum_i (y_i - hat(y)_i)^2) / (sum_i (y_i - overline(y))^2) $
 
 An $R^2$ of 0 means the model is no better than predicting the average, and 1
 means it is perfect. To explain the models, we use permutation importance
@@ -395,11 +358,7 @@ across orders, which breaks its link to the delivery time:
 
 $ I_j = "MAE"(bold(X)_("shuffled " j)) - "MAE"(bold(X)) $
 
-Each input was shuffled five times and the increases averaged. Finally, we
-scored the models separately on the 519 test orders from Bengaluru, the city
-the application's restaurants are in, and measured how often a range around
-the prediction contains the real time (@sec_ranking).
-
+Each input was shuffled five times and the increases averaged.
 
 == Tools and Technologies
 

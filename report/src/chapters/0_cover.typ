@@ -2,6 +2,8 @@
 // orange bars and website) and the ministry logo come from the official
 // cover; the text is set on top in white and orange.
 
+#import "../theme/spacing.typ": line-spacing
+
 #let cadt-orange = rgb(238, 125, 49)
 
 #page(
@@ -10,7 +12,8 @@
   foreground: place(top + left, dx: 281.1pt, dy: 56.9pt,
     image("../media/cover-ministry-logo.png", width: 268.5pt)),
 )[
-  #set par(first-line-indent: 0pt, justify: false, leading: 0.55em, spacing: 0.55em)
+  #set par(first-line-indent: 0pt, justify: false)
+  #show: line-spacing.with(1.0)
   #set align(center)
   #set text(fill: white)
 
@@ -29,7 +32,6 @@
   #text(size: 14pt)[Submitted By:]
   #v(0.25cm)
   #text(size: 16pt, weight: "bold", fill: cadt-orange)[
-    #set par(leading: 0.75em)
     Sao Visal\
     Keo Hengneitong\
     Rith Seyhak
@@ -39,7 +41,6 @@
   #text(size: 14pt)[Course Lecturers:]
   #v(0.25cm)
   #text(size: 16pt, weight: "bold", fill: cadt-orange)[
-    #set par(leading: 0.75em)
     Soklay HENG\
     Sokchovy MONIRATH
   ]

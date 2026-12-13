@@ -1,26 +1,17 @@
 = INTRODUCTION <ch_introduction>
 
 This project applies machine learning to an everyday question in food
-delivery: how long will this order take? It combines data cleaning, real road
-distances from a route planner and five supervised regression models, and puts
-the result in a web application where anyone can place a test order on a map
-and see every model's estimate.
+delivery: how long will this order take?
 
 == Presentation of Project
 
 Smart Food Delivery Time Prediction is a web application backed by a Python
-training workflow. In the application, a user chooses a restaurant in
-Bengaluru, drops a pin where the food should go and picks when the order is
-placed. The route planner returns the distance along the road, and the user
-sets the details of the rider who accepted the order: their rating, the
-condition of their vehicle, how many other orders they carry on the same trip,
-and the weather and traffic. Five models then predict the delivery time in
-minutes: a median baseline, linear regression, a decision tree, a random forest
-and XGBoost. The application ranks them by how accurate each one was on similar
-past orders and shows the best estimate in large type. A second page, *Test
-orders*, replays real orders that no model saw during training and compares
-each prediction with the real delivery time, and a *Technical* section explains
-the data, the cleaning, the split, the training and the evaluation.
+training workflow. A user chooses a restaurant in Bengaluru, drops a pin where
+the food should go, and sets the order time and the details of the rider who
+accepted the order. Five models predict the delivery time, and the application
+shows the one that was most accurate on similar past orders. A *Test orders*
+page compares predictions with real delivery times, and a *Technical* section
+explains the data and the models.
 
 == Problematic
 
@@ -57,21 +48,11 @@ path, from the raw dataset to a deployed application that serves the models.
 
 == Project Objectives
 
-To address these challenges, we set the following objectives:
-
-- Audit and clean the Zomato dataset with explicit, counted rules, and keep a
-  record of every row that is changed or left out.
-- Explore the data and let the findings decide the inputs, the metric and the
-  split.
-- Add the real road distance to every order with OSRM, the same measure the
-  application receives for a live order.
-- Train and tune a median baseline, linear regression, a decision tree, a
-  random forest and XGBoost on the same inputs and the same chronological
-  split, and score them with MAE, RMSE and R².
-- Keep the test orders locked until every choice is made, and score each model
-  on them once.
-- Serve all five models in a web application with a map, a rider form and a
-  page that checks predictions against real delivery times.
+- Clean the dataset with counted rules and add the road distance of every
+  order with OSRM.
+- Train and tune five models on the same inputs and the same chronological
+  split, and score each once on the test orders with MAE, RMSE and R².
+- Serve all five models in a web application.
 
 == Planning of Project
 
@@ -127,9 +108,6 @@ cell is a period in which the task was worked on.
   caption: [Planning of Project],
 ) <planning>
 
-The work was organised as a sequence of scripts, each producing a file the
-next one reads: clean the CSV, add road distances, export the prepared
-partitions, train the models, and export the data shown on the technical pages.
 Each team member owned one part. Keo Hengneitong led the data work: the audit
 notebook, the cleaning rules, the exploratory analysis, the first chronological
 baseline and the prepared partitions. Rith Seyhak built the web application's

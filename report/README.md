@@ -79,16 +79,13 @@ chapters, not read from the data.
 python -m venv .venv-shots
 .\.venv-shots\Scripts\python.exe -m pip install playwright
 .\.venv-shots\Scripts\python.exe tools\take_screenshots.py src\media
-.\.venv-shots\Scripts\python.exe tools\take_screenshots.py src\media --technical-only
 ```
 
-The second command retakes only the two technical-page screenshots.
-
-The predict-page screenshots use the current time, so the order time and the
-predictions in them change with each run. Section 4.5.2 describes the run used
+The predict-page screenshot uses the current time, so the order time and the
+predictions in it change with each run. Section 4.3.2 describes the run used
 in the report.
 
-**Diagrams** (pipeline, application flow, architecture) are drawn in Typst with
+**Diagrams** (pipeline, architecture) are drawn in Typst with
 the helpers in `src/func/diagram.typ`.
 
 ## Writing rules
