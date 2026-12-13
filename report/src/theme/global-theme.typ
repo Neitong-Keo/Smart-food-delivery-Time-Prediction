@@ -50,18 +50,24 @@
   set block(spacing: 0pt)
 
   // ── Lists ─────────────────────────────────────────────────────────────────
-  // Top-level lists are indented 0.5 in; a list inside a list gets 0.25 in
-  // and a "◦" marker. That smaller indent is also how a sub-list is spotted:
-  // the guideline asks to keep every sub-list on one page, so it is never
+  // Bullets as in the Word template (left 0.5 in, hanging 0.25 in): the
+  // marker sits 0.25 in from the margin and the text, wrapped lines included,
+  // starts at 0.5 in, in line with the first-line indent of the paragraphs.
+  // A sub-list moves both 0.5 in further right and uses Word's "o" marker.
+  // The guideline asks to keep every sub-list on one page, so it is never
   // split (a long top-level list still flows across pages).
+  let hang = 0.25in
+  let top-marker = box(width: hang, align(left)[•])
+  let sub-marker = box(width: hang, align(left, text(font: "Courier New")[o]))
   let sub-indent = 0.25in
   let keep-sub-list(it) = {
-    set list(indent: sub-indent, marker: [◦])
+    set list(marker: sub-marker)
     set enum(indent: sub-indent)
-    if it.indent == sub-indent { block(breakable: false, it) } else { it }
+    let nested = if it.func() == list { it.marker == sub-marker } else { it.indent == sub-indent }
+    if nested { block(breakable: false, it) } else { it }
   }
   set enum(indent: 0.5in, body-indent: 1em)
-  set list(indent: 0.5in, body-indent: 1em)
+  set list(indent: hang, body-indent: 0pt, marker: top-marker)
   show list: keep-sub-list
   show enum: keep-sub-list
 
