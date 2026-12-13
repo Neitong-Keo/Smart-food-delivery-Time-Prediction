@@ -356,6 +356,52 @@ where $l$ is the error on one order, $T$ is the number of leaves of a tree,
 $w$ are the values in its leaves, and $gamma$ and $lambda$ set how strongly
 large trees and large leaf values are penalised.
 
+=== Choice of Models
+
+The five models form a ladder, from the simplest possible answer to the
+strongest common method for tables of data. Each step adds one idea, so the
+comparison shows what each idea is worth on our data.
+
+- The median baseline is the reference point. Without it, an error of four
+  minutes has no meaning, because the reader cannot tell whether the inputs
+  helped at all.
+- Linear regression is the simplest model that uses the inputs. It shows how
+  much of the delivery time a straight-line relationship can explain. The EDA
+  already suggested it would fall short, because delivery time stops rising
+  beyond 17 km and the effect of the inputs depends on each other.
+- The decision tree can learn thresholds and combinations of inputs, such as
+  a long route in a traffic jam, and its questions can be read by a person. It
+  is also the building block of the two ensembles.
+- The random forest averages many trees to fix the main weakness of a single
+  tree, which is that it memorises noise.
+- XGBoost builds trees that correct each other. Gradient-boosted trees are a
+  standard choice for tabular data such as ours, and in our tuning XGBoost had
+  the lowest validation error of the five.
+
+The ladder worked as expected. On the test orders the error fell at every step,
+from 7.30 minutes for the baseline to 4.98, 4.19, 3.93 and 3.90 minutes
+(@tab_results). XGBoost is the selected model because it had the lowest
+validation error. The choice was made on the validation orders, so the test
+orders played no part in it. The application still serves all five models and
+ranks them for each order, as @sec_ranking explains.
+
+Several other common models were considered and not trained. These reasons
+are our own judgement and were not measured on this dataset.
+
+- Regularised linear models, such as ridge and lasso regression, mainly help
+  when a model has many inputs and too few rows. We have nine inputs and more
+  than 25,000 training orders. The weakness of linear regression here is its
+  straight-line shape, which regularisation does not change.
+- k-nearest neighbours and support vector regression depend on distances
+  between orders, so every input must first be put on a comparable scale. They
+  also become slow with tens of thousands of orders, both in training and in
+  the application.
+- Neural networks need more data and more tuning, and they are harder to
+  explain. On tables of data of this size, tree ensembles usually match or
+  beat them @grinsztajn2022.
+- LightGBM and CatBoost are other gradient boosting libraries with the same
+  idea as XGBoost. The random forest and XGBoost are only 0.03 minutes apart,
+  so a third tree ensemble is unlikely to change the result.
 === Tuning
 
 Each model's settings were chosen by a grid search. Every combination in its
