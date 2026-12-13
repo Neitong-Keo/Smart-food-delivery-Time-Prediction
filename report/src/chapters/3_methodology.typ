@@ -412,29 +412,136 @@ dataset.
   model can learn from it directly.
 === Tuning
 
-Each model's settings were chosen by a grid search. Every combination in its
-grid was trained on the training orders and scored on the validation orders,
-and the combination with the lowest validation MAE was kept (@tab_tuning). The
-random seed was fixed at 42.
+Each model has settings that are fixed before training, such as how deep a
+tree may grow. We chose them by a grid search. Every combination of the values
+below was trained on the training orders and scored on the validation orders,
+and the combination with the lowest validation MAE was kept. The test orders
+were not used. The random seed was fixed at 42. The settings are the following.
+
+- The maximum depth is the largest number of questions a tree may ask in a
+  row. A deeper tree can describe more detailed situations, but it can also
+  learn noise.
+- The minimum orders per leaf is the smallest group of training orders a leaf
+  may hold. Larger leaves give smoother predictions, and smaller leaves give
+  more detailed ones.
+- The number of trees is how many trees a random forest averages, or how many
+  correcting trees XGBoost adds.
+- The learning rate is the share of each correction that XGBoost keeps.
+- The positive weights option forces every weight of linear regression to be
+  zero or above.
+
+The median baseline has no settings. The tables below list every combination
+that was tried, from the best validation MAE to the worst, with the selected
+one in bold.
+
+==== Linear Regression
+
+Leaving the weights unrestricted gave a validation MAE of 5.098 minutes,
+against 5.678 minutes with positive weights only (@tab_tune_linear). Some
+inputs shorten the delivery, for example a higher rider rating, which has a
+correlation of −0.34 with the delivery time. A positive weight cannot express
+that, so the unrestricted model is better.
 
 #figure(
   table(
-    columns: (20%, 45%, 35%),
-    align: (left, left, left),
-    table.header([*Model*], [*Settings tried*], [*Selected*]),
-    [Median baseline], [None], [Training median],
-    [Linear Regression], [Weights unrestricted or positive only], [Unrestricted],
-    [Decision Tree], [Depth 3, 5 or 8, with at least 20 or 80 orders per leaf], [Depth 8, 20 per leaf],
-    [Random Forest], [Depth 8 or 16, 5 or 20 per leaf, 100 or 200 trees], [Depth 16, 5 per leaf, 200 trees],
-    [XGBoost], [Depth 3 or 5, learning rate 0.03 or 0.1, 150 or 300 trees], [Depth 5, rate 0.1, 300 trees],
+    columns: (60%, 40%),
+    align: (left, right),
+    table.header([*Weights*], [*Validation MAE*]),
+    [*Unrestricted*], [*5.098*],
+    [Positive only], [5.678],
   ),
-  caption: [Tuning settings],
-) <tab_tuning>
+  caption: [Linear regression settings],
+) <tab_tune_linear>
 
-After tuning, every model was refitted with its selected settings on the
-training and validation orders together, 30,953 orders, so that the final
-models learn from the most recent data before they are scored on the test
-orders.
+==== Decision Tree
+
+The depth matters far more than the leaf size (@tab_tune_tree). Going from
+depth 3 to 5 lowers the validation MAE from about 5.48 to 4.94 minutes, and
+going to depth 8 lowers it again to 4.28. A tree of depth 3 can only separate
+eight groups of orders, which is too few to describe the combinations of
+traffic, weather, rider and distance. At depth 8, leaves of 20 orders are
+slightly better than leaves of 80, because smaller leaves allow more detailed
+groups while 20 orders are still enough for a stable average.
+
+#figure(
+  table(
+    columns: (30%, 40%, 30%),
+    align: (left, left, right),
+    table.header([*Depth*], [*Orders per leaf*], [*Validation MAE*]),
+    [*8*], [*20*], [*4.283*],
+    [8], [80], [4.340],
+    [5], [20], [4.940],
+    [5], [80], [4.944],
+    [3], [80], [5.472],
+    [3], [20], [5.488],
+  ),
+  caption: [Decision tree settings],
+) <tab_tune_tree>
+
+==== Random Forest
+
+The depth again decides most of the result (@tab_tune_forest). Forests of
+depth 16 reach about 4.02 to 4.03 minutes, against 4.22 to 4.24 minutes for
+depth 8. A single tree this deep would learn noise, but averaging many trees
+cancels most of it, so the forest can use deeper trees than the single
+decision tree. Leaves of 5 orders are slightly better than leaves of 20. The
+number of trees hardly matters, because 200 trees improve on 100 by only
+0.002 minutes. We kept 200 trees because the rule selects the lowest error,
+but 100 trees would perform almost the same at half the cost.
+
+#figure(
+  table(
+    columns: (22%, 30%, 20%, 28%),
+    align: (left, left, left, right),
+    table.header([*Depth*], [*Orders per leaf*], [*Trees*], [*Validation MAE*]),
+    [*16*], [*5*], [*200*], [*4.022*],
+    [16], [5], [100], [4.024],
+    [16], [20], [100], [4.028],
+    [16], [20], [200], [4.029],
+    [8], [5], [100], [4.219],
+    [8], [5], [200], [4.220],
+    [8], [20], [100], [4.237],
+    [8], [20], [200], [4.238],
+  ),
+  caption: [Random forest settings],
+) <tab_tune_forest>
+
+==== XGBoost
+
+Trees of depth 5 beat trees of depth 3 with every learning rate and number of
+trees (@tab_tune_xgb). The best depth-3 model reaches 4.121 minutes, against
+3.984 for the best depth-5 model, so deeper trees capture combinations of
+inputs that shallow ones miss. The learning rate and the number of trees work
+together. With a learning rate of 0.03, going from 150 to 300 trees improves
+the error from 4.116 to 4.006 minutes, which shows that small steps need many
+trees before the model has finished learning. With a learning rate of 0.1, 150
+and 300 trees differ by only 0.003 minutes, so the model has already learned
+what it can. The selected setting is depth 5, a learning rate of 0.1 and 300
+trees.
+
+#figure(
+  table(
+    columns: (20%, 30%, 20%, 30%),
+    align: (left, left, left, right),
+    table.header([*Depth*], [*Learning rate*], [*Trees*], [*Validation MAE*]),
+    [*5*], [*0.1*], [*300*], [*3.984*],
+    [5], [0.1], [150], [3.987],
+    [5], [0.03], [300], [4.006],
+    [5], [0.03], [150], [4.116],
+    [3], [0.1], [300], [4.121],
+    [3], [0.1], [150], [4.183],
+    [3], [0.03], [300], [4.260],
+    [3], [0.03], [150], [4.406],
+  ),
+  caption: [XGBoost settings],
+) <tab_tune_xgb>
+
+Across the three tree models, the depth of the trees had the largest effect,
+the leaf size and the learning rate came next, and the number of trees mattered
+least once there were enough of them. After tuning, every model was refitted
+with its selected settings on the training and validation orders together,
+30,953 orders, so that the final models learn from the most recent data before
+they are scored on the test orders.
 
 == Evaluation
 
