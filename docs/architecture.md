@@ -45,6 +45,7 @@ Run these from `apps/backend/` with the backend Python environment:
 2. `python -m ml.scripts.enrich_routes` adds the actual road distance for each order.
 3. `python -m ml.scripts.prepare` exports the encoded partitions.
 4. `python -m ml.scripts.train_models` trains and saves the five models.
+   Optionally, `python -m ml.scripts.check_cross_validation` repeats the tuning with 5-fold time-series cross-validation, to check the single validation split.
 5. `python -m ml.scripts.export_report` writes the JSON for the technical pages.
 6. Run [`04_report_figures.ipynb`](../apps/backend/ml/notebooks/04_report_figures.ipynb) to redraw the charts from that JSON.
 

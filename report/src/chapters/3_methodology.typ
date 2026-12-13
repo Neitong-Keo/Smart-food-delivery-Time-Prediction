@@ -543,6 +543,42 @@ with its selected settings on the training and validation orders together,
 30,953 orders, so that the final models learn from the most recent data before
 they are scored on the test orders.
 
+==== Checking the Tuning with Cross-Validation
+
+Each setting above was judged on a single validation week, so a close result
+could depend on that week. To check this, we repeated the tuning with 5-fold
+time-series cross-validation on the 30,953 training and validation orders. The
+orders stay in time order. Each fold trains on the older orders and validates
+on the next block of 5,158 newer orders, so no fold learns from orders placed
+later. The score of a setting is its mean validation MAE over the five folds.
+The best setting of each model was then refitted on all 30,953 orders and
+scored on the same test orders as before (@tab_cv).
+
+#figure(
+  table(
+    columns: (23%, 25%, 24%, 14%, 14%),
+    align: (left, left, left, right, right),
+    table.header(
+      [*Model*], [*Single split picks*], [*Cross-validation picks*], [*Test MAE (split)*], [*Test MAE (CV)*],
+    ),
+    [Median baseline], [Training median], [Same], [7.301], [7.301],
+    [Linear Regression], [Unrestricted], [Same], [4.984], [4.984],
+    [Decision Tree], [Depth 8, 20 per leaf], [Same], [4.191], [4.191],
+    [Random Forest], [Depth 16, 5 per leaf, 200 trees], [Same], [3.930], [3.930],
+    [XGBoost], [Depth 5, rate 0.1, 300 trees], [Depth 5, rate 0.1, 150 trees], [3.898], [3.912],
+  ),
+  caption: [Single split against cross-validation],
+) <tab_cv>
+
+Cross-validation picked the same setting for four of the five models. For
+XGBoost it preferred 150 trees to 300, which matches the earlier finding that
+the two are almost equal at a learning rate of 0.1, and that choice scored
+0.014 minutes worse on the test orders. XGBoost remained the selected model.
+The error of the best settings changed by only about 0.07 to 0.10 minutes from
+one fold to the next, which shows that the single validation week gave a
+reliable choice. Because cross-validation did not improve the result and takes
+five times longer, the training keeps the single validation split. The check
+can be rerun with `python -m ml.scripts.check_cross_validation`.
 == Evaluation
 
 The main score is the mean absolute error, the average number of minutes a

@@ -169,6 +169,12 @@ This tunes each model on the validation orders and selects the one with the lowe
 - `manifest.json`: the split, tuning results, and validation and test scores for every model
 - `metrics.json`, `evaluation.png` and `test_predictions.csv` (one prediction column per model)
 
+To check the tuning, this optional step repeats it with 5-fold time-series cross-validation and compares the chosen settings and test scores with the single validation split. It takes about two minutes and writes `ml/experiments/time-series-cv/results.json`. It doesn't change the app's models. Cross-validation picked the same settings for four of the five models and didn't improve the test score, so training keeps the single split.
+
+```powershell
+.\.venv\Scripts\python.exe -m ml.scripts.check_cross_validation
+```
+
 **5. Export the report data**
 
 ```powershell
