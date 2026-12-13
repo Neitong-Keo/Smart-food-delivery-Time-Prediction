@@ -391,11 +391,11 @@ them, for the reasons below. These reasons come from what each method is
 designed for and from its known limits, and were not measured on this
 dataset.
 
-- Logistic regression predicts a class, such as the species of a flower, by
-  giving a probability to each class. Our target is a number of minutes, so
-  this is a regression problem and not a classification problem. Linear
-  regression is the version of the same idea that predicts a number, and it is
-  already one of our five models.
+- Logistic regression is a classification model. It gives a probability to
+  each of a fixed set of classes and picks the most likely one. Our target is a
+  delivery time in minutes, which can take any value, so it is a regression
+  problem. Linear regression is the version of the same idea that predicts a
+  number, and it is already one of our five models.
 - Support vector machines @cortes1995 look for the boundary with the widest
   margin between groups, and a version for regression exists. They become
   slow on large datasets, especially with curved kernels, and we train on
