@@ -15,14 +15,14 @@ problem, the goal and objectives, and the project plan.
 Smart Food Delivery Time Prediction is a web application supported by a Python
 training workflow. The website has three parts:
 
-- Demo page: choose a restaurant in Bengaluru, place a pin where the food
+- *Demo page:* choose a restaurant in Bengaluru, place a pin where the food
   should go, and enter the order time and the details of the rider who
   accepted the order. Five models predict the delivery time. The page
   highlights the model that was most accurate on similar past orders, and a
   table lists the estimate of every model.
-- Test orders page: replay real orders that no model saw during training and
+- *Test orders page:* replay real orders that no model saw during training and
   compare each prediction with the actual delivery time.
-- Technical pages: explain the dataset, exploratory analysis, cleaning rules,
+- *Technical pages:* explain the dataset, exploratory analysis, cleaning rules,
   data split, training and evaluation.
 
 == Problematic
