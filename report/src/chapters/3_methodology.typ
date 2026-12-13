@@ -385,23 +385,31 @@ validation error. The choice was made on the validation orders, so the test
 orders played no part in it. The application still serves all five models and
 ranks them for each order, as @sec_ranking explains.
 
-Several other common models were considered and not trained. These reasons
-are our own judgement and were not measured on this dataset.
+The course also covered logistic regression, support vector machines, neural
+networks and K-Means clustering. We considered each of them and did not train
+them, for the reasons below. These reasons come from what each method is
+designed for and from its known limits, and were not measured on this
+dataset.
 
-- Regularised linear models, such as ridge and lasso regression, mainly help
-  when a model has many inputs and too few rows. We have nine inputs and more
-  than 25,000 training orders. The weakness of linear regression here is its
-  straight-line shape, which regularisation does not change.
-- k-nearest neighbours and support vector regression depend on distances
-  between orders, so every input must first be put on a comparable scale. They
-  also become slow with tens of thousands of orders, both in training and in
-  the application.
-- Neural networks need more data and more tuning, and they are harder to
-  explain. On tables of data of this size, tree ensembles usually match or
-  beat them @grinsztajn2022.
-- LightGBM and CatBoost are other gradient boosting libraries with the same
-  idea as XGBoost. The random forest and XGBoost are only 0.03 minutes apart,
-  so a third tree ensemble is unlikely to change the result.
+- Logistic regression predicts a class, such as the species of a flower, by
+  giving a probability to each class. Our target is a number of minutes, so
+  this is a regression problem and not a classification problem. Linear
+  regression is the version of the same idea that predicts a number, and it is
+  already one of our five models.
+- Support vector machines @cortes1995 look for the boundary with the widest
+  margin between groups, and a version for regression exists. They become
+  slow on large datasets, especially with curved kernels, and we train on
+  more than 30,000 orders. They are also sensitive to the scale of the inputs,
+  need careful tuning of the kernel and its settings, and are hard to explain.
+- Neural networks learn patterns through layers of neurons and work best on
+  images, sound and text. They need large amounts of data, more computing time
+  and careful tuning, and it is hard to see how they reach a prediction. On
+  tables of data of this size, tree ensembles usually match or beat them
+  @grinsztajn2022.
+- K-Means is an unsupervised method. It groups similar orders into clusters
+  without using the delivery time, so it cannot predict the delivery time by
+  itself. Our data has the real delivery time of every order, so a supervised
+  model can learn from it directly.
 === Tuning
 
 Each model's settings were chosen by a grid search. Every combination in its
