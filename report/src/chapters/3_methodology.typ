@@ -252,66 +252,109 @@ every choice is made.
 All five models use the same pipeline, with the missing-value and encoding
 steps of @sec_missing followed by the regressor. Each model is a scikit-learn
 pipeline @pedregosa2011 saved as one file, so the application runs the same
-steps that were trained. In the formulas below, $bold(x)$ is the vector of encoded
-inputs of an order, $y$ its delivery time and $hat(y)$ the prediction.
+steps that were trained. Every model receives the same nine inputs of an order
+and returns one number, the predicted delivery time in minutes. They differ in
+how they turn the inputs into that number. In the formulas below, $bold(x)$ is
+the list of encoded inputs of an order, $y$ is its real delivery time and
+$hat(y)$ is the predicted delivery time.
 
 === Median Baseline
 
-The baseline ignores the inputs and always predicts the median delivery time
-of the training orders, 25 minutes:
+The baseline is not a real model. It ignores the order completely and gives
+every order the same answer, the median delivery time of the training orders,
+which is 25 minutes. The median is the middle value when all delivery times are
+sorted:
 
 $ hat(y) = "median"(y_1, dots, y_n) $
 
-Any useful model should have a lower error than this baseline.
+where $y_1, dots, y_n$ are the delivery times of the $n$ training orders. The
+baseline is the score to beat. A model that cannot do better than always
+saying 25 minutes has learned nothing useful from the inputs.
 
 === Linear Regression
 
-Linear regression gives each input a weight and adds them up
-@hastie2009:
+Linear regression gives each input a weight and adds them up @hastie2009. Each
+weight says how many minutes one unit of that input adds or removes. For
+example, the weight of the road distance says how many minutes one extra
+kilometre adds, and the weight of a traffic jam says how many minutes a jam
+adds compared with low traffic. The prediction is a starting value plus the
+sum of all these effects:
 
 $ hat(y) = beta_0 + sum_(j=1)^p beta_j x_j $
 
-The weights $beta_j$ minimise the sum of squared errors
-$sum_i (y_i - hat(y)_i)^2$ on the training orders. We also tried forcing all
-weights to be positive, which was worse. Linear regression cannot capture
-effects such as the flat delivery time beyond 17 km, but it is fast and easy
-to read.
+where $x_j$ is input number $j$, $beta_j$ is its weight, $beta_0$ is the
+starting value and $p$ is the number of encoded inputs. Training chooses the
+weights that make the sum of squared errors $sum_i (y_i - hat(y)_i)^2$ on the
+training orders as small as possible. We also tried forcing all weights to be
+positive, which was worse. Linear regression is fast and easy to read, but
+every input always has the same effect. It cannot learn, for example, that
+delivery time stops rising beyond 17 km, or that traffic matters more on long
+routes.
 
 === Decision Tree
 
-A regression tree @breiman1984 splits the orders on the input $j$ and the
-threshold $t$ that most reduce the squared error of the two groups:
+A decision tree @breiman1984 predicts by asking a series of yes or no
+questions about the order, like a flowchart. A question could be "Is the
+traffic a jam?" or "Is the road distance above 10 km?". Each answer leads to
+the next question, until the order reaches an end point called a leaf. The
+prediction is the average delivery time of the training orders that ended in
+the same leaf.
+
+To build the tree, the algorithm tries every input $j$ and every threshold $t$
+and keeps the question that splits the orders into two groups with the most
+similar delivery times inside each group:
 
 $ min_(j, t) [ sum_(i in L) (y_i - overline(y)_L)^2 + sum_(i in R) (y_i - overline(y)_R)^2 ] $
 
-where $L$ and $R$ are the orders on each side and $overline(y)_L$,
-$overline(y)_R$ their mean delivery times. It repeats this until the tree
-reaches its maximum depth or a leaf would hold too few orders, and predicts
-the mean of the leaf an order falls into.
+where $L$ and $R$ are the orders that answer yes and no, and $overline(y)_L$
+and $overline(y)_R$ are their mean delivery times. It then asks a new question
+inside each group, and repeats until the tree reaches its maximum depth or a
+leaf would hold too few orders. Our tree asks at most 8 questions in a row. A
+tree can learn combinations of inputs that linear regression cannot, but a
+single tree tends to memorise noise in the training orders.
 
 === Random Forest
 
-A random forest @breiman2001 grows $B$ trees, each on a bootstrap sample of
-the training orders and with a random subset of inputs considered at each
-split, and averages them:
+A random forest @breiman2001 is a group of decision trees that vote. Each tree
+is trained on a different random sample of the training orders, and at each
+question it may only choose from a random part of the inputs. The trees
+therefore come out different from each other, and each one makes different
+mistakes. The forest predicts the average of all the trees:
 
 $ hat(y) = 1/B sum_(b=1)^B T_b (bold(x)) $
 
-Averaging many different trees removes much of the noise a single deep tree
-learns.
+where $B$ is the number of trees (200 in our model) and $T_b (bold(x))$ is the
+prediction of tree number $b$ for the order. When many trees are averaged,
+their individual mistakes partly cancel out, so the forest is more accurate
+and more stable than one tree.
 
 === XGBoost
 
-XGBoost @chen2016 builds trees one after another. Each new tree $f_m$ is
-fitted to the errors the previous trees still make, and is added with a
-learning rate $eta$:
+XGBoost @chen2016 also uses many decision trees, but it builds them one after
+another, and each new tree learns from the mistakes of the trees before it.
+The first prediction is a simple starting value. The first tree learns how
+far that value is from the real delivery times, the second tree learns what
+error is still left, and so on. Each new tree corrects a little of the
+remaining error:
 
 $ hat(y)^((m)) = hat(y)^((m-1)) + eta f_m (bold(x)) $
 
-The trees are chosen to minimise the training loss plus a penalty on their
-size, $sum_i l(y_i, hat(y)_i) + sum_m Omega(f_m)$ with
-$Omega(f) = gamma T + 1/2 lambda norm(w)^2$, where $T$ is the number of leaves
-and $w$ the leaf values @friedman2001 @chen2016.
+where $hat(y)^((m))$ is the prediction after $m$ trees, $f_m (bold(x))$ is the
+correction of tree number $m$, and $eta$ is the learning rate, which says how
+much of each correction is used. Our model uses 300 trees and a learning rate
+of 0.1, so each tree fixes only 10% of what it learned, and the next trees
+continue from there. Small steps make the model less likely to overreact to
+unusual orders.
+
+To keep the trees simple, XGBoost chooses them to minimise the training error
+plus a penalty on their size @friedman2001 @chen2016:
+
+$ sum_i l(y_i, hat(y)_i) + sum_m Omega(f_m), quad
+  Omega(f) = gamma T + 1/2 lambda norm(w)^2 $
+
+where $l$ is the error on one order, $T$ is the number of leaves of a tree,
+$w$ are the values in its leaves, and $gamma$ and $lambda$ set how strongly
+large trees and large leaf values are penalised.
 
 === Tuning
 
