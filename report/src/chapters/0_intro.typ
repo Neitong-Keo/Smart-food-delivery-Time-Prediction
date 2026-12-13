@@ -13,18 +13,21 @@
 #show: line-spacing.with(2.5)
 = ABSTRACT
 
-A food delivery app has to tell a customer how long an order will take, and
-customers lose trust when the estimate is wrong. This project predicts the
-delivery time of a food order in minutes once a rider has accepted it. We use the
-Zomato Delivery Operations dataset of 45,584 orders from 22 Indian cities,
-add the real road distance of every order with the OSRM route planner, and
-split the 36,416 usable orders by time so that every model is tested on newer
-orders than it learned from. A median baseline, linear regression, a decision
-tree, a random forest and XGBoost use the same nine inputs. XGBoost reaches a
-mean absolute error (MAE) of 3.90 minutes on the test orders, against 7.30
-minutes for the baseline, with an R² of 0.70. All five models are served in a
-web application that ranks them for each order. Long deliveries remain
-underestimated by about five minutes.
+Smart Food Delivery Time Prediction is a web application that uses machine
+learning to estimate how many minutes a food order will take to reach the
+customer once a rider has accepted it. A user picks a restaurant, drops a pin
+where the food should go and enters the order time and the rider's details.
+Five models then predict the delivery time, and the site shows first the model
+that was most accurate on similar past orders. Delivery apps show such an
+estimate on every order, and customers lose trust when it is wrong. The models
+learn from the Zomato Delivery Operations dataset of 45,584 orders from 22
+Indian cities. We add the real road distance of every order with the OSRM
+route planner and split the 36,416 usable orders by time, so that every model
+is tested on newer orders than it learned from. A median baseline, linear
+regression, a decision tree, a random forest and XGBoost use the same nine
+inputs. XGBoost reaches a mean absolute error (MAE) of 3.90 minutes on the
+test orders, against 7.30 minutes for the baseline, with an R² of 0.70. Long
+deliveries remain underestimated by about five minutes.
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DO NOT EDIT: generated from the headings.
