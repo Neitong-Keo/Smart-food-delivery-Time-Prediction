@@ -1,4 +1,4 @@
-﻿.workspace {
+.workspace {
   display: grid;
   grid-template-columns: minmax(20rem, 27rem) minmax(0, 1fr);
   gap: var(--space-8);
@@ -1123,8 +1123,14 @@
     min-height: 0;
   }
 
+  /* The ranking reads first, with the actual time to its right. */
   .predict-page.test-orders-page .result {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
     padding: var(--space-4) var(--space-6);
+  }
+
+  .test-orders-page .result-headline {
+    order: 1;
   }
 
   .test-orders-page .check-table th,
