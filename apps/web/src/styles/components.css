@@ -563,7 +563,7 @@ a.route-step-inner:hover {
   height: 2.25rem;
   border: 2px solid #ffffff;
   border-radius: 50%;
-  box-shadow: 0 2px 6px rgb(37 37 37 / 0.35);
+  box-shadow: 0 2px 6px rgb(20 32 46 / 0.35);
   transition: transform var(--duration-fast) ease;
 }
 
@@ -572,8 +572,8 @@ a.route-step-inner:hover {
 }
 
 .map-pin-restaurant {
-  background: #252525;
-  color: #faf9f6;
+  background: #14202e;
+  color: #f6f8fb;
 }
 
 .map-pin-delivery {

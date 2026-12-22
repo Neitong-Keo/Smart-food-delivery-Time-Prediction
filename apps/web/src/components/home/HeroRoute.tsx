@@ -35,8 +35,8 @@ export function HeroRoute() {
           <path className="hero-map-route" d={ROUTE} pathLength={1} />
 
           <g transform="translate(160 470) rotate(4)">
-            <circle r="20" fill="#252525" stroke="#fff" strokeWidth="3" />
-            <Utensils x={-9} y={-9} width={18} height={18} color="#faf9f6" />
+            <circle r="20" fill="#14202e" stroke="#fff" strokeWidth="3" />
+            <Utensils x={-9} y={-9} width={18} height={18} color="#f6f8fb" />
           </g>
           <g transform="translate(520 140) rotate(4)">
             <g className="hero-map-destination">

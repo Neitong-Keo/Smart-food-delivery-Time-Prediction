@@ -1,4 +1,4 @@
-import type { GeoJSONSource, StyleSpecification } from "maplibre-gl";
+import type { GeoJSONSource, LayerSpecification, StyleSpecification } from "maplibre-gl";
 
 import { DELIVERY_AREA_BOUNDS, DELIVERY_MAP_MIN_ZOOM, config, isInDeliveryArea } from "@/lib/config";
 import { decodePolyline } from "@/lib/geo";
@@ -20,10 +20,77 @@ const ROUTE_SOURCE = "delivery-route";
 const ROUTE_CASING_LAYER = "delivery-route-casing";
 const ROUTE_LINE_LAYER = "delivery-route-line";
 
-const STYLE_TINTS = {
-  light: { background: "#f7f5f0", water: "#d9e1df", park: "#e3e6d6", building: "#ece9e2" },
-  dark: { background: "#1f1e1c", water: "#2c3534", landuse_park: "#2a2f25", building: "#2a2826" },
-} as const;
+interface MapPalette {
+  land: string;
+  water: string;
+  park: string;
+  building: string;
+  road: string;
+  majorRoad: string;
+  casing: string;
+  line: string;
+  label: string;
+  halo: string;
+}
+
+const MAP_PALETTES: Record<"light" | "dark", MapPalette> = {
+  light: {
+    land: "#f3f6fa",
+    water: "#c3daf2",
+    park: "#dbe8df",
+    building: "#e6ebf2",
+    road: "#dde5ef",
+    majorRoad: "#ffffff",
+    casing: "#c5d2e1",
+    line: "#b9c7d8",
+    label: "#33465c",
+    halo: "#f8fafd",
+  },
+  dark: {
+    land: "#0a111b",
+    water: "#103154",
+    park: "#10251f",
+    building: "#101b29",
+    road: "#1b2c40",
+    majorRoad: "#2b4562",
+    casing: "#14212f",
+    line: "#24374d",
+    label: "#93a9c2",
+    halo: "#0a111b",
+  },
+};
+
+/** The color for a style layer, or null to keep the original. The first match wins. */
+function shapeColor(id: string, palette: MapPalette): string | null {
+  const rules: Array<[RegExp, string]> = [
+    [/^water|^waterway/, palette.water],
+    [/park|wood/, palette.park],
+    [/^building/, palette.building],
+    [/^background|landuse|landcover|pier|dashline/, palette.land],
+    [/casing/, palette.casing],
+    [/motorway|highway_major|runway/, palette.majorRoad],
+    [/^highway|^aeroway/, palette.road],
+    [/^railway|^boundary/, palette.line],
+  ];
+  return rules.find(([pattern]) => pattern.test(id))?.[1] ?? null;
+}
+
+/** Recolor a grey map layer to match the app's blue palette. */
+function tintLayer(layer: LayerSpecification, palette: MapPalette): LayerSpecification {
+  if (layer.type === "symbol") {
+    // Road shields carry their own artwork and have no text color to change.
+    if (!layer.paint?.["text-color"]) return layer;
+    return { ...layer, paint: { ...layer.paint, "text-color": palette.label, "text-halo-color": palette.halo } };
+  }
+  const color = shapeColor(layer.id, palette);
+  if (!color) return layer;
+  if (layer.type === "background") return { ...layer, paint: { ...layer.paint, "background-color": color } };
+  if (layer.type === "line") return { ...layer, paint: { ...layer.paint, "line-color": color } };
+  if (layer.type === "fill") {
+    return { ...layer, paint: { ...layer.paint, "fill-color": color, "fill-outline-color": color } };
+  }
+  return layer;
+}
 
 let enginePromise: Promise<MapLibre> | null = null;
 const stylePromises: Partial<Record<"light" | "dark", Promise<StyleSpecification>>> = {};
@@ -48,23 +115,15 @@ function loadEngine(): Promise<MapLibre> {
   return enginePromise;
 }
 
-/** Fetch an OpenFreeMap style and warm its colors to match the app palette. */
+/** Fetch an OpenFreeMap style and recolor it to match the app palette. */
 function loadStyle(theme: "light" | "dark"): Promise<StyleSpecification> {
   stylePromises[theme] ??= fetchJson<StyleSpecification>(
     theme === "dark" ? config.mapStyleDarkUrl : config.mapStyleLightUrl,
   )
-    .then((style) => {
-      const tints: Record<string, string> = STYLE_TINTS[theme];
-      return {
-        ...style,
-        layers: style.layers.map((layer) => {
-          const color = tints[layer.id];
-          if (!color || (layer.type !== "background" && layer.type !== "fill")) return layer;
-          const property = layer.type === "background" ? "background-color" : "fill-color";
-          return { ...layer, paint: { ...layer.paint, [property]: color } } as typeof layer;
-        }),
-      };
-    })
+    .then((style) => ({
+      ...style,
+      layers: style.layers.map((layer) => tintLayer(layer, MAP_PALETTES[theme])),
+    }))
     .catch(() => {
       delete stylePromises[theme];
       throw new MapUnavailableError("load");
@@ -169,7 +228,7 @@ export async function createDeliveryMap(
         type: "line",
         source: ROUTE_SOURCE,
         layout,
-        paint: { "line-color": "#252525", "line-opacity": 0.28, "line-width": 8 },
+        paint: { "line-color": "#14202e", "line-opacity": 0.28, "line-width": 8 },
       },
       firstLabel,
     );

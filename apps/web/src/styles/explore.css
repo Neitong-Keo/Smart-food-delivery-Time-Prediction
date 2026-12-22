@@ -182,7 +182,7 @@ body:has(.tour-dialog[open]) {
 }
 
 .tour-dialog::backdrop {
-  background: rgb(37 37 37 / 0.55);
+  background: rgb(20 32 46 / 0.55);
 }
 
 .tour-header {

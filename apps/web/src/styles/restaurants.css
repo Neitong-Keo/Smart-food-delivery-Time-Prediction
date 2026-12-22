@@ -187,7 +187,7 @@
   z-index: 30;
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
-  box-shadow: 0 -4px 16px rgb(37 37 37 / 0.06);
+  box-shadow: 0 -4px 16px rgb(20 32 46 / 0.06);
   animation: rise var(--duration-base) var(--ease-out);
 }
 
