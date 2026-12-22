@@ -15,6 +15,7 @@ import { OrderTimePicker } from "@/components/prediction/OrderTimePicker";
 import { PredictionIssues } from "@/components/prediction/PredictionIssues";
 import { PredictionResult, type SaveState } from "@/components/prediction/PredictionResult";
 import { DEFAULT_RIDER, RiderControls } from "@/components/prediction/RiderControls";
+import { DishTag } from "@/components/restaurants/DishTag";
 import { RestaurantImage } from "@/components/restaurants/RestaurantImage";
 import { Notice } from "@/components/ui/Notice";
 import { useDeliveryDraft, type DeliveryDraft } from "@/hooks/use-delivery-draft";
@@ -29,7 +30,6 @@ import { buildPredictionRequest } from "@/lib/prediction-request";
 import { historyRepository } from "@/services/history/history.repository";
 import type { LatLng } from "@/types/location";
 import type { AssignedRider } from "@/types/prediction";
-import { DISH_KINDS } from "@/types/restaurant";
 
 type OrderDetails = Partial<Pick<DeliveryDraft, "isFestival" | "orderPlacedAt">>;
 
@@ -176,8 +176,10 @@ export function PredictionWorkspace() {
             <div className="origin-row">
               <RestaurantImage src={dish.image_url} alt="" className="origin-photo" size={56} />
               <div className="origin-copy">
-                <p className="origin-name">{dish.name}</p>
-                <p className="origin-address">{DISH_KINDS[dish.kind]} from {restaurant.name}</p>
+                <p className="origin-name">
+                  {dish.name} <DishTag kind={dish.kind} />
+                </p>
+                <p className="origin-address">from {restaurant.name}</p>
               </div>
               <Link href={menuHref} className="text-link">
                 Change

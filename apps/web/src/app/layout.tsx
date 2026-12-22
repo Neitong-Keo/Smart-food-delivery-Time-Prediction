@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { ScreenTransition } from "@/components/layout/ScreenTransition";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { DeliveryDraftProvider } from "@/hooks/use-delivery-draft";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
     template: "%s | Smart Delivery",
   },
   description:
-    "Choose a restaurant, set your delivery location on the map, and get an estimated food delivery time.",
+    "Choose a restaurant and a dish, and get an estimated food delivery time.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <main id="main-content" className="main-content" tabIndex={-1}>
               {children}
             </main>
+            <ScreenTransition />
             <SiteFooter />
           </div>
         </DeliveryDraftProvider>

@@ -5,11 +5,11 @@ import Link from "next/link";
 
 import { RouteSteps } from "@/components/flow/RouteSteps";
 import { WorkspaceSkeleton } from "@/components/flow/WorkspaceSkeleton";
+import { DishTag } from "@/components/restaurants/DishTag";
 import { RestaurantImage } from "@/components/restaurants/RestaurantImage";
 import { Notice } from "@/components/ui/Notice";
 import { useDeliveryDraft } from "@/hooks/use-delivery-draft";
 import { useRestaurant } from "@/hooks/use-restaurants";
-import { DISH_KINDS } from "@/types/restaurant";
 
 /** One restaurant's menu. An order is a single dish. */
 export function DishPicker({ restaurantId }: { restaurantId: string }) {
@@ -74,13 +74,13 @@ export function DishPicker({ restaurantId }: { restaurantId: string }) {
               />
               <span className="restaurant-photo">
                 <RestaurantImage src={dish.image_url} alt="" eager />
+                <DishTag kind={dish.kind} />
                 {dish.id === selectedId && (
                   <span className="restaurant-check" aria-hidden="true">
                     <Check size={16} strokeWidth={3} />
                   </span>
                 )}
               </span>
-              <span className="dish-kind">{DISH_KINDS[dish.kind]}</span>
               <span className="dish-name">{dish.name}</span>
               <span className="dish-description">{dish.description}</span>
             </label>
