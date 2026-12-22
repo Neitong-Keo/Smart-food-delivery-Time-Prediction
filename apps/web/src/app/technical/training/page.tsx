@@ -264,7 +264,7 @@ export default function TrainingPage() {
         />
         <p>
           {selectedModel.name} is selected because it has the lowest validation MAE. The test orders played no part in
-          the choice. The demo still runs all {modelReport.models.length} models and ranks them for each order.
+          the choice. The demo shows its estimate, and the test orders page compares all {modelReport.models.length} models.
         </p>
       </section>
 

@@ -376,8 +376,8 @@ for linear regression and 3.90 for both the neural network and XGBoost
 about one more minute, and two very different methods reach the same accuracy.
 We selected XGBoost because it had the lowest validation error. This choice was
 made on the validation orders, so the test orders played no part in it. The
-application still serves all four models and ranks them for each order, as
-@sec_ranking explains.
+application uses XGBoost for its estimate and still serves all four models, so
+they can be compared on the test orders page.
 
 The course also covered logistic regression, support vector machines and
 K-Means clustering. We considered each one but did not train them, for the

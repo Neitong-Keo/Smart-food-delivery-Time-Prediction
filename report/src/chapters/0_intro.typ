@@ -15,10 +15,10 @@
 
 Smart Food Delivery Time Prediction is a web application that predicts how
 many minutes a food order will take to arrive after a rider accepts it. The
-user picks a restaurant, places a pin where the food should go, and enters the
-order time and the rider's details. Four models then predict the delivery
-time, and the site highlights the model that was most accurate on similar past
-orders. Delivery apps show this kind of estimate on every order, and customers
+user picks a restaurant and a dish, sets the delivery address, and enters the
+order time and the trip conditions. The site then shows one estimate from the
+most accurate model. A separate page compares four models on real past orders.
+Delivery apps show this kind of estimate on every order, and customers
 lose trust when it is wrong. The models learn from the Zomato Delivery
 Operations dataset, which contains 45,584 orders from 22 cities in India. We
 added the road distance of each order with the OSRM route planner and split the

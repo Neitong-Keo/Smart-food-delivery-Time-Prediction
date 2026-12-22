@@ -21,7 +21,7 @@ done.
     [*Road distances for every order with OSRM*], [Completed],
     [*Four models trained, tuned and tested on the same split*], [Completed],
     [*Permutation importance and checks of left-out inputs*], [Completed],
-    [*Web application with map, rider form and model ranking*], [Completed],
+    [*Web application with map, trip conditions and live estimate*], [Completed],
     [*Test orders page and technical report pages*], [Completed],
     [*Deployment with Docker, HTTPS and automatic training in CI*], [Completed],
     [*Training on real, current delivery data*], [Not Completed],

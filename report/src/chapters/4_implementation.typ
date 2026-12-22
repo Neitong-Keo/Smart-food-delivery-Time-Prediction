@@ -4,8 +4,8 @@
 
 This chapter explains how we built the methodology into a working system. It
 first shows how the workflow scripts, backend and website fit together. It then
-explains how the application chooses which of the four models to show for an
-order. Finally, it presents the results: the test scores of every model, the
+explains which model gives the estimate and how the models can be compared for
+one order. Finally, it presents the results: the test scores of every model, the
 inputs the models rely on, where they make their largest errors, and how the
 predictions behave in the deployed application.
 
@@ -21,13 +21,14 @@ The browser loads the website from the Next.js server. Next.js serves the pages
 and forwards `/api` requests to the FastAPI backend (@fig_architecture). The
 browser calls the map services directly, using OpenFreeMap for map tiles,
 Photon for address search and OSRM for routes. FastAPI loads the four saved
-pipelines when it starts and reads the test predictions used for the ranking.
+pipelines when it starts and reads the test predictions used for the
+comparison.
 
 If OSRM cannot find a route, the application asks the user to move the pin. It
 does not fall back to a straight-line distance. The API also refuses to predict
-below 0.1 km or above 40 km. The models run again whenever the user changes a
+below 0.1 km or above 40 km. The model runs again whenever the user changes a
 setting, so the page shows directly how traffic, weather or another order on
-the trip changes the estimate.
+the trip changes the estimate (@fig_demo).
 
 #figure(
   block(width: 100%)[
@@ -38,7 +39,7 @@ the trip changes the estimate.
       arr-right,
       node[*Next.js server*\ pages, forwards `/api`],
       arr-right,
-      node(dark: true)[*FastAPI*\ 4 pipelines, input limits, ranking],
+      node(dark: true)[*FastAPI*\ 4 pipelines, input limits, comparison],
     )
     #v(4pt)
     #grid(columns: (1fr, 16pt, 1fr, 16pt, 1fr), arr-down, [], [], [], arr-up)
@@ -55,12 +56,19 @@ the trip changes the estimate.
   caption: [System architecture],
 ) <fig_architecture>
 
-== Ranking the Models for Each Order <sec_ranking>
+#figure(
+  image("../media/app-predict.png", width: 100%),
+  caption: [Demo page with the estimate for one order],
+) <fig_demo>
 
-The test scores show which model is best on average, but a different model may
-be best for a particular order. For example, one model may do better on short
-trips in light traffic and another in a jam. The application therefore ranks
-the four models for each order by their error on the most similar test orders.
+== Comparing the Models for One Order <sec_ranking>
+
+The demo shows one estimate from XGBoost, the model with the lowest validation
+error. The test scores show which model is best on average, but a different
+model may do better on a particular kind of order. For example, one model may
+do better on short trips in light traffic and another in a jam. The API can
+therefore also compare the four models for one order, using their error on the
+most similar test orders.
 The distance between the current order $a$ and a test order $b$ adds up the
 differences of the inputs. Each difference is scaled so that one unit means a
 comparable change:
@@ -71,10 +79,13 @@ $ d(a, b) = & (|Delta "road km"|) / 3 + (|Delta "hour"|) / 2 + (|Delta "rating"|
 where the last sum adds one for each categorical input $c$ (festival, city
 type, weather, traffic) that differs. For each model, the application takes the
 300 test orders with the smallest distance and averages the model's absolute
-error on them. It ranks the models by this local error and shows the top
-model's prediction as the main estimate. The test orders were never used for
-training or tuning, so this ranking does not reward a model for memorising
-them.
+error on them. A lower error means the model did better on orders like this
+one. The test orders were never used for training or tuning, so this comparison
+does not reward a model for memorising them.
+
+The test orders page compares the models in a more direct way. It takes a real
+order from the test set, runs all four models on it, and ranks them by how
+close they come to the actual delivery time.
 
 == Results and Discussion
 
@@ -171,8 +182,8 @@ average error on the 300 most similar test orders.
 
 The three trained models agree closely and add 16 or 17 minutes for the busy
 conditions, while the baseline cannot react. XGBoost has the lowest error on
-similar orders in both cases, so it is ranked first. The neural network is less
-than 0.1 minutes behind each time.
+similar orders in both cases. The neural network is less than 0.1 minutes
+behind each time.
 
 === Discussion
 

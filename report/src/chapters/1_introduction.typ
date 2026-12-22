@@ -6,8 +6,8 @@ learning to predict the delivery time of an order in minutes. The prediction
 uses the order, its route and the rider who accepted it. We cleaned a public
 dataset of 45,584 food orders and added the road distance of each order with a
 route planner. We then compared four regression models under the same rules
-and served them in a web application, where anyone can place a test order on a
-map and see the estimate of every model. This chapter presents the project, the
+and served them in a web application, where anyone can place an order on a map
+and see its estimated delivery time. This chapter presents the project, the
 problem, the goal and objectives, and the project plan.
 
 == Presentation of Project
@@ -15,13 +15,13 @@ problem, the goal and objectives, and the project plan.
 Smart Food Delivery Time Prediction is a web application supported by a Python
 training workflow. The website has three parts:
 
-- *Demo page:* choose a restaurant in Bengaluru, place a pin where the food
-  should go, and enter the order time and the details of the rider who
-  accepted the order. Four models predict the delivery time. The page
-  highlights the model that was most accurate on similar past orders, and a
-  table lists the estimate of every model.
-- *Test orders page:* replay real orders that no model saw during training and
-  compare each prediction with the actual delivery time.
+- *Demo:* choose a restaurant in Bengaluru and a dish, then get one estimated
+  delivery time from the selected model, XGBoost. The address, order time and
+  trip conditions start with default values that can be changed, and the
+  estimate updates with every change.
+- *Test orders page:* replay real orders that no model saw during training. All
+  four models predict each order, and the page ranks them by how close they
+  come to the actual delivery time.
 - *Technical pages:* explain the dataset, exploratory analysis, cleaning rules,
   data split, training and evaluation.
 
