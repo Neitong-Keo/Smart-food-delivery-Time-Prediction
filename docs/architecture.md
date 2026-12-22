@@ -75,6 +75,6 @@ Adding rider age would lower validation MAE by 0.74 minutes. It is left out so t
 | Completed | Road distances: 37,700 orders have an OSRM route. |
 | Completed | Four models, using the order and the assigned rider, trained, compared and saved. |
 | Completed | Model serving: the API loads all saved models, checks their columns and applies the input limits. |
-| Completed | Demo app with map limits, an order time picker and a model picker. |
+| Completed | Demo app with map limits, and an order time picker. |
 | Completed | Technical report pages. |
 | Open | Whether to keep `/explore`. See the handoff questions. |

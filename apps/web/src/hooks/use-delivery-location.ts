@@ -9,7 +9,7 @@ import { isValidLatLng } from "@/lib/geo";
 import { reverseGeocode } from "@/services/maps/geocoding.service";
 import type { DeliveryLocation, LatLng, LocationSource } from "@/types/location";
 
-export const OUTSIDE_AREA_MESSAGE = `The demo only covers ${DELIVERY_AREA_NAME}, where the model's orders were delivered. Choose a location on the map.`;
+const OUTSIDE_AREA_MESSAGE = `The demo only covers ${DELIVERY_AREA_NAME}, where the model's orders were delivered. Choose a location on the map.`;
 
 export function useDeliveryLocation() {
   const { draft, setLocation } = useDeliveryDraft();

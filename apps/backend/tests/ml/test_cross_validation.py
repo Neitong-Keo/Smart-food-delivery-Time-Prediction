@@ -2,7 +2,6 @@
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import TimeSeriesSplit
 
 from app.services.prediction.model import MODEL_INPUT_DTYPES
 from ml.cross_validation import compare_with_training, cross_validate_tuning
@@ -31,11 +30,6 @@ def _orders(target: str, features: list[str]) -> pd.DataFrame:
         target: 10.0 + 2.0 * distances,
         **RIDER_COLUMNS,
     }).astype({feature: MODEL_INPUT_DTYPES[feature] for feature in features})
-
-
-def test_every_fold_validates_on_newer_orders_than_it_trains_on() -> None:
-    for fit_rows, validation_rows in TimeSeriesSplit(n_splits=5).split(np.arange(100)):
-        assert fit_rows.max() < validation_rows.min()
 
 
 def test_cross_validation_scores_every_setting_and_compares_with_training() -> None:

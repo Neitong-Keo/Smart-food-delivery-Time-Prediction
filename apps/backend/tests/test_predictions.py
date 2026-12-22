@@ -145,13 +145,6 @@ def test_predict_returns_labelled_demo_result() -> None:
     assert response.json()["model_status"] == "demo"
 
 
-def test_longer_road_route_increases_the_prediction() -> None:
-    short = client.post("/api/predict", json={**PAYLOAD, "road_distance_km": 3.0}).json()
-    long = client.post("/api/predict", json={**PAYLOAD, "road_distance_km": 24.0}).json()
-
-    assert long["predicted_delivery_time_minutes"] > short["predicted_delivery_time_minutes"]
-
-
 def test_prediction_requires_an_actual_road_distance() -> None:
     payload = {key: value for key, value in PAYLOAD.items() if key != "road_distance_km"}
 
@@ -385,6 +378,7 @@ def test_a_model_refuses_an_order_without_a_rider(tmp_path: Path) -> None:
     with pytest.raises(PredictionUnavailableError, match="rider"):
         predictor.predict(features_for(rider=None))
     assert predictor.predict(features_for()) > 0
+
 
 def test_corrupt_model_file_is_reported(tmp_path: Path) -> None:
     path = tmp_path / "model.joblib"

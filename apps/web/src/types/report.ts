@@ -83,7 +83,6 @@ export interface OutliersReport extends Generated {
   /** Median road / straight-line distance, for road-distance outliers and for all orders. */
   road_detour_ratio: { outliers: number; all: number };
   max_straight_line_excluded_km: { min: number; max: number };
-  retained_straight_line_km: { min: number; max: number };
   road_distance_km: { min: number; max: number };
 }
 
@@ -154,7 +153,6 @@ export interface ModelReport extends Generated {
     error_histogram: ({ from: number; to: number } & Record<string, number>)[];
     by_actual: ({ label: string; orders: number } & Record<string, { mae: number; bias: number } | string | number>)[];
     by_minute: ({ actual: number; orders: number } & Record<string, { mean: number; p10: number; p90: number } | number>)[];
-    scatter: Record<string, [number, number][]>;
   };
   dataset_sha256: string | null;
   /** Validation MAE of the selected model with one left-out column added. */

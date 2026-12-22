@@ -131,19 +131,10 @@
   color: var(--color-text);
 }
 
-.button-danger {
-  background: var(--color-danger);
-  color: var(--color-bg);
-}
-
 .button-lg {
   min-height: 3rem;
   padding-inline: var(--space-6);
   font-size: var(--text-base);
-}
-
-.button-block {
-  width: 100%;
 }
 
 .icon-button {

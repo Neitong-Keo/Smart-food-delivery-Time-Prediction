@@ -165,7 +165,7 @@ Completed routes are cached, so you can stop and rerun the command. The route fi
 This tunes each model on the validation orders and selects the one with the lowest validation mean absolute error. It refits every model on training and validation orders, scores each once on the newest orders, and writes these files under `ml/artifacts/v1/`:
 
 - `model.joblib`: the selected model, which the API uses by default
-- `models/<id>.joblib`: one pipeline per model for the demo's model picker
+- `models/<id>.joblib`: one pipeline per model, compared on the Test orders page
 - `manifest.json`: the split, tuning results, and validation and test scores for every model
 - `metrics.json`, `evaluation.png` and `test_predictions.csv` (one prediction column per model)
 
@@ -268,7 +268,7 @@ Tests that need the real dataset are skipped until the Parquet files exist. Once
 | "This pin is too far from a road" | Move the pin onto or next to a street. |
 | The map doesn't load | Check your connection. Address search still works if the map tiles are unavailable. |
 | A model shows **Couldn't load** on Technical → Evaluation | Read the message next to it. It names the missing file or the columns that don't match. |
-| Only one model appears in the model picker | `ml/artifacts/v1/models/` is missing. Rerun `ml.scripts.train_models`. |
+| Only one model appears on the Test orders page | `ml/artifacts/v1/models/` is missing. Rerun `ml.scripts.train_models`. |
 | The dataset table says the dataset isn't available | The API can't find the Parquet or CSV files under `ml/data/`. Run the steps in [Prepare the training data](#prepare-the-training-data). |
 | Model was trained on `distance_km` | Retrain on `road_distance_km` from `dataset_with_routes.parquet`. |
 

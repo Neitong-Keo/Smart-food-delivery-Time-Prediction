@@ -431,10 +431,6 @@ def build_outliers(cleaned: pd.DataFrame, routed: pd.DataFrame, dataset_report: 
             "min": _round(distance["excluded_km"]["min"], 0),
             "max": _round(distance["excluded_km"]["max"], 0),
         },
-        "retained_straight_line_km": {
-            "min": _round(distance["retained_km"]["min"], 2),
-            "max": _round(distance["retained_km"]["max"], 2),
-        },
         "road_distance_km": {
             "min": _round(routed["road_distance_km"].min(), 2),
             "max": _round(routed["road_distance_km"].max(), 2),
@@ -510,12 +506,6 @@ def build_model(routed: pd.DataFrame, manifest: dict, predictions: pd.DataFrame,
             }
         by_minute.append(row)
 
-    sample = _sample(predictions, 700)
-    scatter = {
-        model_id: [[_round(a, 0), _round(p, 2)] for a, p in zip(sample["actual_minutes"], sample[f"predicted_{model_id}"])]
-        for model_id in model_ids
-    }
-
     selected = next(row for row in model_rows if row["selected"])
     features = [
         {
@@ -566,7 +556,6 @@ def build_model(routed: pd.DataFrame, manifest: dict, predictions: pd.DataFrame,
             "error_histogram": histogram,
             "by_actual": by_actual,
             "by_minute": by_minute,
-            "scatter": scatter,
         },
         "dataset_sha256": manifest.get("dataset_sha256"),
     }

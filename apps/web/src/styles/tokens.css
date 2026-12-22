@@ -18,7 +18,6 @@
 
   /* Status */
   --color-success: #2f6b45;
-  --color-success-soft: #e6f0e8;
   --color-warning: #85540f;
   --color-warning-soft: #fbf1dc;
   --color-danger: #a7352c;
@@ -26,7 +25,6 @@
 
   /* Illustrated map */
   --map-land: #edf1f6;
-  --map-block: #e3e9f1;
   --map-road: #fcfdff;
   --map-water: #cfdfef;
   --map-park: #dbe8df;
@@ -57,7 +55,6 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
-  --space-20: 5rem;
 
   /* Shape and depth */
   --radius-sm: 6px;
@@ -80,14 +77,6 @@
   --series-2: #d97a33;
   --series-3: #1baf7a;
   --series-4: #8b56bd;
-  --series-5: #a75565;
-  --series-negative: #e34948;
-  /* Ordered steps for training, validation and test. */
-  --ordinal-1: #86b6ef;
-  --ordinal-2: #2a78d6;
-  --ordinal-3: #184f95;
-  --chart-grid: #e2e8f0;
-  --chart-axis: #b9c5d3;
 
   color-scheme: light;
 }
