@@ -103,25 +103,3 @@ export interface ModelInfo {
   limits: ServingLimits;
   metrics: Record<string, string | number> | null;
 }
-
-export interface PredictionHistoryEntry {
-  id: string;
-  createdAt: string;
-  restaurantId: string;
-  restaurantName: string;
-  restaurantImageUrl: string | null;
-  /** Missing on entries saved before the demo had menus. */
-  dishName?: string;
-  destination: string;
-  distanceKm: number;
-  /** Only present on entries saved before predictions required a road route. */
-  distanceSource?: "road" | "straight_line";
-  mapsDurationMinutes: number | null;
-  predictedMinutes: number;
-  modelStatus: ModelStatus;
-  /** Only present on entries saved while the demo compared several models. */
-  modelName?: string;
-  outsideTrainingRange?: boolean;
-}
-
-export type NewPredictionHistoryEntry = Omit<PredictionHistoryEntry, "id" | "createdAt">;

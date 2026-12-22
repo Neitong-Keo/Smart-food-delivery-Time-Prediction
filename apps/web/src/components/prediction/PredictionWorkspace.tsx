@@ -2,7 +2,6 @@
 
 import { MapPin } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { RouteSteps } from "@/components/flow/RouteSteps";
@@ -13,7 +12,7 @@ import { MapStatusNotice } from "@/components/maps/MapStatusNotice";
 import { PlaceSearch } from "@/components/maps/PlaceSearch";
 import { OrderTimePicker } from "@/components/prediction/OrderTimePicker";
 import { PredictionIssues } from "@/components/prediction/PredictionIssues";
-import { PredictionResult, type SaveState } from "@/components/prediction/PredictionResult";
+import { PredictionResult } from "@/components/prediction/PredictionResult";
 import { DEFAULT_RIDER, RiderControls } from "@/components/prediction/RiderControls";
 import { DishTag } from "@/components/restaurants/DishTag";
 import { RestaurantImage } from "@/components/restaurants/RestaurantImage";
@@ -27,7 +26,6 @@ import { usePredictionPreview } from "@/hooks/use-prediction-preview";
 import { useRestaurant } from "@/hooks/use-restaurants";
 import { formatKm, toLocalIsoString } from "@/lib/format";
 import { buildPredictionRequest } from "@/lib/prediction-request";
-import { historyRepository } from "@/services/history/history.repository";
 import type { LatLng } from "@/types/location";
 import type { AssignedRider } from "@/types/prediction";
 
@@ -49,8 +47,7 @@ function useCurrentMinute() {
 }
 
 export function PredictionWorkspace() {
-  const router = useRouter();
-  const { draft, isHydrated, setOrderDetails, resetDraft } = useDeliveryDraft();
+  const { draft, isHydrated, setOrderDetails } = useDeliveryDraft();
   const { restaurant, status, error, retry } = useRestaurant(isHydrated ? draft.restaurantId : null);
   const engine = useMapEngine();
   const { location } = draft;
@@ -62,7 +59,6 @@ export function PredictionWorkspace() {
   );
   const { route, status: routeStatus, warning, retry: retryRoute } = useDeliveryRoute(restaurant, location);
   const [rider, setRider] = useState<AssignedRider>(DEFAULT_RIDER);
-  const [saveState, setSaveState] = useState<SaveState>("idle");
   const now = useCurrentMinute();
   const dish = restaurant?.menu.find((item) => item.id === draft.dishId);
   const orderType = dish?.kind;
@@ -84,10 +80,6 @@ export function PredictionWorkspace() {
     [restaurant, location, route, orderType, routeReady, isBlocked, draft.isFestival, placedAt],
   );
   const active = useLivePrediction(request, rider);
-
-  // Any change makes a saved result stale, so it can be saved again.
-  const activeKey = JSON.stringify({ request, rider });
-  useEffect(() => setSaveState("idle"), [activeKey]);
 
   if (!isHydrated || (draft.restaurantId && status === "loading")) {
     return (
@@ -138,33 +130,6 @@ export function PredictionWorkspace() {
 
   const updateOrder = (details: OrderDetails) => setOrderDetails(details);
   const result = shownResult(active);
-
-  const save = async () => {
-    if (!result || !route) return;
-    setSaveState("saving");
-    try {
-      await historyRepository.add({
-        restaurantId: restaurant.id,
-        restaurantName: restaurant.name,
-        restaurantImageUrl: dish.image_url,
-        dishName: dish.name,
-        destination: location.address,
-        distanceKm: route.distanceKm,
-        mapsDurationMinutes: route.durationMinutes,
-        predictedMinutes: result.predicted_delivery_time_minutes,
-        modelStatus: result.model_status,
-        outsideTrainingRange: result.warnings.length > 0,
-      });
-      setSaveState("saved");
-    } catch {
-      setSaveState("failed");
-    }
-  };
-
-  const startNewOrder = () => {
-    resetDraft();
-    router.push("/restaurants");
-  };
 
   return (
     <div className="container page predict-page">
@@ -229,7 +194,7 @@ export function PredictionWorkspace() {
             )}
           </section>
 
-          <details className="conditions">
+          <details className="conditions" open>
             <summary>
               Trip conditions
               <span className="conditions-now">
@@ -272,9 +237,6 @@ export function PredictionWorkspace() {
               error={active.status === "error" ? active.message : null}
               placedAt={placedAt}
               timeZone={restaurant.time_zone}
-              saveState={saveState}
-              onSave={() => void save()}
-              onNewOrder={startNewOrder}
             />
           )}
           <div className="predict-map">

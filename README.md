@@ -69,9 +69,9 @@ Open [http://localhost:3600](http://localhost:3600), then:
 1. Select **Start demo** and choose a restaurant.
 2. Choose its snack, meal or drink, then select **Predict delivery time**. The dish doesn't change the estimate, because order type had no effect on delivery time in the data.
 3. The estimate uses a sample Bengaluru address. To change it, search for an address, click the map or drag the pin. The map stays inside the Bengaluru delivery area from the dataset.
-4. Open **Trip conditions** to choose the order time (now, or a day and time in the restaurant's time zone), and under **Assigned rider** set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. The estimate appears as soon as the route is ready and updates whenever a setting changes. It comes from the selected model, XGBoost.
+4. Under **Trip conditions**, choose the order time (now, or a day and time in the restaurant's time zone), and under **Assigned rider** set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. The estimate appears as soon as the route is ready and updates whenever a setting changes. It comes from the selected model, XGBoost.
 5. Open **Test orders** to check the models against real results. It lists all 5,463 orders in the test set, which no model was trained or tuned on. Click one to see its map and road distance, the input data given to the models, and the five models ranked by how close their live predictions are to the actual time. **Overall ranking** ranks the models over the whole test set.
-6. Open **Technical** for the report, or **Prediction history** in the footer for past predictions.
+6. Open **Technical** for the report.
 
 Press `Ctrl+C` in each terminal to stop the app.
 
@@ -226,7 +226,7 @@ The map services are free, need no accounts, and are shared public servers with 
 | [GET /api/model](http://localhost:8600/api/model) | Active predictor, input columns, limits, and metrics |
 | [GET /docs](http://localhost:8600/docs) | Interactive API documentation |
 
-The [sample restaurants](apps/backend/app/data/sample_restaurants.json) use Bengaluru coordinates from the Zomato dataset with fictional names, ratings and menus. To use a database, implement `RestaurantRepository` in [`restaurants.py`](apps/backend/app/repositories/restaurants.py). History is stored in the browser behind [`PredictionHistoryRepository`](apps/web/src/services/history/history.repository.ts).
+The [sample restaurants](apps/backend/app/data/sample_restaurants.json) use Bengaluru coordinates from the Zomato dataset with fictional names, ratings and menus. To use a database, implement `RestaurantRepository` in [`restaurants.py`](apps/backend/app/repositories/restaurants.py).
 
 ## Run with Docker Compose
 
@@ -276,7 +276,7 @@ Tests that need the real dataset are skipped until the Parquet files exist. Once
 
 | Path | Contents |
 | --- | --- |
-| [`apps/web/`](apps/web/) | Next.js app: the demo (restaurants, dishes, prediction with a delivery map, history, route explorer) and the technical report |
+| [`apps/web/`](apps/web/) | Next.js app: the demo (restaurants, dishes, prediction with a delivery map, route explorer) and the technical report |
 | [`apps/web/public/report/`](apps/web/public/report/) | Report data exported by `ml.scripts.export_report`, and the chart images drawn by the report figures notebook in `figures/` |
 | [`apps/backend/app/`](apps/backend/app/) | FastAPI application, restaurant repository, and prediction services |
 | [`apps/backend/ml/`](apps/backend/ml/) | Dataset configuration, cleaning, road routes, notebooks, and baseline training |

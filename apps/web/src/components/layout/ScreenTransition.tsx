@@ -9,10 +9,9 @@ function screenOrder(path: string): number {
   if (path === "/restaurants") return 1;
   if (path.startsWith("/restaurants/")) return 2;
   if (path === "/predict") return 3;
-  if (path === "/history") return 4;
-  if (path === "/explore") return 5;
-  if (path === "/test-orders") return 6;
-  return 7;
+  if (path === "/explore") return 4;
+  if (path === "/test-orders") return 5;
+  return 6;
 }
 
 const isTechnical = (path: string) => path.startsWith("/technical");

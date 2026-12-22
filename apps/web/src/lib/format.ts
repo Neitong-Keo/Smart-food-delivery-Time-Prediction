@@ -1,11 +1,3 @@
-export function formatMinutes(minutes: number): string {
-  const rounded = Math.round(minutes);
-  if (rounded < 60) return `${rounded} min`;
-  const hours = Math.floor(rounded / 60);
-  const remainder = rounded % 60;
-  return remainder ? `${hours} hr ${remainder} min` : `${hours} hr`;
-}
-
 export function formatKm(km: number): string {
   return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
 }
@@ -16,16 +8,6 @@ export function formatClock(date: Date, timeZone?: string | null): string {
     minute: "2-digit",
     timeZone: timeZone ?? undefined,
     timeZoneName: timeZone ? "short" : undefined,
-  });
-}
-
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString([], {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
   });
 }
 

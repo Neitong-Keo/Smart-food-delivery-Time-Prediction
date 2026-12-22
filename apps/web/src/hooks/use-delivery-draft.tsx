@@ -35,7 +35,6 @@ interface DeliveryDraftContextValue {
   setOrderDetails: (
     details: Partial<Pick<DeliveryDraft, "isFestival" | "orderPlacedAt">>,
   ) => void;
-  resetDraft: () => void;
 }
 
 const STORAGE_KEY = "smart-delivery-draft-v5";
@@ -115,11 +114,9 @@ export function DeliveryDraftProvider({ children }: { children: ReactNode }) {
     setDraft((current) => ({ ...current, ...details }));
   }, []);
 
-  const resetDraft = useCallback(() => setDraft(EMPTY_DRAFT), []);
-
   const value = useMemo(
-    () => ({ draft, isHydrated, selectDish, setLocation, setRoute, setOrderDetails, resetDraft }),
-    [draft, isHydrated, selectDish, setLocation, setRoute, setOrderDetails, resetDraft],
+    () => ({ draft, isHydrated, selectDish, setLocation, setRoute, setOrderDetails }),
+    [draft, isHydrated, selectDish, setLocation, setRoute, setOrderDetails],
   );
 
   return <DeliveryDraftContext.Provider value={value}>{children}</DeliveryDraftContext.Provider>;

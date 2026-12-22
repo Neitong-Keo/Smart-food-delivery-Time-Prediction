@@ -1,12 +1,10 @@
 "use client";
 
-import { Check, FlaskConical, Loader2, TriangleAlert } from "lucide-react";
+import { FlaskConical, Loader2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
 import { formatClock } from "@/lib/format";
 import type { PredictionResponse } from "@/types/prediction";
-
-export type SaveState = "idle" | "saving" | "saved" | "failed";
 
 interface PredictionResultProps {
   /** The estimate for the order and its assigned rider. */
@@ -16,9 +14,6 @@ interface PredictionResultProps {
   /** When the order was placed, with its UTC offset. */
   placedAt: string;
   timeZone?: string | null;
-  saveState: SaveState;
-  onSave: () => void;
-  onNewOrder: () => void;
 }
 
 export function PredictionResult({
@@ -27,9 +22,6 @@ export function PredictionResult({
   error,
   placedAt,
   timeZone,
-  saveState,
-  onSave,
-  onNewOrder,
 }: PredictionResultProps) {
   if (!result) {
     return (
@@ -92,26 +84,9 @@ export function PredictionResult({
       </div>
 
       <div className="result-actions">
-        <button
-          type="button"
-          className="button button-primary"
-          onClick={onSave}
-          disabled={saveState === "saving" || saveState === "saved"}
-        >
-          {saveState === "saved" ? <Check size={16} aria-hidden /> : null}
-          {saveState === "saved" ? "Saved" : "Save to history"}
-        </button>
-        <button type="button" className="button button-secondary" onClick={onNewOrder}>
-          New order
-        </button>
-        <Link href="/history" className="text-link result-history-link">
-          History
+        <Link href="/restaurants" className="button button-primary">
+          Order again
         </Link>
-        {saveState === "failed" && (
-          <span className="result-saved" role="alert">
-            Couldn&apos;t save to history.
-          </span>
-        )}
       </div>
     </section>
   );
