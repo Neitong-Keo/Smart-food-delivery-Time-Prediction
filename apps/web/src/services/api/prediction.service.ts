@@ -3,17 +3,15 @@ import {
   findPredictionRequestError,
   parseModelInfo,
   parseModelList,
-  parsePredictionComparison,
   parsePredictionPreview,
   parsePredictionResponse,
 } from "@/lib/validators";
 import { ApiError, apiRequest } from "@/services/api/api-client";
-import { MOCK_MODEL_LIST, compareWithMock, predictWithMock } from "@/services/api/prediction.mock";
+import { MOCK_MODEL_LIST, predictWithMock } from "@/services/api/prediction.mock";
 import type {
   AssignedRider,
   ModelInfo,
   ModelList,
-  PredictionComparison,
   PredictionPreview,
   PredictionRequest,
   PredictionResponse,
@@ -38,24 +36,6 @@ export function requestPrediction(
           body: request,
           signal,
           parse: parsePredictionResponse,
-        }))
-  );
-}
-
-/** Predict one order and its assigned rider with every model the API serves, in one call. */
-export function requestComparison(
-  request: PredictionRequest & { rider: AssignedRider },
-  signal?: AbortSignal,
-): Promise<PredictionComparison> {
-  return (
-    rejectInvalid(request) ??
-    (config.predictionMode === "mock"
-      ? compareWithMock(request, signal)
-      : apiRequest("/api/predict/compare", {
-          method: "POST",
-          body: request,
-          signal,
-          parse: parsePredictionComparison,
         }))
   );
 }

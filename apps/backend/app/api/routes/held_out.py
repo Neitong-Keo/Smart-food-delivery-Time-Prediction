@@ -1,7 +1,6 @@
 """Predict test orders the models never saw and compare with their real delivery times."""
 
-import logging
-from math import isfinite
+from math import ceil, isfinite
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
@@ -11,12 +10,13 @@ from app.schemas.held_out import (
     HeldOutOrderListResponse,
     HeldOutOrderSchema,
     HeldOutPredictionResponse,
+    OrderFeatureSchema,
 )
 from app.services.prediction import ModelRegistry, PredictionUnavailableError
 from app.services.prediction.held_out import HeldOutOrder, HeldOutOrders
 
-logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/test-orders", tags=["test orders"])
+
 
 def _registry(request: Request) -> ModelRegistry:
     return request.app.state.models
@@ -34,6 +34,7 @@ def _held_out(registry: ModelRegistry) -> HeldOutOrders:
 def _schema(order: HeldOutOrder) -> HeldOutOrderSchema:
     return HeldOutOrderSchema(
         index=order.index,
+        order_id=order.order_id,
         placed_at=order.placed_at,
         inputs=order.inputs,
         actual_minutes=order.actual_minutes,
@@ -43,16 +44,20 @@ def _schema(order: HeldOutOrder) -> HeldOutOrderSchema:
 @router.get("", response_model=HeldOutOrderListResponse)
 def list_test_orders(
     request: Request,
-    count: Annotated[int, Query(ge=1, le=100)] = 12,
-    seed: Annotated[int, Query(ge=0, le=2**31 - 1)] = 0,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=200)] = 100,
+    search: Annotated[str, Query(max_length=100)] = "",
 ) -> HeldOutOrderListResponse:
-    """A random pick of test orders. The same seed gives the same orders."""
+    """One page of every test order, oldest first. Search by order ID, city, weather or traffic."""
     held_out = _held_out(_registry(request))
+    orders, matched = held_out.page(page, page_size, search)
     return HeldOutOrderListResponse(
-        seed=seed,
         test_orders=len(held_out.inputs),
-        complete_orders=len(held_out.complete),
-        orders=[_schema(order) for order in held_out.sample(count, seed)],
+        matched_orders=matched,
+        page=page,
+        page_size=page_size,
+        page_count=max(1, ceil(matched / page_size)),
+        orders=[_schema(order) for order in orders],
     )
 
 
@@ -60,17 +65,17 @@ def list_test_orders(
 def predict_test_order(request: Request, index: int) -> HeldOutPredictionResponse:
     """Run every model on one test order now, and give each one's error against the real time."""
     registry = _registry(request)
-    order = _held_out(registry).get(index)
+    held_out = _held_out(registry)
+    order = held_out.get(index)
     if order is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No complete test order with that index.")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No test order with that index.")
 
-    features = order.features()
     predictions = []
     for model in registry.models:
         minutes: float | None = None
         detail: str | None = None
         try:
-            minutes = float(model.predictor.predict(features))
+            minutes = float(model.predictor.predict_inputs(order.inputs))
             if not isfinite(minutes):
                 raise PredictionUnavailableError("The model returned an invalid result.")
         except PredictionUnavailableError as error:
@@ -90,5 +95,14 @@ def predict_test_order(request: Request, index: int) -> HeldOutPredictionRespons
     return HeldOutPredictionResponse(
         model_status="live" if registry.selected.predictor.status == "live" else "demo",
         order=_schema(order),
+        features=[
+            OrderFeatureSchema(
+                name=feature.name,
+                value=feature.value,
+                description=feature.description,
+                model_input=feature.model_input,
+            )
+            for feature in held_out.features(order)
+        ],
         predictions=predictions,
     )

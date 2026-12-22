@@ -77,28 +77,6 @@ export interface ModelList {
   models: ModelSummary[];
 }
 
-/** One model's prediction for an order, or why it has none. */
-export interface ModelPrediction {
-  model_id: string;
-  model_name: string;
-  selected: boolean;
-  predicted_delivery_time_minutes: number | null;
-  detail: string | null;
-  test_mae: number | null;
-  /** Mean absolute error on the test orders most like this one. Null when the API can't measure it. */
-  similar_mae?: number | null;
-}
-
-/** Mirrors `PredictionComparisonResponse`: every model's prediction for the same order. */
-export interface PredictionComparison {
-  model_status: ModelStatus;
-  selected_model_id: string;
-  predictions: ModelPrediction[];
-  warnings: PredictionIssue[];
-  /** How many test orders `similar_mae` is measured on. */
-  similar_orders?: number | null;
-}
-
 /** The exact inputs the backend would give the model for an order. */
 export interface PredictionPreview {
   can_predict: boolean;
@@ -135,7 +113,7 @@ export interface PredictionHistoryEntry {
   mapsDurationMinutes: number | null;
   predictedMinutes: number;
   modelStatus: ModelStatus;
-  /** The best-ranked model, whose prediction was saved. */
+  /** Only present on entries saved while the demo compared several models. */
   modelName?: string;
   outsideTrainingRange?: boolean;
 }

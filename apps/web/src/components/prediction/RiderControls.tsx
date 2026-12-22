@@ -51,7 +51,7 @@ interface RiderControlsProps {
   onChange: (rider: AssignedRider) => void;
 }
 
-/** The assigned rider and the conditions on the trip. Every change re-runs the models. */
+/** The assigned rider and the conditions on the trip. Every change updates the estimate. */
 export function RiderControls({ rider, onChange }: RiderControlsProps) {
   const id = useId();
   const update = (change: Partial<AssignedRider>) => onChange({ ...rider, ...change });

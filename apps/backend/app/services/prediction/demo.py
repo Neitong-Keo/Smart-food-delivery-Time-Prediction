@@ -5,7 +5,7 @@ This is a fixed rule, not machine learning. Its output is always returned with
 dataset preview (about 12 km) at the dataset's median delivery time (26 minutes).
 """
 
-from typing import Literal
+from typing import Any, Literal
 
 from app.services.prediction.features import DeliveryFeatures
 from app.services.prediction.serving import load_serving_limits
@@ -24,4 +24,7 @@ class DemoPredictor:
         self.feature_columns = load_serving_limits().model_features
 
     def predict(self, features: DeliveryFeatures) -> float:
-        return DEMO_BASE_MINUTES + DEMO_MINUTES_PER_ROAD_KM * features.road_distance_km
+        return self.predict_inputs({"road_distance_km": features.road_distance_km})
+
+    def predict_inputs(self, inputs: dict[str, Any]) -> float:
+        return DEMO_BASE_MINUTES + DEMO_MINUTES_PER_ROAD_KM * inputs["road_distance_km"]

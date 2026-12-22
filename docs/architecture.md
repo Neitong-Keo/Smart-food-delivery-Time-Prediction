@@ -5,7 +5,7 @@ The project estimates food delivery duration in minutes, first from what is know
 ## Application architecture
 
 - **Next.js frontend** runs on port `3600`. [Frontend source](../apps/web/src/)
-  - **Demo**: `/` (landing) → `/restaurants` → `/delivery` (map) → `/predict`. The predict page lets you choose the order time and the assigned rider, then compares five models for the same order. `/history` (browser-stored past predictions) and `/explore` (an illustrative route explorer that doesn't use the model) are linked from the footer.
+  - **Demo**: `/` (landing) → `/restaurants` → `/delivery` (map) → `/predict`. The predict page lets you choose the order time and the assigned rider, then shows one estimate from the selected model. `/test-orders` lists every test order and ranks the five models' live predictions against its actual time. `/history` (browser-stored past predictions) and `/explore` (an illustrative route explorer that doesn't use the model) are linked from the footer.
   - **Technical**: `/technical` and six sections in reading order: `/data`, `/eda`, `/outliers`, `/split`, `/training` and `/evaluation`. They share a sidebar layout in [`app/technical/layout.tsx`](../apps/web/src/app/technical/layout.tsx). Tables read precomputed JSON from [`public/report/`](../apps/web/public/report/), and the charts are PNGs drawn by the [report figures notebook](../apps/backend/ml/notebooks/04_report_figures.ipynb) in `public/report/figures/`. The dataset table reads pages from the API.
   - API, map and history access live in `src/services/`, with state in `src/hooks/`. `src/components/charts/` holds the figure frame, its data table and the notebook image.
 - **FastAPI backend** runs on port `8600`. It exposes health, restaurants, predictions, the model list and the dataset table. Restaurants sit behind a repository. Predictions sit behind a `Predictor` interface with demo and trained-model implementations, and a `ModelRegistry` holds every model the API serves. [FastAPI application](../apps/backend/app/)
@@ -23,8 +23,8 @@ The project estimates food delivery duration in minutes, first from what is know
 | `POST /api/predict/compare` | Every served model's prediction for one order and its `rider` |
 | `GET /api/models` | Served models with their validation and test scores |
 | `GET /api/model` | Selected predictor, input columns, limits and summary metrics |
-| `GET /api/test-orders` | A repeatable random pick of test orders, with their real delivery times |
-| `GET /api/test-orders/{index}/predictions` | Every model's live prediction for one test order, and its error against the real time |
+| `GET /api/test-orders` | One page of the test orders, with their real delivery times. Takes `page`, `page_size` and `search` |
+| `GET /api/test-orders/{index}/predictions` | Every model's live prediction for one test order, its error against the real time, and all of the order's features |
 | `GET /api/dataset`, `GET /api/dataset/download` | A page of the cleaned or raw dataset, or every matching row as CSV |
 
 ## Dataset and workflow

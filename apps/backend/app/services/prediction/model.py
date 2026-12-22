@@ -96,10 +96,16 @@ class TrainedModelPredictor:
         if features.rider is None and RIDER_COLUMNS & set(self.feature_columns):
             raise PredictionUnavailableError("This model needs the assigned rider's details.")
 
+        return self.predict_inputs(features.to_model_input(self.feature_columns))
+
+    def predict_inputs(self, inputs: dict[str, Any]) -> float:
+        """Predict from raw column values. The pipeline fills in any that are None."""
+        if self._pipeline is None:
+            raise PredictionUnavailableError(self.detail or "The trained model is unavailable.")
+
         import pandas as pd
 
-        row = features.to_model_input(self.feature_columns)
-        frame = pd.DataFrame([row], columns=list(self.feature_columns)).astype(
+        frame = pd.DataFrame([inputs], columns=list(self.feature_columns)).astype(
             {column: MODEL_INPUT_DTYPES[column] for column in self.feature_columns}
         )
         try:

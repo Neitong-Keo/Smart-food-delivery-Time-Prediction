@@ -3,28 +3,28 @@
 import { useEffect, useRef, useState } from "react";
 
 import { getErrorMessage, isAbortError } from "@/services/api/api-client";
-import { requestComparison } from "@/services/api/prediction.service";
-import type { AssignedRider, PredictionComparison, PredictionRequest } from "@/types/prediction";
+import { requestPrediction } from "@/services/api/prediction.service";
+import type { AssignedRider, PredictionRequest, PredictionResponse } from "@/types/prediction";
 
-export type LiveComparison =
+export type LivePrediction =
   | { status: "idle" }
-  | { status: "loading"; previous: PredictionComparison | null }
-  | { status: "success"; result: PredictionComparison }
+  | { status: "loading"; previous: PredictionResponse | null }
+  | { status: "success"; result: PredictionResponse }
   | { status: "error"; message: string };
 
 /** The latest result to show, kept on screen while the next one loads. */
-export function shownResult(state: LiveComparison): PredictionComparison | null {
+export function shownResult(state: LivePrediction): PredictionResponse | null {
   if (state.status === "success") return state.result;
   if (state.status === "loading") return state.previous;
   return null;
 }
 
 /**
- * Re-run every model whenever the order or the assigned rider changes.
- * Pass a null request to stop: the models only predict with both.
+ * Update the estimate whenever the order or the assigned rider changes.
+ * Pass a null request to stop: the model only predicts with both.
  */
-export function useLiveComparison(request: PredictionRequest | null, rider: AssignedRider) {
-  const [state, setState] = useState<LiveComparison>({ status: "idle" });
+export function useLivePrediction(request: PredictionRequest | null, rider: AssignedRider) {
+  const [state, setState] = useState<LivePrediction>({ status: "idle" });
   const latest = useRef({ request, rider });
   latest.current = { request, rider };
   const key = request ? JSON.stringify({ request, rider }) : null;
@@ -40,7 +40,7 @@ export function useLiveComparison(request: PredictionRequest | null, rider: Assi
     const timer = window.setTimeout(() => {
       const { request: current, rider: currentRider } = latest.current;
       if (!current) return;
-      requestComparison({ ...current, rider: currentRider }, controller.signal)
+      requestPrediction({ ...current, rider: currentRider }, controller.signal)
         .then((result) => setState({ status: "success", result }))
         .catch((error: unknown) => {
           if (!isAbortError(error) && !controller.signal.aborted) {

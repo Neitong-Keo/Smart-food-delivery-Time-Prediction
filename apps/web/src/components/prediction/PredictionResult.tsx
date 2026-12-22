@@ -3,16 +3,14 @@
 import { Check, FlaskConical, Loader2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
-import { useRowMotion } from "@/hooks/use-row-motion";
-import { formatClock, formatMinutes } from "@/lib/format";
-import { accuracyOf, rankPredictions } from "@/lib/rank-models";
-import type { PredictionComparison } from "@/types/prediction";
+import { formatClock } from "@/lib/format";
+import type { PredictionResponse } from "@/types/prediction";
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
 
 interface PredictionResultProps {
-  /** Every model's prediction for the order and its assigned rider. */
-  result: PredictionComparison | null;
+  /** The estimate for the order and its assigned rider. */
+  result: PredictionResponse | null;
   isUpdating: boolean;
   error: string | null;
   /** When the order was placed, with its UTC offset. */
@@ -33,9 +31,6 @@ export function PredictionResult({
   onSave,
   onNewOrder,
 }: PredictionResultProps) {
-  const ranked = result ? rankPredictions(result.predictions) : [];
-  const rowRef = useRowMotion(ranked.map((prediction) => prediction.model_id));
-
   if (!result) {
     return (
       <section className="result result-empty" aria-busy={!error}>
@@ -46,7 +41,7 @@ export function PredictionResult({
           </p>
         ) : isUpdating ? (
           <p className="result-loading">
-            <Loader2 className="spin" size={18} aria-hidden /> Running every model
+            <Loader2 className="spin" size={18} aria-hidden /> Estimating the delivery time
           </p>
         ) : (
           <p className="result-loading">The estimate appears once the road route is ready.</p>
@@ -55,37 +50,25 @@ export function PredictionResult({
     );
   }
 
-  const best = ranked[0];
-  const similarOrders = result.similar_orders ?? null;
-  const minutes = best.predicted_delivery_time_minutes;
+  const minutes = result.predicted_delivery_time_minutes;
   const placed = new Date(placedAt);
-  const arrival = minutes !== null ? new Date(placed.getTime() + minutes * 60_000) : null;
+  const arrival = new Date(placed.getTime() + minutes * 60_000);
   const isDemo = result.model_status === "demo";
-  const comparable = result.predictions.length > 1;
 
   return (
-    <section className="result" aria-labelledby="result-heading" aria-busy={isUpdating}>
+    <section className="result result-single" aria-labelledby="result-heading" aria-busy={isUpdating}>
       <div className="result-headline">
-        <p className="result-stage">
-          With the assigned rider
-          {isUpdating && <Loader2 className="spin" size={14} aria-label="Updating" />}
-        </p>
         <h2 id="result-heading" className="result-heading">
-          {comparable ? `Best for this order: ${best.model_name}` : "Estimated delivery time"}
+          Estimated delivery time
+          {isUpdating && <Loader2 className="spin" size={16} aria-label="Updating" />}
         </h2>
-        {minutes !== null ? (
-          <p className="result-time" aria-live="polite" key={`${best.model_id}-${minutes}`}>
-            {minutes}
-            <span>{minutes === 1 ? "minute" : "minutes"}</span>
-          </p>
-        ) : (
-          <p className="result-arrival">{best.detail ?? "This model couldn't predict this order."}</p>
-        )}
-        {arrival && (
-          <p className="result-arrival">
-            Ordered {formatClock(placed, timeZone)}, arrives ≈ {formatClock(arrival, timeZone)}
-          </p>
-        )}
+        <p className="result-time" aria-live="polite" key={minutes}>
+          {minutes}
+          <span>{minutes === 1 ? "minute" : "minutes"}</span>
+        </p>
+        <p className="result-arrival">
+          Ordered {formatClock(placed, timeZone)}, arrives ≈ {formatClock(arrival, timeZone)}
+        </p>
         {isDemo && (
           <p className="result-status">
             <FlaskConical size={16} aria-hidden />
@@ -108,61 +91,12 @@ export function PredictionResult({
         ))}
       </div>
 
-      {comparable && (
-        <div className="result-details">
-          <table className="result-table">
-            <caption>Ranked by accuracy</caption>
-            <thead>
-              <tr>
-                <th scope="col" className="result-rank">
-                  #
-                </th>
-                <th scope="col">Model</th>
-                <th scope="col" className="is-numeric">
-                  Predicted
-                </th>
-                <th scope="col" className="is-numeric">
-                  Avg error
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {ranked.map((prediction, index) => {
-                const now = prediction.predicted_delivery_time_minutes;
-                return (
-                  <tr
-                    key={prediction.model_id}
-                    ref={rowRef(prediction.model_id)}
-                    aria-current={prediction === best ? "true" : undefined}
-                  >
-                    <td className="result-rank">{index + 1}</td>
-                    <th scope="row">
-                      {prediction.model_name}
-                      {prediction === best && <span className="result-table-tag">Best</span>}
-                    </th>
-                    <td className="is-numeric">{now !== null ? formatMinutes(now) : "Unavailable"}</td>
-                    <td className="is-numeric">
-                      {accuracyOf(prediction) === null ? "—" : `${accuracyOf(prediction)!.toFixed(2)} min`}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <p className="compare-note">
-            {similarOrders
-              ? `Avg error: each model's mistake on the ${similarOrders} test orders most like this one. Lower ranks higher.`
-              : "Avg error: each model's mistake on unseen test orders. Lower ranks higher."}
-          </p>
-        </div>
-      )}
-
       <div className="result-actions">
         <button
           type="button"
           className="button button-primary"
           onClick={onSave}
-          disabled={saveState === "saving" || saveState === "saved" || minutes === null}
+          disabled={saveState === "saving" || saveState === "saved"}
         >
           {saveState === "saved" ? <Check size={16} aria-hidden /> : null}
           {saveState === "saved" ? "Saved" : "Save to history"}

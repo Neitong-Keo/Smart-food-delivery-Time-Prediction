@@ -4,9 +4,11 @@ from pathlib import Path
 import joblib
 import pandas as pd
 import pytest
+from sklearn.linear_model import LinearRegression
 
 from app.services.prediction.held_out import HeldOutOrders
 from app.services.prediction.model import MODEL_INPUT_DTYPES
+from ml.pipeline import build_training_pipeline
 from tests.test_predictions import LIMITS, client, model_client_for, save_pipeline
 
 COLUMNS = list(LIMITS.model_features)
@@ -94,22 +96,28 @@ def trained_client(tmp_path: Path):
     return model_client_for(model_path), tmp_path
 
 
-def test_test_orders_are_a_repeatable_pick_of_complete_orders(trained_client) -> None:
+def test_every_test_order_is_listed_in_pages(trained_client) -> None:
     model_client, _ = trained_client
 
-    first = model_client.get("/api/test-orders", params={"count": 5, "seed": 7}).json()
-    again = model_client.get("/api/test-orders", params={"count": 5, "seed": 7}).json()
-    every = model_client.get("/api/test-orders", params={"count": 100}).json()
+    first = model_client.get("/api/test-orders", params={"page_size": 5}).json()
+    second = model_client.get("/api/test-orders", params={"page_size": 5, "page": 2}).json()
 
-    assert first == again
-    assert first["test_orders"] == 8
-    assert first["complete_orders"] == 7
-    assert len(first["orders"]) == 5
-    assert 3 not in [order["index"] for order in every["orders"]]
-    order = every["orders"][0]
+    assert first["test_orders"] == first["matched_orders"] == 8
+    assert first["page_count"] == 2
+    assert [order["index"] for order in first["orders"] + second["orders"]] == list(range(8))
+    order = first["orders"][0]
     assert set(order["inputs"]) == set(COLUMNS)
     assert order["placed_at"] == "2022-04-01T09:30:00"
     assert order["inputs"]["multiple_deliveries"] == 1
+
+
+def test_test_orders_can_be_searched(trained_client) -> None:
+    model_client, _ = trained_client
+
+    body = model_client.get("/api/test-orders", params={"search": "JAM"}).json()
+
+    assert body["matched_orders"] == 4
+    assert {order["inputs"]["Road_traffic_density"] for order in body["orders"]} == {"jam"}
 
 
 def test_test_order_predictions_are_live_and_checked_against_the_real_time(trained_client) -> None:
@@ -131,10 +139,33 @@ def test_test_order_predictions_are_live_and_checked_against_the_real_time(train
         assert prediction["error_minutes"] == pytest.approx(prediction["predicted_minutes"] - 26.0)
 
 
-def test_incomplete_or_unknown_test_orders_are_not_found(trained_client) -> None:
+def test_an_order_with_a_missing_input_is_still_predicted(trained_client) -> None:
+    _, directory = trained_client
+    # The real training pipeline fills in missing values; the throwaway one doesn't.
+    orders = pd.read_csv(directory / "test_predictions.csv")
+    inputs = orders[COLUMNS].astype({column: MODEL_INPUT_DTYPES[column] for column in COLUMNS})
+    pipeline = build_training_pipeline(COLUMNS, LinearRegression()).fit(inputs, orders["actual_minutes"])
+    for file in ("model.joblib", "models/median.joblib"):
+        joblib.dump(pipeline, directory / file)
+    model_client = model_client_for(directory / "model.joblib")
+
+    body = model_client.get("/api/test-orders/3/predictions").json()
+
+    assert body["order"]["inputs"]["multiple_deliveries"] is None
+    assert all(prediction["predicted_minutes"] is not None for prediction in body["predictions"])
+
+
+def test_features_mark_the_model_inputs(trained_client) -> None:
     model_client, _ = trained_client
 
-    assert model_client.get("/api/test-orders/3/predictions").status_code == 404
+    features = model_client.get("/api/test-orders/5/predictions").json()["features"]
+
+    assert {feature["name"] for feature in features if feature["model_input"]} == set(COLUMNS)
+
+
+def test_unknown_test_orders_are_not_found(trained_client) -> None:
+    model_client, _ = trained_client
+
     assert model_client.get("/api/test-orders/99/predictions").status_code == 404
 
 

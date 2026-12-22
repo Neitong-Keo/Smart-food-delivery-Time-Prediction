@@ -175,14 +175,14 @@ Add `"model_id": "decision_tree"` to predict with a specific model. The response
 }
 ```
 
-Each prediction also has `similar_mae`: the model's mean absolute error on the 300 test orders most like this one, and the response gives that count in `similar_orders`. Numbers count by their difference (3 km of road distance, 2 hours, 0.3 rating points, one vehicle score or extra order equals one unit), and each different category adds one. The demo ranks models by it, so the ranking follows the order. It needs `test_predictions.csv` beside the models, with the model inputs, which training writes; without it both fields are null.
+Each prediction also has `similar_mae`: the model's mean absolute error on the 300 test orders most like this one, and the response gives that count in `similar_orders`. Numbers count by their difference (3 km of road distance, 2 hours, 0.3 rating points, one vehicle score or extra order equals one unit), and each different category adds one. Ranking models by it makes the ranking follow the order. It needs `test_predictions.csv` beside the models, with the model inputs, which training writes; without it both fields are null.
 
 A model that couldn't load has a null prediction and a `detail`. The request fails with HTTP 503 only when no model can predict. In demo mode, both endpoints serve a single `demo` model.
 
 **Test orders:** the same `test_predictions.csv` backs the app's **Test orders** page, which checks the models against real delivery times.
 
-- `GET /api/test-orders?count=12&seed=0` returns a random pick of test orders with every input recorded (5,136 of the 5,463). The same seed returns the same orders.
-- `GET /api/test-orders/{index}/predictions` runs every model on that order now, from the saved pipelines, and returns each `predicted_minutes` (unrounded) and `error_minutes`: predicted minus real, so positive means the model said longer. The predictions match the ones training recorded in the CSV.
+- `GET /api/test-orders?page=1&page_size=100` returns a page of all 5,463 test orders, oldest first. `search` matches the order ID, area type, weather or traffic. An input the dataset doesn't have is null.
+- `GET /api/test-orders/{index}/predictions` runs every model on that order now, from the saved pipelines, and returns each `predicted_minutes` (unrounded) and `error_minutes`: predicted minus real, so positive means the model said longer. The predictions match the ones training recorded in the CSV. `features` lists every dataset column for the order and marks the model inputs. The other columns come from `dataset_with_routes.parquet`; if it isn't the file the models were trained on, only the model inputs are listed.
 
 Without the CSV, as in demo mode, both return HTTP 503.
 

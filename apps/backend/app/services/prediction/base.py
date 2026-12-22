@@ -1,7 +1,7 @@
 """Interface shared by the demo predictor and the trained model."""
 
 from collections.abc import Sequence
-from typing import Protocol
+from typing import Any, Protocol
 
 from app.schemas.prediction import ModelAvailability
 from app.services.prediction.features import DeliveryFeatures
@@ -19,3 +19,7 @@ class Predictor(Protocol):
     feature_columns: Sequence[str]
 
     def predict(self, features: DeliveryFeatures) -> float: ...
+
+    def predict_inputs(self, inputs: dict[str, Any]) -> float:
+        """Predict from raw column values, any of which may be None."""
+        ...

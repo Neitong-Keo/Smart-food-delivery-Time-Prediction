@@ -1,6 +1,5 @@
 import type {
   ModelList,
-  PredictionComparison,
   PredictionRequest,
   PredictionResponse,
 } from "@/types/prediction";
@@ -49,28 +48,6 @@ export async function predictWithMock(
     model_status: "demo",
     model_id: MOCK_MODEL.id,
     model_name: MOCK_MODEL.name,
-    warnings: [],
-  };
-}
-
-export async function compareWithMock(
-  request: PredictionRequest,
-  signal?: AbortSignal,
-): Promise<PredictionComparison> {
-  await wait(signal);
-  return {
-    model_status: "demo",
-    selected_model_id: MOCK_MODEL.id,
-    predictions: [
-      {
-        model_id: MOCK_MODEL.id,
-        model_name: MOCK_MODEL.name,
-        selected: true,
-        predicted_delivery_time_minutes: mockMinutes(request),
-        detail: null,
-        test_mae: null,
-      },
-    ],
     warnings: [],
   };
 }

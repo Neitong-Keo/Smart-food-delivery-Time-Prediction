@@ -143,7 +143,8 @@ def _column_type(source: DatasetSource, name: str, values: pd.Series) -> ColumnT
     return "text"
 
 
-def _cell(value: Any) -> Cell:
+def to_cell(value: Any) -> Cell:
+    """A dataset value as plain JSON, with None for anything missing."""
     if value is None or value is pd.NA or value is pd.NaT:
         return None
     if isinstance(value, pd.Timestamp):
@@ -262,7 +263,7 @@ class DatasetTables:
         page = min(page, page_count)
         selected = index[(page - 1) * page_size : page * page_size]
         rows = [
-            [_cell(value) for value in row]
+            [to_cell(value) for value in row]
             for row in table.frame.iloc[selected].itertuples(index=False, name=None)
         ]
         return DatasetPage(

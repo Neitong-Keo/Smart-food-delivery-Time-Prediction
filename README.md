@@ -1,8 +1,9 @@
 # Smart Food Delivery Time Prediction
 
-A food delivery web app that estimates how long an order will take, in two parts:
+A food delivery web app that estimates how long an order will take, in three parts:
 
-- **Demo**: choose a Bengaluru restaurant, drop a pin on the map, pick when the order is placed, set the assigned rider, and compare five models.
+- **Demo**: choose a Bengaluru restaurant, drop a pin on the map, pick when the order is placed, set the assigned rider, and get one estimated delivery time.
+- **Test orders**: browse every order in the test set and see how close each of the five models comes to its actual delivery time.
 - **Technical**: a report that walks through the [Zomato delivery dataset](https://www.kaggle.com/datasets/saurabhbadole/zomato-delivery-operations-analytics-dataset), the exploratory analysis, outliers and cleaning, the data split, training and evaluation.
 
 The repository also contains the Python workflow that prepares the data and trains the models.
@@ -68,10 +69,9 @@ Open [http://localhost:3600](http://localhost:3600), then:
 1. Select **Start demo** and choose a restaurant.
 2. Search for an address or click the map. Drag the pin to adjust it. The map stays inside the Bengaluru delivery area from the dataset.
 3. Select **Confirm delivery location**.
-4. Choose the order time (now, or a day and time in the restaurant's time zone), and under **Assigned rider** set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. All five models run once, with the order and the rider together, as soon as the route is ready, and again whenever a setting changes.
-5. The table ranks the models by accuracy: each one's average error on the 300 test orders most like this order. The top model's prediction is the headline number.
-6. Open **Test orders** to check the models against real results. It lists orders from the test set, which no model was trained or tuned on. Pick one and every model predicts it live, next to its real delivery time; **Check all 10** runs the whole list and keeps a tally of each model's average miss.
-7. Open **Technical** for the report, or **Prediction history** in the footer for past predictions.
+4. Choose the order time (now, or a day and time in the restaurant's time zone), and under **Assigned rider** set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. The estimate appears as soon as the route is ready and updates whenever a setting changes. It comes from the selected model, XGBoost.
+5. Open **Test orders** to check the models against real results. It lists all 5,463 orders in the test set, which no model was trained or tuned on. Click one to see its map and road distance, every feature with the model inputs highlighted, and the five models ranked by how close their live predictions are to the actual time.
+6. Open **Technical** for the report, or **Prediction history** in the footer for past predictions.
 
 Press `Ctrl+C` in each terminal to stop the app.
 
@@ -219,6 +219,8 @@ The map services are free, need no accounts, and are shared public servers with 
 | POST /api/predict/preview | The exact model inputs and any range warnings |
 | POST /api/predict | Predict a delivery time. Add `model_id` to choose a model |
 | POST /api/predict/compare | Every model's prediction for one order |
+| [GET /api/test-orders](http://localhost:8600/api/test-orders) | One page of the test orders, with `page`, `page_size` and `search`. Needs the trained models |
+| GET /api/test-orders/{index}/predictions | One test order's features and every model's live prediction |
 | [GET /api/models](http://localhost:8600/api/models) | Models the API serves, with validation and test scores |
 | [GET /api/dataset](http://localhost:8600/api/dataset) | One page of the cleaned or raw dataset, with `page`, `page_size`, `sort`, `order`, `search` and filters |
 | GET /api/dataset/download | Every matching dataset row as CSV |

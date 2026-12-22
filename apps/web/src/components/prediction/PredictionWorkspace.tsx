@@ -15,13 +15,12 @@ import { DEFAULT_RIDER, RiderControls } from "@/components/prediction/RiderContr
 import { Notice } from "@/components/ui/Notice";
 import { useDeliveryDraft, type DeliveryDraft } from "@/hooks/use-delivery-draft";
 import { useDeliveryRoute } from "@/hooks/use-delivery-route";
-import { useLiveComparison, shownResult } from "@/hooks/use-live-comparison";
+import { shownResult, useLivePrediction } from "@/hooks/use-live-prediction";
 import { useMapEngine } from "@/hooks/use-map-engine";
 import { usePredictionPreview } from "@/hooks/use-prediction-preview";
 import { useRestaurant } from "@/hooks/use-restaurants";
 import { formatKm, toLocalIsoString } from "@/lib/format";
 import { buildPredictionRequest } from "@/lib/prediction-request";
-import { rankPredictions } from "@/lib/rank-models";
 import { historyRepository } from "@/services/history/history.repository";
 import type { AssignedRider } from "@/types/prediction";
 
@@ -69,8 +68,7 @@ export function PredictionWorkspace() {
         : null,
     [restaurant, location, route, routeReady, isBlocked, draft.isFestival, placedAt],
   );
-  // One call: every model uses the order and the assigned rider together.
-  const active = useLiveComparison(request, rider);
+  const active = useLivePrediction(request, rider);
 
   // Any change makes a saved result stale, so it can be saved again.
   const activeKey = JSON.stringify({ request, rider });
@@ -126,8 +124,7 @@ export function PredictionWorkspace() {
   const city = typeof preview?.model_input.City === "string" ? preview.model_input.City : null;
 
   const save = async () => {
-    const best = result ? rankPredictions(result.predictions)[0] : null;
-    if (!result || !route || !best?.predicted_delivery_time_minutes) return;
+    if (!result || !route) return;
     setSaveState("saving");
     try {
       await historyRepository.add({
@@ -137,9 +134,8 @@ export function PredictionWorkspace() {
         destination: location.address,
         distanceKm: route.distanceKm,
         mapsDurationMinutes: route.durationMinutes,
-        predictedMinutes: best.predicted_delivery_time_minutes,
+        predictedMinutes: result.predicted_delivery_time_minutes,
         modelStatus: result.model_status,
-        modelName: result.predictions.length > 1 ? best.model_name : undefined,
         outsideTrainingRange: result.warnings.length > 0,
       });
       setSaveState("saved");

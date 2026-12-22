@@ -91,6 +91,8 @@ export interface DeliveryMapController {
 interface DeliveryMapOptions {
   center: LatLng;
   interactive: boolean;
+  /** Lift the delivery-area limits, for orders in other cities. */
+  anywhere?: boolean;
   signal: AbortSignal;
   onPick: (point: LatLng, source: "map" | "drag") => void;
   /** Called when a click or drag lands outside the delivery area and is ignored. */
@@ -122,7 +124,7 @@ const routeGeometry = (path: LatLng[]): GeoJSON.Feature<GeoJSON.LineString> => (
 /** Create a map and return a small controller, keeping MapLibre objects out of React. */
 export async function createDeliveryMap(
   element: HTMLElement,
-  { center, interactive, signal, onPick, onOutside }: DeliveryMapOptions,
+  { center, interactive, anywhere = false, signal, onPick, onOutside }: DeliveryMapOptions,
 ): Promise<DeliveryMapController | null> {
   const [maplibre, style] = await Promise.all([loadEngine(), loadStyle(currentTheme())]);
   if (signal.aborted) return null;
@@ -133,8 +135,7 @@ export async function createDeliveryMap(
     center: [center.lng, center.lat],
     zoom: 13.5,
     // Keep the view on the area the model learned from. Panning and zooming stop at its edge.
-    maxBounds: DELIVERY_AREA_BOUNDS,
-    minZoom: DELIVERY_MAP_MIN_ZOOM,
+    ...(anywhere ? {} : { maxBounds: DELIVERY_AREA_BOUNDS, minZoom: DELIVERY_MAP_MIN_ZOOM }),
     attributionControl: { compact: true },
     dragRotate: false,
     pitchWithRotate: false,

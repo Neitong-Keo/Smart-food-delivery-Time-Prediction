@@ -2,10 +2,8 @@ import { isValidLatLng } from "@/lib/geo";
 import type {
   ModelInfo,
   ModelList,
-  ModelPrediction,
   ModelScores,
   ModelSummary,
-  PredictionComparison,
   PredictionIssue,
   PredictionPreview,
   PredictionRequest,
@@ -127,47 +125,6 @@ export function parseModelList(value: unknown): ModelList {
     throw new Error("The selected model is missing from the list.");
   }
   return { selected_model_id: value.selected_model_id, models };
-}
-
-function parseModelPrediction(value: unknown): ModelPrediction {
-  if (
-    !isRecord(value) ||
-    !isNonEmptyString(value.model_id) ||
-    !isNonEmptyString(value.model_name) ||
-    typeof value.selected !== "boolean" ||
-    !(value.predicted_delivery_time_minutes === null ||
-      (isFiniteNumber(value.predicted_delivery_time_minutes) && value.predicted_delivery_time_minutes > 0))
-  ) {
-    throw new Error("Invalid model prediction.");
-  }
-  return {
-    model_id: value.model_id,
-    model_name: value.model_name,
-    selected: value.selected,
-    predicted_delivery_time_minutes: value.predicted_delivery_time_minutes as number | null,
-    detail: typeof value.detail === "string" ? value.detail : null,
-    test_mae: isFiniteNumber(value.test_mae) ? value.test_mae : null,
-    similar_mae: isFiniteNumber(value.similar_mae) ? value.similar_mae : null,
-  };
-}
-
-export function parsePredictionComparison(value: unknown): PredictionComparison {
-  if (
-    !isRecord(value) ||
-    (value.model_status !== "demo" && value.model_status !== "live") ||
-    !isNonEmptyString(value.selected_model_id) ||
-    !Array.isArray(value.predictions) ||
-    value.predictions.length === 0
-  ) {
-    throw new Error("Invalid prediction comparison.");
-  }
-  return {
-    model_status: value.model_status,
-    selected_model_id: value.selected_model_id,
-    predictions: value.predictions.map(parseModelPrediction),
-    warnings: Array.isArray(value.warnings) ? value.warnings.filter(isIssue) : [],
-    similar_orders: isFiniteNumber(value.similar_orders) ? value.similar_orders : null,
-  };
 }
 
 export function parsePredictionPreview(value: unknown): PredictionPreview {

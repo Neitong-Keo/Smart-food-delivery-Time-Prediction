@@ -8,15 +8,17 @@ import { SchematicMap } from "@/components/maps/SchematicMap";
 import { useDocumentTheme } from "@/hooks/use-document-theme";
 import type { MapEngineState } from "@/hooks/use-map-engine";
 import { createDeliveryMap, type DeliveryMapController } from "@/services/maps/map.service";
-import type { DeliveryLocation, LatLng, RouteSummary } from "@/types/location";
+import type { LatLng, RouteSummary } from "@/types/location";
 import type { Restaurant } from "@/types/restaurant";
 
 interface DeliveryMapProps {
   engine: MapEngineState;
-  restaurant: Restaurant;
-  location: DeliveryLocation | null;
+  restaurant: Pick<Restaurant, "name" | "latitude" | "longitude">;
+  location: LatLng | null;
   route: RouteSummary | null;
   interactive?: boolean;
+  /** Show places outside the demo's delivery area. */
+  anywhere?: boolean;
   onPick?: (point: LatLng, source: "map" | "drag") => void;
   /** Called when a click or drag outside the delivery area is ignored. */
   onOutside?: () => void;
@@ -28,6 +30,7 @@ export function DeliveryMap({
   location,
   route,
   interactive = false,
+  anywhere = false,
   onPick,
   onOutside,
 }: DeliveryMapProps) {
@@ -49,6 +52,7 @@ export function DeliveryMap({
       location={location}
       route={route}
       interactive={interactive}
+      anywhere={anywhere}
       onPick={onPick}
       onOutside={onOutside}
       onFailure={() => setFailed(true)}
@@ -63,6 +67,7 @@ function MapCanvas({
   location,
   route,
   interactive = false,
+  anywhere = false,
   onPick,
   onOutside,
   onFailure,
@@ -86,6 +91,7 @@ function MapCanvas({
     createDeliveryMap(element.current, {
       center: { lat: restaurantLat, lng: restaurantLng },
       interactive,
+      anywhere,
       signal: abort.signal,
       onPick: (point, source) => latestPick.current?.(point, source),
       onOutside: () => latestOutside.current?.(),
