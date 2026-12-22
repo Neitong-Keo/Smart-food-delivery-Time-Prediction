@@ -21,10 +21,10 @@ def test_lists_restaurants_with_coordinates_and_filters() -> None:
     assert len({item["id"] for item in body["items"]}) == body["total"]
 
 
-def test_every_restaurant_offers_three_different_dishes() -> None:
+def test_every_restaurant_offers_one_dish_of_each_kind() -> None:
     items = client.get("/api/restaurants").json()["items"]
 
-    assert all(len({dish["id"] for dish in item["menu"]}) == len(item["menu"]) == 3 for item in items)
+    assert all([dish["kind"] for dish in item["menu"]] == ["snack", "meal", "drinks"] for item in items)
 
 
 def test_search_is_case_insensitive_and_keeps_all_cuisines() -> None:

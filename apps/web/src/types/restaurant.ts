@@ -1,5 +1,10 @@
+/** Order types from the dataset (`Type_of_order`), as the menu shows them. */
+export const DISH_KINDS = { snack: "Snack", meal: "Meal", drinks: "Drink", buffet: "Buffet" } as const;
+export type DishKind = keyof typeof DISH_KINDS;
+
 export interface Dish {
   id: string;
+  kind: DishKind;
   name: string;
   description: string;
   image_url: string | null;

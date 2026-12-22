@@ -29,6 +29,7 @@ import { buildPredictionRequest } from "@/lib/prediction-request";
 import { historyRepository } from "@/services/history/history.repository";
 import type { LatLng } from "@/types/location";
 import type { AssignedRider } from "@/types/prediction";
+import { DISH_KINDS } from "@/types/restaurant";
 
 type OrderDetails = Partial<Pick<DeliveryDraft, "isFestival" | "orderPlacedAt">>;
 
@@ -63,11 +64,13 @@ export function PredictionWorkspace() {
   const [rider, setRider] = useState<AssignedRider>(DEFAULT_RIDER);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const now = useCurrentMinute();
+  const dish = restaurant?.menu.find((item) => item.id === draft.dishId);
+  const orderType = dish?.kind;
   const routeReady = routeStatus === "ready" && route !== null;
 
   const preview = usePredictionPreview(
-    restaurant && routeReady
-      ? { restaurant, location, route, isFestival: draft.isFestival, orderPlacedAt: draft.orderPlacedAt }
+    restaurant && orderType && routeReady
+      ? { restaurant, location, route, orderType, isFestival: draft.isFestival, orderPlacedAt: draft.orderPlacedAt }
       : null,
   );
   const isBlocked = preview?.can_predict === false;
@@ -75,10 +78,10 @@ export function PredictionWorkspace() {
 
   const request = useMemo(
     () =>
-      restaurant && route && routeReady && !isBlocked
-        ? buildPredictionRequest({ restaurant, location, route, isFestival: draft.isFestival }, placedAt)
+      restaurant && orderType && route && routeReady && !isBlocked
+        ? buildPredictionRequest({ restaurant, location, route, orderType, isFestival: draft.isFestival }, placedAt)
         : null,
-    [restaurant, location, route, routeReady, isBlocked, draft.isFestival, placedAt],
+    [restaurant, location, route, orderType, routeReady, isBlocked, draft.isFestival, placedAt],
   );
   const active = useLivePrediction(request, rider);
 
@@ -95,7 +98,6 @@ export function PredictionWorkspace() {
     );
   }
 
-  const dish = restaurant?.menu.find((item) => item.id === draft.dishId);
   const menuHref = `/restaurants/${encodeURIComponent(draft.restaurantId ?? "")}`;
 
   if (!draft.restaurantId || (restaurant && !dish)) {
@@ -175,7 +177,7 @@ export function PredictionWorkspace() {
               <RestaurantImage src={dish.image_url} alt="" className="origin-photo" size={56} />
               <div className="origin-copy">
                 <p className="origin-name">{dish.name}</p>
-                <p className="origin-address">from {restaurant.name}</p>
+                <p className="origin-address">{DISH_KINDS[dish.kind]} from {restaurant.name}</p>
               </div>
               <Link href={menuHref} className="text-link">
                 Change
@@ -252,7 +254,7 @@ export function PredictionWorkspace() {
           </details>
 
           <p className="map-hint">
-            The dish doesn&apos;t change the estimate. In the data, snacks, meals, drinks and buffets
+            The kind of dish doesn&apos;t change the estimate. In the data, snacks, meals, drinks and buffets
             all took about the same time.
           </p>
 

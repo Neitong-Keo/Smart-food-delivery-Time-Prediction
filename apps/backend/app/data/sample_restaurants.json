@@ -12,22 +12,25 @@
     "time_zone": "Asia/Kolkata",
     "menu": [
       {
+        "id": "medu-vada",
+        "kind": "snack",
+        "name": "Medu vada",
+        "description": "Crisp lentil doughnuts with coconut chutney",
+        "image_url": "/images/dishes/medu-vada.jpg"
+      },
+      {
         "id": "masala-dosa",
+        "kind": "meal",
         "name": "Masala dosa",
         "description": "Crisp rice crepe with potato filling and chutneys",
         "image_url": "/images/dishes/masala-dosa.jpg"
       },
       {
-        "id": "idli-sambar",
-        "name": "Idli sambar",
-        "description": "Steamed rice cakes with lentil stew",
-        "image_url": "/images/dishes/idli-sambar.jpg"
-      },
-      {
-        "id": "medu-vada",
-        "name": "Medu vada",
-        "description": "Crisp lentil doughnuts with coconut chutney",
-        "image_url": "/images/dishes/medu-vada.jpg"
+        "id": "filter-coffee",
+        "kind": "drinks",
+        "name": "Filter coffee",
+        "description": "South Indian coffee with frothed milk",
+        "image_url": "/images/dishes/filter-coffee.jpg"
       }
     ]
   },
@@ -44,22 +47,25 @@
     "time_zone": "Asia/Kolkata",
     "menu": [
       {
+        "id": "samosa",
+        "kind": "snack",
+        "name": "Samosa",
+        "description": "Fried pastry with a spiced filling",
+        "image_url": "/images/dishes/samosa.jpg"
+      },
+      {
         "id": "chicken-biryani",
+        "kind": "meal",
         "name": "Hyderabadi chicken biryani",
         "description": "Spiced basmati rice with chicken",
         "image_url": "/images/dishes/chicken-biryani.jpg"
       },
       {
-        "id": "veg-biryani",
-        "name": "Vegetable biryani",
-        "description": "Spiced basmati rice with vegetables",
-        "image_url": "/images/dishes/veg-biryani.jpg"
-      },
-      {
-        "id": "gulab-jamun",
-        "name": "Gulab jamun",
-        "description": "Milk dumplings in rose syrup",
-        "image_url": "/images/dishes/gulab-jamun.jpg"
+        "id": "salted-lassi",
+        "kind": "drinks",
+        "name": "Salted lassi",
+        "description": "Chilled yogurt drink with cumin",
+        "image_url": "/images/dishes/salted-lassi.jpg"
       }
     ]
   },
@@ -76,22 +82,25 @@
     "time_zone": "Asia/Kolkata",
     "menu": [
       {
-        "id": "idli-sambar",
-        "name": "Idli sambar",
-        "description": "Steamed rice cakes with lentil stew",
-        "image_url": "/images/dishes/idli-sambar.jpg"
-      },
-      {
         "id": "medu-vada",
+        "kind": "snack",
         "name": "Medu vada",
         "description": "Crisp lentil doughnuts with coconut chutney",
         "image_url": "/images/dishes/medu-vada.jpg"
       },
       {
-        "id": "bisi-bele-bath",
-        "name": "Bisi bele bath",
-        "description": "Karnataka rice and lentils with vegetables",
-        "image_url": "/images/dishes/bisi-bele-bath.jpg"
+        "id": "idli-sambar",
+        "kind": "meal",
+        "name": "Idli sambar",
+        "description": "Steamed rice cakes with lentil stew",
+        "image_url": "/images/dishes/idli-sambar.jpg"
+      },
+      {
+        "id": "filter-coffee",
+        "kind": "drinks",
+        "name": "Filter coffee",
+        "description": "South Indian coffee with frothed milk",
+        "image_url": "/images/dishes/filter-coffee.jpg"
       }
     ]
   },
@@ -108,22 +117,25 @@
     "time_zone": "Asia/Kolkata",
     "menu": [
       {
-        "id": "tandoori-chicken",
-        "name": "Tandoori chicken",
-        "description": "Yogurt-marinated chicken from the clay oven",
-        "image_url": "/images/dishes/tandoori-chicken.jpg"
-      },
-      {
         "id": "paneer-tikka",
+        "kind": "snack",
         "name": "Paneer tikka",
         "description": "Grilled cottage cheese with peppers",
         "image_url": "/images/dishes/paneer-tikka.jpg"
       },
       {
-        "id": "butter-chicken",
-        "name": "Butter chicken",
-        "description": "Chicken in a creamy tomato gravy",
-        "image_url": "/images/dishes/butter-chicken.jpg"
+        "id": "tandoori-chicken",
+        "kind": "meal",
+        "name": "Tandoori chicken",
+        "description": "Yogurt-marinated chicken from the clay oven",
+        "image_url": "/images/dishes/tandoori-chicken.jpg"
+      },
+      {
+        "id": "mint-lassi",
+        "kind": "drinks",
+        "name": "Mint lassi",
+        "description": "Chilled yogurt drink with fresh mint",
+        "image_url": "/images/dishes/mint-lassi.jpg"
       }
     ]
   },
@@ -140,22 +152,25 @@
     "time_zone": "Asia/Kolkata",
     "menu": [
       {
+        "id": "samosa",
+        "kind": "snack",
+        "name": "Samosa",
+        "description": "Fried pastry with a spiced filling",
+        "image_url": "/images/dishes/samosa.jpg"
+      },
+      {
         "id": "butter-chicken",
+        "kind": "meal",
         "name": "Butter chicken",
         "description": "Chicken in a creamy tomato gravy",
         "image_url": "/images/dishes/butter-chicken.jpg"
       },
       {
-        "id": "dal-makhani",
-        "name": "Dal makhani",
-        "description": "Slow-cooked black lentils with butter",
-        "image_url": "/images/dishes/dal-makhani.jpg"
-      },
-      {
-        "id": "palak-paneer",
-        "name": "Palak paneer",
-        "description": "Cottage cheese in spinach gravy",
-        "image_url": "/images/dishes/palak-paneer.jpg"
+        "id": "salted-lassi",
+        "kind": "drinks",
+        "name": "Salted lassi",
+        "description": "Chilled yogurt drink with cumin",
+        "image_url": "/images/dishes/salted-lassi.jpg"
       }
     ]
   },
@@ -173,21 +188,24 @@
     "menu": [
       {
         "id": "pani-puri",
+        "kind": "snack",
         "name": "Pani puri",
         "description": "Crisp shells with potato and spiced water",
         "image_url": "/images/dishes/pani-puri.jpg"
       },
       {
-        "id": "samosa",
-        "name": "Samosa",
-        "description": "Fried pastry with a spiced filling",
-        "image_url": "/images/dishes/samosa.jpg"
-      },
-      {
         "id": "pav-bhaji",
+        "kind": "meal",
         "name": "Pav bhaji",
         "description": "Buttery vegetable mash with soft rolls",
         "image_url": "/images/dishes/pav-bhaji.jpg"
+      },
+      {
+        "id": "masala-chai",
+        "kind": "drinks",
+        "name": "Masala chai",
+        "description": "Milk tea with ginger and cardamom",
+        "image_url": "/images/dishes/masala-chai.jpg"
       }
     ]
   },
@@ -204,22 +222,25 @@
     "time_zone": "Asia/Kolkata",
     "menu": [
       {
+        "id": "gulab-jamun",
+        "kind": "snack",
+        "name": "Gulab jamun",
+        "description": "Milk dumplings in rose syrup",
+        "image_url": "/images/dishes/gulab-jamun.jpg"
+      },
+      {
         "id": "veg-thali",
+        "kind": "meal",
         "name": "Vegetarian thali",
         "description": "Curries, rice, bread and yogurt on one plate",
         "image_url": "/images/dishes/veg-thali.jpg"
       },
       {
-        "id": "palak-paneer",
-        "name": "Palak paneer",
-        "description": "Cottage cheese in spinach gravy",
-        "image_url": "/images/dishes/palak-paneer.jpg"
-      },
-      {
-        "id": "gulab-jamun",
-        "name": "Gulab jamun",
-        "description": "Milk dumplings in rose syrup",
-        "image_url": "/images/dishes/gulab-jamun.jpg"
+        "id": "mint-lassi",
+        "kind": "drinks",
+        "name": "Mint lassi",
+        "description": "Chilled yogurt drink with fresh mint",
+        "image_url": "/images/dishes/mint-lassi.jpg"
       }
     ]
   },
@@ -237,21 +258,24 @@
     "menu": [
       {
         "id": "vada-pav",
+        "kind": "snack",
         "name": "Vada pav",
         "description": "Potato fritter in a bread roll",
         "image_url": "/images/dishes/vada-pav.jpg"
       },
       {
         "id": "pav-bhaji",
+        "kind": "meal",
         "name": "Pav bhaji",
         "description": "Buttery vegetable mash with soft rolls",
         "image_url": "/images/dishes/pav-bhaji.jpg"
       },
       {
-        "id": "samosa",
-        "name": "Samosa",
-        "description": "Fried pastry with a spiced filling",
-        "image_url": "/images/dishes/samosa.jpg"
+        "id": "masala-chai",
+        "kind": "drinks",
+        "name": "Masala chai",
+        "description": "Milk tea with ginger and cardamom",
+        "image_url": "/images/dishes/masala-chai.jpg"
       }
     ]
   },
@@ -268,22 +292,25 @@
     "time_zone": "Asia/Kolkata",
     "menu": [
       {
+        "id": "jalebi",
+        "kind": "snack",
+        "name": "Jalebi",
+        "description": "Fried spirals soaked in syrup",
+        "image_url": "/images/dishes/jalebi.jpg"
+      },
+      {
         "id": "chole-bhature",
+        "kind": "meal",
         "name": "Chole bhature",
         "description": "Spiced chickpeas with fried bread",
         "image_url": "/images/dishes/chole-bhature.jpg"
       },
       {
-        "id": "samosa",
-        "name": "Samosa",
-        "description": "Fried pastry with a spiced filling",
-        "image_url": "/images/dishes/samosa.jpg"
-      },
-      {
-        "id": "jalebi",
-        "name": "Jalebi",
-        "description": "Fried spirals soaked in syrup",
-        "image_url": "/images/dishes/jalebi.jpg"
+        "id": "salted-lassi",
+        "kind": "drinks",
+        "name": "Salted lassi",
+        "description": "Chilled yogurt drink with cumin",
+        "image_url": "/images/dishes/salted-lassi.jpg"
       }
     ]
   },
@@ -301,21 +328,24 @@
     "menu": [
       {
         "id": "paneer-tikka",
+        "kind": "snack",
         "name": "Paneer tikka",
         "description": "Grilled cottage cheese with peppers",
         "image_url": "/images/dishes/paneer-tikka.jpg"
       },
       {
-        "id": "tandoori-chicken",
-        "name": "Tandoori chicken",
-        "description": "Yogurt-marinated chicken from the clay oven",
-        "image_url": "/images/dishes/tandoori-chicken.jpg"
-      },
-      {
         "id": "dal-makhani",
+        "kind": "meal",
         "name": "Dal makhani",
         "description": "Slow-cooked black lentils with butter",
         "image_url": "/images/dishes/dal-makhani.jpg"
+      },
+      {
+        "id": "mint-lassi",
+        "kind": "drinks",
+        "name": "Mint lassi",
+        "description": "Chilled yogurt drink with fresh mint",
+        "image_url": "/images/dishes/mint-lassi.jpg"
       }
     ]
   },
@@ -332,22 +362,25 @@
     "time_zone": "Asia/Kolkata",
     "menu": [
       {
+        "id": "samosa",
+        "kind": "snack",
+        "name": "Samosa",
+        "description": "Fried pastry with a spiced filling",
+        "image_url": "/images/dishes/samosa.jpg"
+      },
+      {
         "id": "palak-paneer",
+        "kind": "meal",
         "name": "Palak paneer",
         "description": "Cottage cheese in spinach gravy",
         "image_url": "/images/dishes/palak-paneer.jpg"
       },
       {
-        "id": "dal-makhani",
-        "name": "Dal makhani",
-        "description": "Slow-cooked black lentils with butter",
-        "image_url": "/images/dishes/dal-makhani.jpg"
-      },
-      {
-        "id": "veg-biryani",
-        "name": "Vegetable biryani",
-        "description": "Spiced basmati rice with vegetables",
-        "image_url": "/images/dishes/veg-biryani.jpg"
+        "id": "mint-lassi",
+        "kind": "drinks",
+        "name": "Mint lassi",
+        "description": "Chilled yogurt drink with fresh mint",
+        "image_url": "/images/dishes/mint-lassi.jpg"
       }
     ]
   },
@@ -364,22 +397,25 @@
     "time_zone": "Asia/Kolkata",
     "menu": [
       {
+        "id": "medu-vada",
+        "kind": "snack",
+        "name": "Medu vada",
+        "description": "Crisp lentil doughnuts with coconut chutney",
+        "image_url": "/images/dishes/medu-vada.jpg"
+      },
+      {
         "id": "bisi-bele-bath",
+        "kind": "meal",
         "name": "Bisi bele bath",
         "description": "Karnataka rice and lentils with vegetables",
         "image_url": "/images/dishes/bisi-bele-bath.jpg"
       },
       {
-        "id": "masala-dosa",
-        "name": "Masala dosa",
-        "description": "Crisp rice crepe with potato filling and chutneys",
-        "image_url": "/images/dishes/masala-dosa.jpg"
-      },
-      {
-        "id": "idli-sambar",
-        "name": "Idli sambar",
-        "description": "Steamed rice cakes with lentil stew",
-        "image_url": "/images/dishes/idli-sambar.jpg"
+        "id": "filter-coffee",
+        "kind": "drinks",
+        "name": "Filter coffee",
+        "description": "South Indian coffee with frothed milk",
+        "image_url": "/images/dishes/filter-coffee.jpg"
       }
     ]
   },
@@ -397,21 +433,24 @@
     "menu": [
       {
         "id": "gulab-jamun",
+        "kind": "snack",
         "name": "Gulab jamun",
         "description": "Milk dumplings in rose syrup",
         "image_url": "/images/dishes/gulab-jamun.jpg"
       },
       {
-        "id": "jalebi",
-        "name": "Jalebi",
-        "description": "Fried spirals soaked in syrup",
-        "image_url": "/images/dishes/jalebi.jpg"
+        "id": "chole-bhature",
+        "kind": "meal",
+        "name": "Chole bhature",
+        "description": "Spiced chickpeas with fried bread",
+        "image_url": "/images/dishes/chole-bhature.jpg"
       },
       {
-        "id": "samosa",
-        "name": "Samosa",
-        "description": "Fried pastry with a spiced filling",
-        "image_url": "/images/dishes/samosa.jpg"
+        "id": "thandai",
+        "kind": "drinks",
+        "name": "Thandai",
+        "description": "Cold spiced milk with nuts and saffron",
+        "image_url": "/images/dishes/thandai.jpg"
       }
     ]
   }

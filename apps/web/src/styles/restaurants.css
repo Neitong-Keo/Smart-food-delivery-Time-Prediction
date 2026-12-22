@@ -236,6 +236,12 @@
   outline-offset: 5px;
 }
 
+.dish-kind {
+  color: var(--color-accent-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
 .dish-name {
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);

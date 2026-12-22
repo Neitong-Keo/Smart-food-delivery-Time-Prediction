@@ -1,3 +1,5 @@
+import type { DishKind } from "@/types/restaurant";
+
 export type ModelStatus = "demo" | "live";
 export type ModelAvailability = ModelStatus | "unavailable";
 
@@ -30,6 +32,8 @@ export interface PredictionRequest {
   road_distance_km: number;
   /** Drive time from the routing service, without live traffic. */
   route_duration_minutes: number;
+  /** Recorded with the order. The models don't use it. */
+  order_type?: DishKind;
   is_festival: boolean;
   order_placed_at: string;
   /** Model to predict with. The API uses its selected model when this is left out. */

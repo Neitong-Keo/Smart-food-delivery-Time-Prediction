@@ -5,6 +5,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.schemas.prediction import OrderType
+
 # Labels produced by the dataset cleaning step for the model's `City` feature.
 CityType = Literal["Metropolitan", "Urban", "Semi-Urban"]
 
@@ -13,6 +15,7 @@ class Dish(BaseModel):
     """One menu item. The model doesn't use it: order type had no effect on delivery time."""
 
     id: str = Field(min_length=1)
+    kind: OrderType
     name: str = Field(min_length=1)
     description: str = Field(min_length=1)
     image_url: str | None = None

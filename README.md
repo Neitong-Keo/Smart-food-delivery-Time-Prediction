@@ -2,7 +2,7 @@
 
 A food delivery web app that estimates how long an order will take, in three parts:
 
-- **Demo**: choose a Bengaluru restaurant, pick one of its three Indian dishes, and get one estimated delivery time. The address, order time and trip conditions start with defaults you can change.
+- **Demo**: choose a Bengaluru restaurant, pick an Indian snack, meal or drink, and get one estimated delivery time. The address, order time and trip conditions start with defaults you can change.
 - **Test orders**: browse every order in the test set and see how close each of the five models comes to its actual delivery time.
 - **Technical**: a report that walks through the [Zomato delivery dataset](https://www.kaggle.com/datasets/saurabhbadole/zomato-delivery-operations-analytics-dataset), the exploratory analysis, outliers and cleaning, the data split, training and evaluation.
 
@@ -67,7 +67,7 @@ npm.cmd run dev
 Open [http://localhost:3600](http://localhost:3600), then:
 
 1. Select **Start demo** and choose a restaurant.
-2. Choose one of its three dishes, then select **Predict delivery time**. The dish doesn't change the estimate, because order type had no effect on delivery time in the data.
+2. Choose its snack, meal or drink, then select **Predict delivery time**. The dish doesn't change the estimate, because order type had no effect on delivery time in the data.
 3. The estimate uses a sample Bengaluru address. To change it, search for an address, click the map or drag the pin. The map stays inside the Bengaluru delivery area from the dataset.
 4. Open **Trip conditions** to choose the order time (now, or a day and time in the restaurant's time zone), and under **Assigned rider** set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. The estimate appears as soon as the route is ready and updates whenever a setting changes. It comes from the selected model, XGBoost.
 5. Open **Test orders** to check the models against real results. It lists all 5,463 orders in the test set, which no model was trained or tuned on. Click one to see its map and road distance, the input data given to the models, and the five models ranked by how close their live predictions are to the actual time. **Overall ranking** ranks the models over the whole test set.

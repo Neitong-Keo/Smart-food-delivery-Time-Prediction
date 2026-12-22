@@ -9,6 +9,7 @@ import { RestaurantImage } from "@/components/restaurants/RestaurantImage";
 import { Notice } from "@/components/ui/Notice";
 import { useDeliveryDraft } from "@/hooks/use-delivery-draft";
 import { useRestaurant } from "@/hooks/use-restaurants";
+import { DISH_KINDS } from "@/types/restaurant";
 
 /** One restaurant's menu. An order is a single dish. */
 export function DishPicker({ restaurantId }: { restaurantId: string }) {
@@ -60,7 +61,7 @@ export function DishPicker({ restaurantId }: { restaurantId: string }) {
       </p>
 
       <fieldset className="dish-options">
-        <legend>Choose one dish</legend>
+        <legend>Choose a snack, a meal or a drink</legend>
         <div className="dish-grid">
           {restaurant.menu.map((dish) => (
             <label key={dish.id} className="dish-card">
@@ -79,6 +80,7 @@ export function DishPicker({ restaurantId }: { restaurantId: string }) {
                   </span>
                 )}
               </span>
+              <span className="dish-kind">{DISH_KINDS[dish.kind]}</span>
               <span className="dish-name">{dish.name}</span>
               <span className="dish-description">{dish.description}</span>
             </label>

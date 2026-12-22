@@ -9,7 +9,7 @@ import type {
   PredictionRequest,
   PredictionResponse,
 } from "@/types/prediction";
-import type { Dish, Restaurant, RestaurantListResponse } from "@/types/restaurant";
+import { DISH_KINDS, type Dish, type Restaurant, type RestaurantListResponse } from "@/types/restaurant";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -24,6 +24,8 @@ const isNullableString = (value: unknown) => value === null || typeof value === 
 const isDish = (value: unknown): value is Dish =>
   isRecord(value) &&
   isNonEmptyString(value.id) &&
+  isNonEmptyString(value.kind) &&
+  Object.hasOwn(DISH_KINDS, value.kind) &&
   isNonEmptyString(value.name) &&
   isNonEmptyString(value.description) &&
   isNullableString(value.image_url);
