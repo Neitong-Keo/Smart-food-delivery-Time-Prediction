@@ -859,7 +859,47 @@
 
 /* Test orders: every order on the left; the chosen one's ranking, map and features on the right */
 .test-orders-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin-bottom: var(--space-5);
+}
+
+.ranking-dialog {
+  width: min(44rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.ranking-dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.ranking-dialog[open] {
+  animation: rise 240ms var(--ease-out);
+}
+
+.ranking-dialog-body {
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  overflow-x: auto;
+}
+
+.ranking-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.ranking-dialog-head h2 {
+  font-size: var(--text-xl);
 }
 
 .test-orders-header .page-heading {
@@ -1258,6 +1298,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ranking-dialog[open],
   .check-value,
   .predict-page .result-time {
     animation: none;

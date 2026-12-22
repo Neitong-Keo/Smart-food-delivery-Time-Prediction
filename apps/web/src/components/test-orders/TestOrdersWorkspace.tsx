@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Loader2, Search, TriangleAlert } from "lucid
 import { useEffect, useRef, useState } from "react";
 
 import { DeliveryMap } from "@/components/maps/DeliveryMap";
+import { OverallRanking } from "@/components/test-orders/OverallRanking";
 import { Notice } from "@/components/ui/Notice";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useMapEngine } from "@/hooks/use-map-engine";
@@ -87,6 +88,7 @@ export function TestOrdersWorkspace() {
     <div className="container page predict-page test-orders-page">
       <header className="test-orders-header">
         <h1 className="page-heading">Test orders</h1>
+        <OverallRanking orders={list?.test_orders ?? null} />
       </header>
 
       <div className="predict-layout">
@@ -233,9 +235,6 @@ function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: bo
                 <th scope="col" className="is-numeric">
                   Difference
                 </th>
-                <th scope="col" className="is-numeric">
-                  Avg error
-                </th>
               </tr>
             </thead>
             <tbody>
@@ -261,7 +260,6 @@ function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: bo
                       {diff(prediction.error_minutes)}
                     </span>
                   </td>
-                  <td className="is-numeric">{prediction.test_mae === null ? "—" : prediction.test_mae.toFixed(1)}</td>
                 </tr>
               ))}
             </tbody>
