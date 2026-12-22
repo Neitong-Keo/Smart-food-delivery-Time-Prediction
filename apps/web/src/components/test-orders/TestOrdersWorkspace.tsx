@@ -208,7 +208,7 @@ function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: bo
       <section className="result" aria-labelledby="test-order-result">
         <div className="result-headline">
           <h2 id="test-order-result" className="result-heading">
-            {orderName(order)}: actual time
+            Actual time
           </h2>
           <p className="result-time" key={order.index}>
             {order.actual_minutes}
@@ -218,7 +218,7 @@ function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: bo
 
         <div className="result-details">
           <table className="result-table check-table">
-            <caption>Model ranking for this order, closest first, in minutes</caption>
+            <caption>{orderName(order)}: models ranked by closest prediction, in minutes</caption>
             <thead>
               <tr>
                 <th scope="col" className="result-rank">

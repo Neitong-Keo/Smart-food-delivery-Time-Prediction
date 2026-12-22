@@ -1123,14 +1123,58 @@
     min-height: 0;
   }
 
-  /* The ranking reads first, with the actual time to its right. */
+  /* Two cards in the same columns as the map and inputs below: the ranking, then the actual time. */
+  .predict-page.test-orders-page .result,
+  .test-orders-page .test-order-detail {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    gap: var(--space-4);
+  }
+
   .predict-page.test-orders-page .result {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    align-items: stretch;
+    padding: 0;
+    background: none;
+  }
+
+  .test-orders-page .result-details {
     padding: var(--space-4) var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--color-inverse);
   }
 
   .test-orders-page .result-headline {
+    display: flex;
     order: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    border-radius: var(--radius-lg);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .test-orders-page .result-time {
+    margin-top: 0;
+    font-size: clamp(4.5rem, 7vw, 7rem);
+  }
+
+  /* One input per row, sharing the height of the map. */
+  .test-orders-page .test-order-inputs {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+    overflow-y: auto;
+  }
+
+  .test-orders-page .feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(min-content, 1fr);
+  }
+
+  .test-orders-page .feature-grid > div {
+    align-items: center;
+    padding-block: 2px;
+    font-size: var(--text-base);
   }
 
   .test-orders-page .check-table th,
