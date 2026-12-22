@@ -226,7 +226,7 @@ export function TestOrdersWorkspace() {
   );
 }
 
-/** The chosen order: its map and distance, every feature, then the models ranked by how close they were. */
+/** The chosen order: the models ranked by how close they were, then its map, distance and every feature. */
 function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: boolean }) {
   const { order, features } = check;
   const engine = useMapEngine();
@@ -238,48 +238,6 @@ function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: bo
 
   return (
     <>
-      <div className="test-order-detail">
-        <section className="test-order-map" aria-label="Map and distance">
-          <div className="test-order-map-canvas">
-            {origin ? (
-              <DeliveryMap
-                engine={engine}
-                restaurant={{ name: "Restaurant", latitude: origin.lat, longitude: origin.lng }}
-                location={destination}
-                route={route}
-                anywhere
-              />
-            ) : null}
-          </div>
-          <p className="test-order-distance">
-            <strong>{Number(order.inputs.road_distance_km).toFixed(1)} km</strong> by road
-            {failed && " · route line unavailable"}
-          </p>
-        </section>
-
-        <section className="config-card" aria-labelledby="order-features">
-          <h2 id="order-features" className="config-card-title">
-            {orderName(order)}
-            {isLoading && <Loader2 className="spin" size={16} aria-label="Loading the next order" />}
-          </h2>
-          <p className="feature-legend">
-            Highlighted: the {inputCount} features given to the models
-          </p>
-          <dl className="feature-grid">
-            {features.map((feature) => (
-              <div
-                key={feature.name}
-                className={feature.model_input ? "is-model-input" : undefined}
-                title={feature.description ?? undefined}
-              >
-                <dt>{FEATURE_LABELS[feature.name] ?? feature.name}</dt>
-                <dd>{featureValue(feature)}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      </div>
-
       <section className="result" aria-labelledby="test-order-result">
         <div className="result-headline">
           <h2 id="test-order-result" className="result-heading">
@@ -339,6 +297,48 @@ function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: bo
           )}
         </div>
       </section>
+
+      <div className="test-order-detail">
+        <section className="test-order-map" aria-label="Map and distance">
+          <div className="test-order-map-canvas">
+            {origin ? (
+              <DeliveryMap
+                engine={engine}
+                restaurant={{ name: "Restaurant", latitude: origin.lat, longitude: origin.lng }}
+                location={destination}
+                route={route}
+                anywhere
+              />
+            ) : null}
+          </div>
+          <p className="test-order-distance">
+            <strong>{Number(order.inputs.road_distance_km).toFixed(1)} km</strong> by road
+            {failed && " · route line unavailable"}
+          </p>
+        </section>
+
+        <section className="config-card" aria-labelledby="order-features">
+          <h2 id="order-features" className="config-card-title">
+            {orderName(order)}
+            {isLoading && <Loader2 className="spin" size={16} aria-label="Loading the next order" />}
+          </h2>
+          <p className="feature-legend">
+            Highlighted: the {inputCount} features given to the models
+          </p>
+          <dl className="feature-grid">
+            {features.map((feature) => (
+              <div
+                key={feature.name}
+                className={feature.model_input ? "is-model-input" : undefined}
+                title={feature.description ?? undefined}
+              >
+                <dt>{FEATURE_LABELS[feature.name] ?? feature.name}</dt>
+                <dd>{featureValue(feature)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
     </>
   );
 }

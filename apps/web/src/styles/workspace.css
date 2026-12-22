@@ -857,7 +857,7 @@
   opacity: 0.85;
 }
 
-/* Test orders: every order on the left; the chosen one's map, features and ranking on the right */
+/* Test orders: every order on the left; the chosen one's ranking, map and features on the right */
 .test-orders-header {
   margin-bottom: var(--space-5);
 }
