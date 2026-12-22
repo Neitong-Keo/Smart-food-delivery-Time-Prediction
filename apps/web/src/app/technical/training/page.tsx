@@ -13,26 +13,23 @@ import {
   parameterLabel,
   selectedModel,
 } from "@/lib/report";
-import type { ModelReportEntry } from "@/types/report";
+import type { ModelReportEntry, ParameterValue } from "@/types/report";
 
 export const metadata: Metadata = { title: "Features and training" };
 
 const GRIDS: Record<string, string> = {
   linear_regression: "Positive coefficients on or off: 2 settings.",
-  decision_tree: "Depth 3, 5 or 8 × min 20 or 80 orders per leaf: 6 combinations.",
-  random_forest: "Depth 8 or 16 × min 5 or 20 orders per leaf × 100 or 200 trees: 8 combinations.",
+  neural_network: "Hidden layers of 25 + 15 or 50 + 25 neurons × learning rate 0.001 or 0.01: 4 combinations.",
   xgboost: "Depth 3 or 5 × learning rate 0.03 or 0.1 × 150 or 300 trees: 8 combinations.",
 };
 
-// What each model adds over the one before it. The five form a ladder from the simplest answer to
-// the strongest common method for tables of data.
+// What each model brings to the comparison. After the baseline, each comes from a different family.
 const MODEL_ROLES: Record<string, string> = {
   median: "The reference point. Always answers the training median, so it shows whether the inputs help at all.",
   linear_regression:
     "The simplest model that uses the inputs. The EDA suggested it would fall short, because delivery time stops rising beyond about 17 km.",
-  decision_tree:
-    "Learns thresholds and combinations, like a long route in a jam, with questions a person can read. The building block of the next two.",
-  random_forest: "Averages many trees to cancel the noise a single deep tree memorises.",
+  neural_network:
+    "Two small layers of neurons that learn curves and combinations, like a long route in a jam. Shows what a weighted sum misses.",
   xgboost: "Trees that correct each other's errors. The standard strong choice for tables of data.",
 };
 
@@ -40,15 +37,11 @@ const MODEL_ROLES: Record<string, string> = {
 const NOT_USED: { name: string; why: string }[] = [
   {
     name: "Logistic regression",
-    why: "A classification model. It picks one of a fixed set of classes, but delivery time is a number of minutes. Linear regression is the same idea for numbers and is already one of the five.",
+    why: "A classification model. It picks one of a fixed set of classes, but delivery time is a number of minutes. Linear regression is the same idea for numbers and is already one of the four.",
   },
   {
     name: "Support vector machine",
     why: "Slow on tens of thousands of orders, especially with curved kernels. It also needs scaled inputs and careful kernel tuning, and is hard to explain.",
-  },
-  {
-    name: "Neural network",
-    why: "Best for images, sound and text, and needs lots of data, computing time and tuning. On tables of data this size, tree ensembles usually match or beat it.",
   },
   {
     name: "K-Means",
@@ -59,9 +52,13 @@ const NOT_USED: { name: string; why: string }[] = [
 // What each tuning setting controls.
 const SETTINGS: { name: string; meaning: string }[] = [
   { name: "Depth", meaning: "The most questions a tree may ask in a row. Deeper trees describe more detail but can learn noise." },
-  { name: "Min leaf", meaning: "The fewest training orders a leaf may hold. Larger leaves give smoother predictions." },
-  { name: "Trees", meaning: "How many trees a random forest averages, or how many correcting trees XGBoost adds." },
-  { name: "Learning rate", meaning: "The share of each correction XGBoost keeps. Small steps need more trees." },
+  { name: "Trees", meaning: "How many correcting trees XGBoost adds." },
+  {
+    name: "Learning rate",
+    meaning:
+      "The step size. For XGBoost, the share of each tree's correction it keeps. For the neural network, how far each update moves the weights.",
+  },
+  { name: "Hidden layers", meaning: "How many neurons the first and second hidden layers of the neural network have." },
   { name: "Positive coefficients", meaning: "Forces every linear regression weight to be zero or above." },
 ];
 
@@ -69,10 +66,8 @@ const SETTINGS: { name: string; meaning: string }[] = [
 const WHY_BEST: Record<string, string> = {
   linear_regression:
     "Some inputs shorten a delivery, such as a higher rider rating. A weight that must be positive cannot express that, so unrestricted weights win.",
-  decision_tree:
-    "Depth matters most. A depth-3 tree has at most 8 leaves, too few for the mix of traffic, weather, rider and distance. At depth 8, smaller leaves help a little.",
-  random_forest:
-    "Averaging cancels the noise each deep tree learns, so the forest can go deeper than a single tree. 100 and 200 trees score almost the same.",
+  neural_network:
+    "The larger learning rate wins with both sizes. Wider layers score almost the same, so the smaller network is enough.",
   xgboost:
     "Depth 5 beats depth 3 at every learning rate. At 0.03 the model needs more trees to finish learning. At 0.1, 150 and 300 trees score almost the same.",
 };
@@ -82,12 +77,14 @@ function bestByValue(trials: ModelReportEntry["trials"]) {
   const keys = Object.keys(trials[0]?.parameters ?? {});
   return keys
     .map((key) => {
-      const best = new Map<string | number | boolean, number>();
+      // Keyed by the shown text, because two equal lists of layer sizes are different objects.
+      const best = new Map<string, { value: ParameterValue; mae: number }>();
       for (const trial of trials) {
         const value = trial.parameters[key];
-        best.set(value, Math.min(best.get(value) ?? Infinity, trial.mae));
+        const shown = formatParameterValue(value);
+        best.set(shown, { value, mae: Math.min(best.get(shown)?.mae ?? Infinity, trial.mae) });
       }
-      const values = [...best.entries()].sort(([a], [b]) =>
+      const values = [...best.values()].sort(({ value: a }, { value: b }) =>
         typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b)),
       );
       return { key, values };
@@ -212,7 +209,8 @@ export default function TrainingPage() {
         <h2 id="pipeline-title">The preprocessing pipeline</h2>
         <p>
           Shared by all models, in <code>ml/pipeline.py</code>. Saved whole with the model, so the API applies
-          the exact same transforms.
+          the exact same transforms. The neural network also standardizes its inputs and the delivery time, because it
+          learns better when all values are of a similar size.
         </p>
         <div
           className="pipeline"
@@ -249,10 +247,10 @@ export default function TrainingPage() {
       </section>
 
       <section className="tech-section" aria-labelledby="choice-title">
-        <h2 id="choice-title">Why these five models</h2>
+        <h2 id="choice-title">Why these four models</h2>
         <p>
-          The five models form a ladder, from the simplest answer to the strongest common method for tables of data.
-          Each step adds one idea, so comparing them shows what each idea is worth.
+          A baseline and three models from different families: a weighted sum, a neural network and boosted trees.
+          Comparing them shows which way of learning suits this data.
         </p>
         <DataTable
           table={{
@@ -310,7 +308,7 @@ export default function TrainingPage() {
             const effects = bestByValue(model.trials).map(
               ({ key, values }) =>
                 `${parameterLabel(key)}: ${values
-                  .map(([value, mae]) => `${formatParameterValue(value)} → ${formatFixed(mae, 3)}`)
+                  .map(({ value, mae }) => `${formatParameterValue(value)} → ${formatFixed(mae, 3)}`)
                   .join(", ")}`,
             );
             let tag: { label: string } | undefined;

@@ -1,12 +1,13 @@
 /** Chart colors and number formats shared by the technical pages. No report data here,
  * so client components can import it without bundling the JSON. */
 
+import type { ParameterValue } from "@/types/report";
+
 /** Each model keeps one color on every chart. */
 export const MODEL_COLORS: Record<string, string> = {
   median: "var(--series-3)",
   linear_regression: "var(--series-4)",
-  decision_tree: "var(--series-1)",
-  random_forest: "var(--series-5)",
+  neural_network: "var(--series-1)",
   xgboost: "var(--series-2)",
 };
 
@@ -28,7 +29,8 @@ export const formatPercent = (part: number, whole: number, digits = 1) =>
 
 const PARAMETER_NAMES: Record<string, string> = {
   max_depth: "depth",
-  min_samples_leaf: "min leaf",
+  hidden_layer_sizes: "hidden layers",
+  learning_rate_init: "learning rate",
   learning_rate: "learning rate",
   n_estimators: "trees",
   strategy: "strategy",
@@ -38,12 +40,14 @@ const PARAMETER_NAMES: Record<string, string> = {
 /** The short name of a tuning setting, e.g. "depth" for max_depth. */
 export const parameterLabel = (key: string) => PARAMETER_NAMES[key] ?? key;
 
-/** A setting's value as shown on the pages: booleans become yes or no. */
-export const formatParameterValue = (value: string | number | boolean) =>
-  typeof value === "boolean" ? (value ? "yes" : "no") : String(value);
+/** A setting's value as shown on the pages: booleans become yes or no, layer sizes "25 + 15". */
+export const formatParameterValue = (value: ParameterValue) => {
+  if (Array.isArray(value)) return value.join(" + ");
+  return typeof value === "boolean" ? (value ? "yes" : "no") : String(value);
+};
 
 /** "max_depth 5, learning_rate 0.03" for a tuning trial. */
-export function formatParameters(parameters: Record<string, string | number | boolean>): string {
+export function formatParameters(parameters: Record<string, ParameterValue>): string {
   return Object.entries(parameters)
     .map(([key, value]) => `${parameterLabel(key)} ${formatParameterValue(value)}`)
     .join(", ");

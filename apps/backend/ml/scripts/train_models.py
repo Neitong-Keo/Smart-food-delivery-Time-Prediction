@@ -1,6 +1,6 @@
 """Train and export the road-distance ETA models used by the app.
 
-Five models, each using the order and the assigned rider's details:
+Four models, each using the order and the assigned rider's details:
 
     python -m ml.scripts.train_models
 """

@@ -94,14 +94,17 @@ export interface Scores {
   mean_signed_error_minutes?: number;
 }
 
+/** A tuning setting. A list gives the size of each hidden layer. */
+export type ParameterValue = string | number | boolean | number[];
+
 export interface ModelReportEntry {
   id: string;
   name: string;
   selected: boolean;
-  parameters: Record<string, string | number | boolean>;
+  parameters: Record<string, ParameterValue>;
   validation: Scores;
   test: Scores & { mean_signed_error_minutes: number };
-  trials: (Scores & { parameters: Record<string, string | number | boolean> })[];
+  trials: (Scores & { parameters: Record<string, ParameterValue> })[];
   importance: Record<string, number>;
 }
 

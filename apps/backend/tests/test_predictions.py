@@ -102,7 +102,7 @@ def save_pipeline(path: Path, columns: list[str] | None = None, scale: float = 1
 
 def save_artifacts(directory: Path, manifest: dict | None = None) -> Path:
     """Write model.joblib, each candidate under models/, and a manifest like the trainer does."""
-    scales = {"median": 0.5, "decision_tree": 1.5, "xgboost": 1.0}
+    scales = {"median": 0.5, "neural_network": 1.5, "xgboost": 1.0}
     for model_id, scale in scales.items():
         save_pipeline(directory / "models" / f"{model_id}.joblib", scale=scale)
     model_path = save_pipeline(directory / "model.joblib", scale=scales["xgboost"])
@@ -123,7 +123,7 @@ def save_artifacts(directory: Path, manifest: dict | None = None) -> Path:
                     },
                 }
                 for index, (model_id, name) in enumerate(
-                    [("median", "Median baseline"), ("decision_tree", "Decision Tree"), ("xgboost", "XGBoost")]
+                    [("median", "Median baseline"), ("neural_network", "Neural Network"), ("xgboost", "XGBoost")]
                 )
             },
         }
@@ -412,7 +412,7 @@ def test_model_list_reports_each_saved_model_and_its_scores(tmp_path: Path) -> N
     body = model_client.get("/api/models").json()
 
     assert body["selected_model_id"] == "xgboost"
-    assert [model["id"] for model in body["models"]] == ["median", "decision_tree", "xgboost"]
+    assert [model["id"] for model in body["models"]] == ["median", "neural_network", "xgboost"]
     assert [model["selected"] for model in body["models"]] == [False, False, True]
     assert {model["status"] for model in body["models"]} == {"live"}
     assert body["models"][0]["name"] == "Median baseline"
@@ -427,14 +427,14 @@ def test_predict_uses_the_requested_model(tmp_path: Path) -> None:
     default = model_client.post("/api/predict", json=PAYLOAD).json()
     chosen = {
         model_id: model_client.post("/api/predict", json={**PAYLOAD, "model_id": model_id}).json()
-        for model_id in ("median", "decision_tree", "xgboost")
+        for model_id in ("median", "neural_network", "xgboost")
     }
 
     assert default["model_id"] == "xgboost"
     assert default["model_name"] == "XGBoost"
     assert default["model_status"] == "live"
     assert chosen["xgboost"]["predicted_delivery_time_minutes"] == default["predicted_delivery_time_minutes"]
-    minutes = [chosen[key]["predicted_delivery_time_minutes"] for key in ("median", "xgboost", "decision_tree")]
+    minutes = [chosen[key]["predicted_delivery_time_minutes"] for key in ("median", "xgboost", "neural_network")]
     assert minutes == sorted(minutes) and len(set(minutes)) == 3
     assert chosen["median"]["model_name"] == "Median baseline"
 
@@ -448,8 +448,7 @@ def test_predict_rejects_an_unknown_model(model_id: str) -> None:
 
 def test_compare_returns_every_model_for_one_order(tmp_path: Path) -> None:
     model_path = save_artifacts(tmp_path)
-    for model_id in ("linear_regression", "random_forest"):
-        save_pipeline(tmp_path / "models" / f"{model_id}.joblib")
+    save_pipeline(tmp_path / "models" / "linear_regression.joblib")
     model_client = model_client_for(model_path)
 
     response = model_client.post(
@@ -461,10 +460,10 @@ def test_compare_returns_every_model_for_one_order(tmp_path: Path) -> None:
     assert body["model_status"] == "live"
     assert body["selected_model_id"] == "xgboost"
     assert [prediction["model_id"] for prediction in body["predictions"]] == [
-        "median", "linear_regression", "decision_tree", "random_forest", "xgboost"
+        "median", "linear_regression", "neural_network", "xgboost"
     ]
     assert all(prediction["predicted_delivery_time_minutes"] >= 1 for prediction in body["predictions"])
-    assert [prediction["test_mae"] for prediction in body["predictions"]] == [6.5, None, 5.5, None, 4.5]
+    assert [prediction["test_mae"] for prediction in body["predictions"]] == [6.5, None, 5.5, 4.5]
     assert {issue["code"] for issue in body["warnings"]} == {"order_time_outside_training_hours"}
     single = model_client.post(
         "/api/predict", json={**PAYLOAD, "order_placed_at": "2026-11-20T03:00:00+05:30"}
@@ -484,7 +483,7 @@ def test_compare_blocks_orders_outside_the_limits() -> None:
 
 def test_compare_reports_a_model_that_cannot_load(tmp_path: Path) -> None:
     model_path = save_artifacts(tmp_path)
-    (tmp_path / "models" / "decision_tree.joblib").write_bytes(b"not a model")
+    (tmp_path / "models" / "neural_network.joblib").write_bytes(b"not a model")
     model_client = model_client_for(model_path)
 
     models = model_client.get("/api/models").json()["models"]

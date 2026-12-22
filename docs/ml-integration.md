@@ -71,7 +71,7 @@ Run this from `apps/backend`:
 .\.venv\Scripts\python.exe -m ml.scripts.train_models
 ```
 
-The trainer uses orders with usable road distances inside the app's supported delivery range. It compares the Median baseline, Linear Regression, Decision Tree, Random Forest, and XGBoost on the same chronological split. The regressor with the lowest validation MAE becomes the default. The trainer refits each model with its best settings on training and validation orders and scores it on the newest test orders. Each saved pipeline includes category encoding and missing-value handling.
+The trainer uses orders with usable road distances inside the app's supported delivery range. It compares the Median baseline, Linear Regression, a Neural Network, and XGBoost on the same chronological split. The regressor with the lowest validation MAE becomes the default. The trainer refits each model with its best settings on training and validation orders and scores it on the newest test orders. Each saved pipeline includes category encoding and missing-value handling.
 
 | File in `ml/artifacts/v1/` | Contents |
 | --- | --- |
@@ -92,8 +92,7 @@ The run used OSRM Table distances for the Kaggle coordinates. Of 45,584 cleaned 
 | --- | ---: | ---: | ---: |
 | Median baseline | 7.77 | 9.71 | -0.021 |
 | Linear Regression | 5.10 | 6.40 | 0.557 |
-| Decision Tree | 4.28 | 5.54 | 0.667 |
-| Random Forest | 4.02 | 5.16 | 0.712 |
+| Neural Network | 4.00 | 5.13 | 0.715 |
 | XGBoost | 3.98 | 5.10 | 0.718 |
 
 XGBoost won with 300 trees, depth 5, and a learning rate of 0.1. After refitting, its test MAE was **3.90 minutes**, RMSE was **4.97 minutes**, and R² was **0.704**. Shuffling rider rating or traffic on validation increased MAE the most, by about 1.5 minutes each. On test orders that took more than 35 minutes, the model underestimated by 3.74 minutes on average.
@@ -104,8 +103,7 @@ Every model is refitted and scored on the same test orders:
 | --- | ---: | ---: | ---: | ---: |
 | Median baseline | 7.30 | 9.17 | -0.008 | -0.81 |
 | Linear Regression | 4.98 | 6.23 | 0.535 | +0.05 |
-| Decision Tree | 4.19 | 5.40 | 0.651 | -0.03 |
-| Random Forest | 3.93 | 5.05 | 0.694 | -0.01 |
+| Neural Network | 3.90 | 5.01 | 0.700 | -0.24 |
 | XGBoost | 3.90 | 4.97 | 0.704 | -0.03 |
 
 The dataset's `BANGRES` identifier marks 519 Bengaluru test orders. XGBoost averaged 3.89 minutes of absolute error on those orders. For the experimental ETA range, the 10th and 90th percentiles of validation residuals set the offsets around the selected model's point estimate. After applying the offsets to test predictions and rounding outward to whole minutes, the range covered 86.7% of all test orders, 86.7% of Bengaluru orders and 74.2% of orders lasting 40 minutes or more. The demo displays a point estimate. See [Before presenting model results](#before-presenting-model-results) for the dataset's location limitations.
@@ -156,7 +154,7 @@ Only load `model.joblib` files from a source you trust, because loading one can 
 
 `model_status` is `demo` or `live`. The interface labels every `demo` result. An order outside the blocked limits returns HTTP 422 with a message for the customer.
 
-Add `"model_id": "decision_tree"` to predict with a specific model. The response names the model in `model_id` and `model_name`. An unknown id returns HTTP 422. `GET /api/models` lists the served IDs.
+Add `"model_id": "neural_network"` to predict with a specific model. The response names the model in `model_id` and `model_name`. An unknown id returns HTTP 422. `GET /api/models` lists the served IDs.
 
 **Response:** `POST /api/predict/compare` takes the same request and returns every model's prediction:
 
@@ -166,10 +164,9 @@ Add `"model_id": "decision_tree"` to predict with a specific model. The response
   "selected_model_id": "xgboost",
   "predictions": [
     { "model_id": "median", "model_name": "Median baseline", "selected": false, "predicted_delivery_time_minutes": 25, "detail": null, "test_mae": 7.3 },
-    { "model_id": "linear_regression", "model_name": "Linear Regression", "selected": false, "predicted_delivery_time_minutes": 24, "detail": null, "test_mae": 4.98 },
-    { "model_id": "decision_tree", "model_name": "Decision Tree", "selected": false, "predicted_delivery_time_minutes": 27, "detail": null, "test_mae": 4.19 },
-    { "model_id": "random_forest", "model_name": "Random Forest", "selected": false, "predicted_delivery_time_minutes": 27, "detail": null, "test_mae": 3.93 },
-    { "model_id": "xgboost", "model_name": "XGBoost", "selected": true, "predicted_delivery_time_minutes": 27, "detail": null, "test_mae": 3.9 }
+    { "model_id": "linear_regression", "model_name": "Linear Regression", "selected": false, "predicted_delivery_time_minutes": 17, "detail": null, "test_mae": 4.98 },
+    { "model_id": "neural_network", "model_name": "Neural Network", "selected": false, "predicted_delivery_time_minutes": 18, "detail": null, "test_mae": 3.9 },
+    { "model_id": "xgboost", "model_name": "XGBoost", "selected": true, "predicted_delivery_time_minutes": 20, "detail": null, "test_mae": 3.9 }
   ],
   "warnings": []
 }

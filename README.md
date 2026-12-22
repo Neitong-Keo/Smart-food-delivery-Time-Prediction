@@ -3,7 +3,7 @@
 A food delivery web app that estimates how long an order will take, in three parts:
 
 - **Demo**: choose a Bengaluru restaurant, pick an Indian snack, meal or drink, and get one estimated delivery time. The address, order time and trip conditions start with defaults you can change.
-- **Test orders**: browse every order in the test set and see how close each of the five models comes to its actual delivery time.
+- **Test orders**: browse every order in the test set and see how close each of the four models comes to its actual delivery time.
 - **Technical**: a report that walks through the [Zomato delivery dataset](https://www.kaggle.com/datasets/saurabhbadole/zomato-delivery-operations-analytics-dataset), the exploratory analysis, outliers and cleaning, the data split, training and evaluation.
 
 The repository also contains the Python workflow that prepares the data and trains the models.
@@ -70,7 +70,7 @@ Open [http://localhost:3600](http://localhost:3600), then:
 2. Choose its snack, meal or drink, then select **Predict delivery time**. The dish doesn't change the estimate, because order type had no effect on delivery time in the data.
 3. The estimate uses a sample Bengaluru address. To change it, search for an address, click the map or drag the pin. The map stays inside the Bengaluru delivery area from the dataset.
 4. Under **Trip conditions**, choose the order time (now, or a day and time in the restaurant's time zone), and under **Assigned rider** set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. The estimate appears as soon as the route is ready and updates whenever a setting changes. It comes from the selected model, XGBoost.
-5. Open **Test orders** to check the models against real results. It lists all 5,463 orders in the test set, which no model was trained or tuned on. Click one to see its map and road distance, the input data given to the models, and the five models ranked by how close their live predictions are to the actual time. **Overall ranking** ranks the models over the whole test set.
+5. Open **Test orders** to check the models against real results. It lists all 5,463 orders in the test set, which no model was trained or tuned on. Click one to see its map and road distance, the input data given to the models, and the four models ranked by how close their live predictions are to the actual time. **Overall ranking** ranks the models over the whole test set.
 6. Open **Technical** for the report.
 
 Press `Ctrl+C` in each terminal to stop the app.
@@ -101,7 +101,7 @@ The estimate is made once a rider accepts the order, so every model uses the ord
 The API serves every model the training command saves. Use model mode for the demo, so predictions come from the trained models instead of the demo rule.
 
 1. Add road distances to the training data, as described in [Prepare the training data](#prepare-the-training-data).
-2. Run the model training command. It saves the Median baseline, Linear Regression, Decision Tree, Random Forest, and XGBoost.
+2. Run the model training command. It saves the Median baseline, Linear Regression, Neural Network, and XGBoost.
 3. Check `apps/backend/ml/artifacts/v1/` for `model.joblib` (the selected model), `models/` (every model), the metrics and the evaluation chart.
 4. Restart the API in model mode:
 
@@ -111,7 +111,7 @@ The API serves every model the training command saves. Use model mode for the de
    .\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8600
    ```
 
-5. Open **Technical → Evaluation**. Under **What the running API serves now**, all five models should be **Live**.
+5. Open **Technical → Evaluation**. Under **What the running API serves now**, all four models should be **Live**.
 
 The frontend needs no changes. See the [integration guide](docs/ml-integration.md) for the training code and checks.
 
@@ -169,7 +169,7 @@ This tunes each model on the validation orders and selects the one with the lowe
 - `manifest.json`: the split, tuning results, and validation and test scores for every model
 - `metrics.json`, `evaluation.png` and `test_predictions.csv` (one prediction column per model)
 
-To check the tuning, this optional step repeats it with 5-fold time-series cross-validation and compares the chosen settings and test scores with the single validation split. It takes about two minutes and writes `ml/experiments/time-series-cv/results.json`. It doesn't change the app's models. Cross-validation picked the same settings for four of the five models and didn't improve the test score, so training keeps the single split.
+To check the tuning, this optional step repeats it with 5-fold time-series cross-validation and compares the chosen settings and test scores with the single validation split. It takes about two minutes and writes `ml/experiments/time-series-cv/results.json`. It doesn't change the app's models. Cross-validation picked the same settings for two of the four models. For the neural network and XGBoost it picked close alternatives that scored slightly worse on the test orders, so training keeps the single split.
 
 ```powershell
 .\.venv\Scripts\python.exe -m ml.scripts.check_cross_validation
@@ -189,7 +189,7 @@ The original median baseline also runs on the cleaned data before routing:
 .\.venv\Scripts\python.exe -m ml.scripts.train
 ```
 
-The model training command uses the same road-distance split for all five models.
+The model training command uses the same road-distance split for all four models.
 
 ## Configuration
 

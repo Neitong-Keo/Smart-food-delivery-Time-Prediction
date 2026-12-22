@@ -13,13 +13,14 @@ from typing import Any
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.compose import TransformedTargetRegressor
 from sklearn.dummy import DummyRegressor
-from sklearn.ensemble import RandomForestRegressor
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import ParameterGrid
-from sklearn.pipeline import Pipeline
-from sklearn.tree import DecisionTreeRegressor
+from sklearn.neural_network import MLPRegressor
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import StandardScaler
 from xgboost import XGBRegressor
 
 from ml import DEFAULT_DATASET_CONFIG_PATH
@@ -40,12 +41,26 @@ class Candidate:
     grid: dict[str, list[Any]]
 
 
-# The five candidates form a ladder, from the simplest answer to the strongest common method for
-# tabular data. Each adds one idea, so comparing them shows what each idea is worth. The other
-# models from the course were considered and not trained: logistic regression classifies and our
-# target is a number, an SVM is slow on tens of thousands of rows and needs scaled inputs, a neural
-# network needs more data and tuning than tree ensembles on tables this size, and K-Means is
-# unsupervised. The technical training page and the report give the full reasons.
+def _neural_network(**parameters: Any) -> TransformedTargetRegressor:
+    """A small network that learns on scaled inputs and minutes, and predicts in minutes.
+
+    Gradient descent needs inputs of a similar size, so both sides are standardised here and the
+    other models keep the shared preprocessing. Training stops by itself once the error on a
+    random tenth of the fitting orders stops improving.
+    """
+    network = MLPRegressor(
+        activation="relu", early_stopping=True, max_iter=300, random_state=SEED, **parameters
+    )
+    return TransformedTargetRegressor(
+        regressor=make_pipeline(StandardScaler(), network), transformer=StandardScaler()
+    )
+
+
+# A reference point and three models from different families: a weighted sum, a neural network and
+# boosted trees. Comparing them shows whether learning curves and combinations is worth it on this
+# data. The other models from the course were considered and not trained: logistic regression
+# classifies and our target is a number, an SVM is slow on tens of thousands of rows, and K-Means
+# is unsupervised. The technical training page and the report give the full reasons.
 #
 # Each grid spans a small and a large value of the settings that matter most, so the validation
 # scores show which direction helps. The trials of every grid are saved in the manifest's "tuning".
@@ -57,27 +72,18 @@ MEDIAN_BASELINE = Candidate("median", BASELINE_NAME, DummyRegressor, {"strategy"
 LINEAR_REGRESSION = Candidate(
     "linear_regression", "Linear Regression", LinearRegression, {"positive": [False, True]}
 )
-# Averages many deep trees. Depth 16 is tried because averaging cancels the noise a deep tree
-# learns. The number of trees barely changes the score past 100.
-RANDOM_FOREST = Candidate(
-    "random_forest",
-    "Random Forest",
-    partial(RandomForestRegressor, n_jobs=2, random_state=SEED),
-    {"max_depth": [8, 16], "min_samples_leaf": [5, 20], "n_estimators": [100, 200]},
-)
 CANDIDATES = (
     MEDIAN_BASELINE,
     LINEAR_REGRESSION,
-    # Learns thresholds and combinations of inputs. Depth 3 to 8 goes from a tree a person can read
-    # to one detailed enough for traffic, weather, rider and distance together. Larger leaves
-    # smooth the predictions.
+    # Two hidden layers of ReLU neurons, which learn curves and combinations of inputs. 25 and 15
+    # neurons is the size used in the course lab; the other size is about twice as wide. The
+    # learning rate is the size of each gradient descent step.
     Candidate(
-        "decision_tree",
-        "Decision Tree",
-        partial(DecisionTreeRegressor, random_state=SEED),
-        {"max_depth": [3, 5, 8], "min_samples_leaf": [20, 80]},
+        "neural_network",
+        "Neural Network",
+        _neural_network,
+        {"hidden_layer_sizes": [[25, 15], [50, 25]], "learning_rate_init": [0.001, 0.01]},
     ),
-    RANDOM_FOREST,
     # Trees that correct each other. The learning rate and the number of trees work together: small
     # steps (0.03) need more trees before the model has finished learning.
     Candidate(

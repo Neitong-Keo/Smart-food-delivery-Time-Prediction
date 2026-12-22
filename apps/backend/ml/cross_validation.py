@@ -7,8 +7,8 @@ so no fold learns from the future. Each candidate's best setting is then refitte
 orders and scored once on the same test orders as the main run.
 
 The result decides whether cross-validation is worth using. With the current data it picks the
-same settings for four of the five models, and its XGBoost choice scores slightly worse on the
-test orders, so training keeps the single validation split. The report and the technical
+same settings for two of the four models, and its neural network and XGBoost choices score slightly
+worse on the test orders, so training keeps the single validation split. The report and the technical
 training page describe the outcome.
 """
 
