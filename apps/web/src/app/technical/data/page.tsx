@@ -30,7 +30,7 @@ export default function DatasetPage() {
           </li>
           <li>
             <strong>Cleaned:</strong> typed values, one order timestamp, impossible values cleared, straight-line and
-            road distances added. Orange underline marks a model input.
+            road distances added. Blue underline marks a model input.
           </li>
         </ul>
         <p>Click a header to sort. Search covers every text column. Download exports the filtered rows.</p>

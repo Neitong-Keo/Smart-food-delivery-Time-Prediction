@@ -179,7 +179,7 @@ export async function createDeliveryMap(
         type: "line",
         source: ROUTE_SOURCE,
         layout,
-        paint: { "line-color": "#e58a45", "line-width": 5 },
+        paint: { "line-color": "#0b74de", "line-width": 5 },
       },
       firstLabel,
     );

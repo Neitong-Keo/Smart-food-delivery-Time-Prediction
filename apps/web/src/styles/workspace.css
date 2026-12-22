@@ -800,7 +800,7 @@
 }
 
 .result-table tr[aria-current="true"] {
-  background: rgb(229 138 69 / 0.18);
+  background: rgb(11 116 222 / 0.16);
 }
 
 .result-table tr[aria-current="true"] > :first-child {

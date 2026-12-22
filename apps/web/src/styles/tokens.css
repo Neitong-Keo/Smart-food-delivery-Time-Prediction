@@ -8,11 +8,11 @@
   --color-text: #252525;
   --color-text-muted: #5f5b55;
   --color-text-subtle: #736e67;
-  --color-accent: #e58a45;
-  --color-accent-hover: #d97a33;
-  --color-accent-text: #9c4f16;
-  --color-accent-soft: #fbefe4;
-  --color-on-accent: #252525;
+  --color-accent: #0b74de;
+  --color-accent-hover: #0962be;
+  --color-accent-text: #0a5cb0;
+  --color-accent-soft: #e6f1fd;
+  --color-on-accent: #ffffff;
   --color-inverse: #252525;
   --color-on-inverse: #faf9f6;
 
@@ -101,11 +101,11 @@
   --color-text: #f5f2ec;
   --color-text-muted: #bdb7ad;
   --color-text-subtle: #a39d93;
-  --color-accent: #e58a45;
-  --color-accent-hover: #ef9c5c;
-  --color-accent-text: #f2ad78;
-  --color-accent-soft: #3a2c20;
-  --color-on-accent: #252525;
+  --color-accent: #0b74de;
+  --color-accent-hover: #0962be;
+  --color-accent-text: #7cbcff;
+  --color-accent-soft: #17304a;
+  --color-on-accent: #ffffff;
   --color-inverse: #f5f2ec;
   --color-on-inverse: #252525;
   --color-success: #8fcaa3;
