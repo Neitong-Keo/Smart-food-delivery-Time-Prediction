@@ -21,43 +21,14 @@ const FEATURE_LABELS: Record<string, string> = {
   multiple_deliveries: "Other orders on trip",
   Weather_conditions: "Weather",
   Road_traffic_density: "Traffic",
-  ID: "Order ID",
-  Delivery_person_ID: "Rider ID",
-  order_id_conflict: "Duplicate order ID",
-  Type_of_order: "Order type",
-  Type_of_vehicle: "Vehicle type",
-  Delivery_person_Age: "Rider age",
-  order_timestamp: "Order placed",
-  order_day_of_week: "Day of week",
-  Restaurant_latitude: "Restaurant latitude",
-  Restaurant_longitude: "Restaurant longitude",
-  Delivery_location_latitude: "Customer latitude",
-  Delivery_location_longitude: "Customer longitude",
-  distance_km: "Straight-line distance",
-  delivery_time_minutes: "Actual time (target)",
-  long_delivery_review: "Over 60 minutes",
-  route_duration_minutes: "Drive time, no traffic",
 };
-const UNITS: Record<string, string> = {
-  road_distance_km: " km",
-  distance_km: " km",
-  delivery_time_minutes: " min",
-  route_duration_minutes: " min",
-};
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
 const title = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 function featureValue({ name, value }: OrderFeature): string {
   if (value === null) return "Missing";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (name === "order_day_of_week") return WEEKDAYS[Number(value)] ?? String(value);
   if (name === "order_hour") return `${String(value).padStart(2, "0")}:00`;
-  if (typeof value === "number") {
-    const digits = name.endsWith("itude") ? 5 : 2;
-    return value.toLocaleString("en-US", { maximumFractionDigits: digits }) + (UNITS[name] ?? "");
-  }
-  return name === "ID" || name === "Delivery_person_ID" ? value : title(value);
+  if (name === "road_distance_km") return `${Number(value).toFixed(1)} km`;
+  return title(String(value));
 }
 
 /** Dataset times have no offset; show them as written. */
@@ -115,10 +86,6 @@ export function TestOrdersWorkspace() {
     <div className="container page predict-page test-orders-page">
       <header className="test-orders-header">
         <h1 className="page-heading">Test orders</h1>
-        <p className="page-intro">
-          {list ? `${list.test_orders.toLocaleString("en-US")} orders` : "Orders"} the models never saw in training.
-          Click one to compare each model&apos;s prediction with the actual delivery time.
-        </p>
       </header>
 
       <div className="predict-layout">
@@ -226,7 +193,7 @@ export function TestOrdersWorkspace() {
   );
 }
 
-/** The chosen order: the models ranked by how close they were, then its map, distance and every feature. */
+/** The chosen order: the models ranked by how close they were, then its map, distance and model inputs. */
 function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: boolean }) {
   const { order, features } = check;
   const engine = useMapEngine();
@@ -234,14 +201,14 @@ function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: bo
   const destination = point(features, "Delivery_location");
   const { route, failed } = useOrderRoute(`test-order-${order.index}`, origin, destination);
   const ranked = rankByError(check.predictions);
-  const inputCount = features.filter((feature) => feature.model_input).length;
+  const inputs = features.filter((feature) => feature.model_input);
 
   return (
     <>
       <section className="result" aria-labelledby="test-order-result">
         <div className="result-headline">
           <h2 id="test-order-result" className="result-heading">
-            Actual delivery time
+            {orderName(order)}: actual time
           </h2>
           <p className="result-time" key={order.index}>
             {order.actual_minutes}
@@ -286,9 +253,6 @@ function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: bo
               ))}
             </tbody>
           </table>
-          <p className="compare-note">
-            Avg error: how far off the model is on average over every test order. The demo uses the model tagged Demo.
-          </p>
           {ranked.some((prediction) => prediction.detail) && (
             <p className="result-warning">
               <TriangleAlert size={16} aria-hidden />
@@ -317,21 +281,14 @@ function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: bo
           </p>
         </section>
 
-        <section className="config-card" aria-labelledby="order-features">
+        <section className="config-card test-order-inputs" aria-labelledby="order-features">
           <h2 id="order-features" className="config-card-title">
-            {orderName(order)}
+            Input data
             {isLoading && <Loader2 className="spin" size={16} aria-label="Loading the next order" />}
           </h2>
-          <p className="feature-legend">
-            Highlighted: the {inputCount} features given to the models
-          </p>
           <dl className="feature-grid">
-            {features.map((feature) => (
-              <div
-                key={feature.name}
-                className={feature.model_input ? "is-model-input" : undefined}
-                title={feature.description ?? undefined}
-              >
+            {inputs.map((feature) => (
+              <div key={feature.name}>
                 <dt>{FEATURE_LABELS[feature.name] ?? feature.name}</dt>
                 <dd>{featureValue(feature)}</dd>
               </div>

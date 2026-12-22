@@ -866,11 +866,6 @@
   font-size: var(--text-2xl);
 }
 
-.test-orders-header .page-intro {
-  max-width: 80ch;
-  font-size: var(--text-sm);
-}
-
 .test-orders-page .predict-layout {
   grid-template-columns: 18rem minmax(0, 1fr);
 }
@@ -976,7 +971,7 @@
 
 .test-order-detail {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--space-4);
 }
 
@@ -1022,61 +1017,31 @@
   font-variant-numeric: tabular-nums;
 }
 
-.feature-legend {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-}
-
-.feature-legend::before {
-  content: "";
-  width: 0.875rem;
-  height: 0.875rem;
-  border: 1px solid var(--color-accent);
-  border-radius: 4px;
-  background: var(--color-accent-soft);
+.test-order-inputs {
+  align-content: start;
 }
 
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-2);
 }
 
 .feature-grid > div {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: 4px var(--space-2);
-  border: 1px solid transparent;
+  padding: 6px var(--space-3);
+  border: 1px solid var(--color-accent);
   border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-}
-
-.feature-grid > .is-model-input {
-  border-color: var(--color-accent);
   background: var(--color-accent-soft);
-}
-
-.feature-grid dt {
-  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 .feature-grid dd {
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   text-align: right;
-  overflow-wrap: anywhere;
-}
-
-.feature-grid .is-model-input dt {
-  color: var(--color-text);
-}
-
-.feature-grid .is-model-input dd {
-  font-weight: var(--weight-semibold);
 }
 
 .predict-page.test-orders-page .result {
@@ -1102,6 +1067,70 @@
 
 .check-table .check-diff {
   font-weight: var(--weight-semibold);
+}
+
+/* On a laptop or larger, the whole page fits the window: only the order list scrolls. */
+@media (min-width: 961px) {
+  .page-shell:has(.test-orders-page) {
+    height: 100dvh;
+    min-height: 41rem;
+  }
+
+  .page-shell:has(.test-orders-page) .site-footer {
+    display: none;
+  }
+
+  .main-content:has(> .test-orders-page) {
+    min-height: 0;
+  }
+
+  .test-orders-page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    max-width: 100rem;
+    min-height: 0;
+    padding-block: var(--space-4);
+  }
+
+  .test-orders-page .test-orders-header {
+    margin-bottom: var(--space-3);
+  }
+
+  .test-orders-page .predict-layout {
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  .test-orders-page .test-order-picker {
+    position: static;
+    height: auto;
+    min-height: 0;
+  }
+
+  .test-orders-page .test-orders-output {
+    min-height: 0;
+  }
+
+  .test-orders-page .test-order-detail {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .test-orders-page .test-order-map {
+    min-height: 0;
+  }
+
+  .predict-page.test-orders-page .result {
+    padding: var(--space-4) var(--space-6);
+  }
+
+  .test-orders-page .check-table th,
+  .test-orders-page .check-table td {
+    padding-block: 6px;
+  }
 }
 
 /* The live result on the predict page */
