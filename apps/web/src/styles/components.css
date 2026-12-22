@@ -560,6 +560,15 @@ a.route-step-inner:hover {
   padding-block: var(--space-6);
 }
 
+.footer-link {
+  color: var(--color-text);
+  text-underline-offset: 3px;
+}
+
+.footer-link:hover {
+  color: var(--color-accent-text);
+}
+
 @media (max-width: 720px) {
   .site-header-inner {
     flex-wrap: wrap;
