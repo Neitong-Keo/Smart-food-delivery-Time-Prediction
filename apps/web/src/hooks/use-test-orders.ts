@@ -1,35 +1,70 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { getErrorMessage, isAbortError } from "@/services/api/api-client";
 import {
   checkTestOrder,
   getTestOrders,
+  type TestOrder,
   type TestOrderCheck,
-  type TestOrderList,
 } from "@/services/api/test-orders.service";
 import { computeRoadRoute } from "@/services/maps/routing.service";
 import type { LatLng, RouteSummary } from "@/types/location";
 
-/** One page of the test orders. The last page stays on screen while the next one loads. */
-export function useTestOrders(page: number, search: string) {
-  const [list, setList] = useState<TestOrderList | null>(null);
+interface LoadedOrders {
+  search: string;
+  /** The last page loaded. */
+  page: number;
+  pageCount: number;
+  total: number;
+  matched: number;
+  orders: TestOrder[];
+}
+
+/** The test orders, loaded a page at a time as the list is scrolled. A new search starts over. */
+export function useTestOrders(search: string) {
+  const [request, setRequest] = useState({ search, page: 1 });
+  const [loaded, setLoaded] = useState<LoadedOrders | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    setRequest((current) => (current.search === search ? current : { search, page: 1 }));
+  }, [search]);
+
+  useEffect(() => {
     const controller = new AbortController();
     setError(null);
-    getTestOrders(page, search, controller.signal)
-      .then(setList)
+    getTestOrders(request.page, request.search, controller.signal)
+      .then((list) => {
+        if (controller.signal.aborted) return;
+        setLoaded((current) => ({
+          search: request.search,
+          page: request.page,
+          pageCount: list.page_count,
+          total: list.test_orders,
+          matched: list.matched_orders,
+          orders: request.page > 1 && current ? [...current.orders, ...list.orders] : list.orders,
+        }));
+      })
       .catch((reason: unknown) => {
-        if (!isAbortError(reason)) setError(getErrorMessage(reason));
+        if (!isAbortError(reason) && !controller.signal.aborted) setError(getErrorMessage(reason));
       });
     return () => controller.abort();
-  }, [page, search, attempt]);
+  }, [request, attempt]);
 
-  return { list, error, retry: () => setAttempt((value) => value + 1) };
+  const hasMore = loaded !== null && loaded.page < loaded.pageCount;
+  // Ask for the next page only once the current one has arrived.
+  const loadMore = useCallback(() => {
+    setRequest((current) =>
+      loaded && loaded.page < loaded.pageCount && loaded.search === current.search && loaded.page === current.page
+        ? { ...current, page: current.page + 1 }
+        : current,
+    );
+  }, [loaded]);
+
+  return { loaded, error, hasMore, loadMore, retry: () => setAttempt((value) => value + 1) };
 }
 
 /** Every model's live prediction for the chosen order. The last one stays while the next loads. */

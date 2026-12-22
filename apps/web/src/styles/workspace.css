@@ -920,7 +920,8 @@
 .test-order-picker {
   position: sticky;
   top: calc(var(--header-height) + var(--space-4));
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
   height: calc(100dvh - var(--header-height) - var(--space-8));
   min-height: 26rem;
@@ -935,9 +936,8 @@
 }
 
 .test-order-list {
-  display: grid;
-  align-content: start;
-  gap: 2px;
+  flex: 1;
+  min-height: 0;
   margin: 0 calc(var(--space-2) * -1);
   padding: 2px;
   overflow-y: auto;
@@ -1000,13 +1000,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.test-order-pager {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+/* Skip drawing rows that are scrolled out of view, so thousands of orders stay smooth. */
+.test-order-list > li {
+  margin-bottom: 2px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3.25rem;
 }
 
 .test-order-detail {

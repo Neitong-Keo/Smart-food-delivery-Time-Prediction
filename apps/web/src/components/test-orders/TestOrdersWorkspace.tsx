@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Loader2, Search, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Loader2, Search, TriangleAlert } from "lucide-react";
+import { memo, useEffect, useRef, useState } from "react";
 
 import { DeliveryMap } from "@/components/maps/DeliveryMap";
 import { OverallRanking } from "@/components/test-orders/OverallRanking";
@@ -33,14 +33,16 @@ function featureValue({ name, value }: OrderFeature): string {
   return title(String(value));
 }
 
+// Shared, because creating a formatter for every row is slow.
+const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const TIME_FORMAT = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+
 /** Dataset times have no offset; show them as written. */
 function orderTime(placedAt: string | null): string | null {
   if (!placedAt) return null;
   const date = new Date(`${placedAt}Z`);
   if (Number.isNaN(date.getTime())) return null;
-  const day = date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-  const time = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
-  return `${day}, ${time}`;
+  return `${DAY_FORMAT.format(date)}, ${TIME_FORMAT.format(date)}`;
 }
 
 const orderName = (order: TestOrder) => `Order ${order.order_id ?? order.index + 1}`;
@@ -69,26 +71,66 @@ function point(features: OrderFeature[], place: "Restaurant" | "Delivery_locatio
   return typeof lat === "number" && typeof lng === "number" ? { lat, lng } : null;
 }
 
+interface OrderRowProps {
+  order: TestOrder;
+  isSelected: boolean;
+  onSelect: (index: number) => void;
+}
+
+/** Memoized, so loading more orders or picking one doesn't redraw the thousands already listed. */
+const OrderRow = memo(function OrderRow({ order, isSelected, onSelect }: OrderRowProps) {
+  return (
+    <li>
+      <button type="button" className="test-order-item" aria-pressed={isSelected} onClick={() => onSelect(order.index)}>
+        <span className="test-order-main">
+          <span className="test-order-when">{orderName(order)}</span>
+          <span className="test-order-meta">
+            {orderTime(order.placed_at)} · {Number(order.inputs.road_distance_km).toFixed(1)} km
+          </span>
+        </span>
+        <span className="test-order-real">{order.actual_minutes} min</span>
+      </button>
+    </li>
+  );
+});
+
 export function TestOrdersWorkspace() {
-  const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const search = useDebouncedValue(searchText, 300);
   const [selected, setSelected] = useState<number | null>(null);
-  const { list, error, retry } = useTestOrders(page, search);
+  const { loaded, error, hasMore, loadMore, retry } = useTestOrders(search);
   const { check, error: checkError, isLoading } = useTestOrderCheck(selected);
   const listRef = useRef<HTMLUListElement | null>(null);
+  const endRef = useRef<HTMLLIElement | null>(null);
 
   // Open the first order once, so the page never starts empty.
   useEffect(() => {
-    if (list?.orders.length) setSelected((current) => current ?? list.orders[0].index);
+    if (loaded?.orders.length) setSelected((current) => current ?? loaded.orders[0].index);
+  }, [loaded]);
+
+  const loadedSearch = loaded?.search;
+  useEffect(() => {
     listRef.current?.scrollTo({ top: 0 });
-  }, [list]);
+  }, [loadedSearch]);
+
+  // Load the next orders shortly before the end of the list scrolls into view.
+  useEffect(() => {
+    if (!endRef.current || !hasMore || error) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMore();
+      },
+      { root: listRef.current, rootMargin: "800px 0px" },
+    );
+    observer.observe(endRef.current);
+    return () => observer.disconnect();
+  }, [hasMore, loadMore, error]);
 
   return (
     <div className="container page predict-page test-orders-page">
       <header className="test-orders-header">
         <h1 className="page-heading">Test orders</h1>
-        <OverallRanking orders={list?.test_orders ?? null} />
+        <OverallRanking orders={loaded?.total ?? null} />
       </header>
 
       <div className="predict-layout">
@@ -102,18 +144,17 @@ export function TestOrdersWorkspace() {
               placeholder="ID, area, weather, traffic"
               value={searchText}
               maxLength={100}
-              onChange={(event) => {
-                setSearchText(event.target.value);
-                setPage(1);
-              }}
+              onChange={(event) => setSearchText(event.target.value)}
             />
           </div>
 
           <p className="test-order-meta" role="status">
-            {list ? `${list.matched_orders.toLocaleString("en-US")} ${list.matched_orders === 1 ? "order" : "orders"}, with actual time` : "Loading"}
+            {loaded
+              ? `${loaded.matched.toLocaleString("en-US")} ${loaded.matched === 1 ? "order" : "orders"}, with actual time`
+              : "Loading"}
           </p>
 
-          {error ? (
+          {error && (
             <Notice
               tone="error"
               action={
@@ -124,57 +165,28 @@ export function TestOrdersWorkspace() {
             >
               {error}
             </Notice>
-          ) : !list ? (
+          )}
+          {!loaded && !error && (
             <p className="test-order-loading">
               <Loader2 className="spin" size={16} aria-hidden /> Loading orders
             </p>
-          ) : (
-            <ul className="test-order-list" ref={listRef}>
-              {list.orders.map((order) => (
-                <li key={order.index}>
-                  <button
-                    type="button"
-                    className="test-order-item"
-                    aria-pressed={order.index === selected}
-                    onClick={() => setSelected(order.index)}
-                  >
-                    <span className="test-order-main">
-                      <span className="test-order-when">{orderName(order)}</span>
-                      <span className="test-order-meta">
-                        {orderTime(order.placed_at)} · {Number(order.inputs.road_distance_km).toFixed(1)} km
-                      </span>
-                    </span>
-                    <span className="test-order-real">{order.actual_minutes} min</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
           )}
-
-          {list && (
-            <div className="test-order-pager">
-              <button
-                type="button"
-                className="button button-secondary icon-button"
-                aria-label="Previous page"
-                disabled={page <= 1}
-                onClick={() => setPage(page - 1)}
-              >
-                <ChevronLeft size={16} aria-hidden />
-              </button>
-              <span>
-                Page {list.page} of {list.page_count}
-              </span>
-              <button
-                type="button"
-                className="button button-secondary icon-button"
-                aria-label="Next page"
-                disabled={page >= list.page_count}
-                onClick={() => setPage(page + 1)}
-              >
-                <ChevronRight size={16} aria-hidden />
-              </button>
-            </div>
+          {loaded && (
+            <ul className="test-order-list" ref={listRef}>
+              {loaded.orders.map((order) => (
+                <OrderRow
+                  key={order.index}
+                  order={order}
+                  isSelected={order.index === selected}
+                  onSelect={setSelected}
+                />
+              ))}
+              {hasMore && !error && (
+                <li ref={endRef} className="test-order-loading">
+                  <Loader2 className="spin" size={16} aria-hidden /> Loading more
+                </li>
+              )}
+            </ul>
           )}
         </section>
 
@@ -197,7 +209,7 @@ export function TestOrdersWorkspace() {
 }
 
 /** The chosen order: the models ranked by how close they were, then its map, distance and model inputs. */
-function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: boolean }) {
+const OrderCheck = memo(function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: boolean }) {
   const { order, features } = check;
   const engine = useMapEngine();
   const origin = point(features, "Restaurant");
@@ -309,4 +321,4 @@ function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: bo
       </div>
     </>
   );
-}
+});
