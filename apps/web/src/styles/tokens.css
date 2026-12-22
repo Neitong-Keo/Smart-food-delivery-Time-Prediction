@@ -1,20 +1,20 @@
 :root {
   /* Brand palette */
-  --color-bg: #f6f8fb;
+  --color-bg: #f3f6fa;
   --color-surface: #ffffff;
-  --color-surface-muted: #edf1f7;
-  --color-border: #e0e7f0;
-  --color-border-strong: #c8d3e0;
-  --color-text: #14202e;
-  --color-text-muted: #4c5a6b;
-  --color-text-subtle: #5f6d7f;
-  --color-accent: #0b74de;
-  --color-accent-hover: #0962be;
-  --color-accent-text: #0a5cb0;
-  --color-accent-soft: #e6f1fd;
+  --color-surface-muted: #e9eef5;
+  --color-border: #d5deea;
+  --color-border-strong: #aebccd;
+  --color-text: #0f1b2a;
+  --color-text-muted: #3d4b5c;
+  --color-text-subtle: #526173;
+  --color-accent: #0a69cc;
+  --color-accent-hover: #0857ab;
+  --color-accent-text: #0857ab;
+  --color-accent-soft: #e3effc;
   --color-on-accent: #ffffff;
-  --color-inverse: #14202e;
-  --color-on-inverse: #f6f8fb;
+  --color-inverse: #0f1b2a;
+  --color-on-inverse: #ffffff;
 
   /* Status */
   --color-success: #2f6b45;
@@ -90,47 +90,4 @@
   --chart-axis: #b9c5d3;
 
   color-scheme: light;
-}
-
-:root[data-theme="dark"] {
-  --color-bg: #060a11;
-  --color-surface: #0d141e;
-  --color-surface-muted: #152030;
-  --color-border: #1d2939;
-  --color-border-strong: #30425a;
-  --color-text: #eef3f9;
-  --color-text-muted: #afbccb;
-  --color-text-subtle: #8e9dae;
-  --color-accent: #0b74de;
-  --color-accent-hover: #0962be;
-  --color-accent-text: #7cbcff;
-  --color-accent-soft: #0f2740;
-  --color-on-accent: #ffffff;
-  --color-inverse: #eef3f9;
-  --color-on-inverse: #14202e;
-  --color-success: #8fcaa3;
-  --color-success-soft: #24332a;
-  --color-warning: #e8c07a;
-  --color-warning-soft: #372d1b;
-  --color-danger: #f0a59c;
-  --color-danger-soft: #3b2522;
-  --map-land: #0a111b;
-  --map-block: #101b29;
-  --map-road: #1b2c40;
-  --map-water: #103154;
-  --map-park: #10251f;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-md: 0 2px 4px rgb(0 0 0 / 0.2), 0 10px 24px rgb(0 0 0 / 0.3);
-  --series-1: #3987e5;
-  --series-2: #cf6a2a;
-  --series-3: #199e70;
-  --series-4: #bc8bf0;
-  --series-5: #ed8198;
-  --series-negative: #e66767;
-  --ordinal-1: #1c5cab;
-  --ordinal-2: #5598e7;
-  --ordinal-3: #9ec5f4;
-  --chart-grid: #1d2939;
-  --chart-axis: #425469;
-  color-scheme: dark;
 }

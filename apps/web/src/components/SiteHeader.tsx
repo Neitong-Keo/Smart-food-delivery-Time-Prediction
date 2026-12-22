@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { BrandMark } from "@/components/layout/BrandMark";
-import { ThemeToggle } from "@/components/ThemeToggle";
 
 const DEMO_PATHS = ["/restaurants", "/delivery", "/predict", "/history"];
 
@@ -57,10 +56,6 @@ export function SiteHeader() {
               );
             })}
           </nav>
-
-          <div className="header-controls">
-            <ThemeToggle />
-          </div>
         </div>
       </header>
     </>

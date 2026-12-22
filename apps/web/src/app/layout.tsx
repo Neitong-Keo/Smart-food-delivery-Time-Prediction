@@ -19,22 +19,9 @@ export const metadata: Metadata = {
     "Choose a restaurant, set your delivery location on the map, and get an estimated food delivery time.",
 };
 
-const themeInitScript = `
-(() => {
-  let saved;
-  try {
-    saved = window.localStorage.getItem("smart-delivery-theme");
-  } catch {}
-  document.documentElement.dataset.theme = saved === "dark" ? "dark" : "light";
-})();
-`;
-
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={geist.variable} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
+    <html lang="en" className={geist.variable}>
       <body>
         <DeliveryDraftProvider>
           <div className="page-shell">

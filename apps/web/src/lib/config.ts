@@ -27,8 +27,6 @@ export const config = {
   apiBaseUrl: withoutTrailingSlash(process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || DEFAULT_API_BASE_URL),
   mapStyleLightUrl:
     process.env.NEXT_PUBLIC_MAP_STYLE_LIGHT_URL?.trim() || "https://tiles.openfreemap.org/styles/positron",
-  mapStyleDarkUrl:
-    process.env.NEXT_PUBLIC_MAP_STYLE_DARK_URL?.trim() || "https://tiles.openfreemap.org/styles/dark",
   geocodingUrl: withoutTrailingSlash(
     process.env.NEXT_PUBLIC_GEOCODING_URL?.trim() || "https://photon.komoot.io",
   ),

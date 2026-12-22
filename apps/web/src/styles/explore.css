@@ -62,9 +62,9 @@
 
 .scenario-tab-active,
 .scenario-tab-active:hover {
-  border-color: var(--color-inverse);
-  background: var(--color-inverse);
-  color: var(--color-on-inverse);
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-weight: var(--weight-medium);
 }
 

@@ -402,8 +402,8 @@
 }
 
 .segment input:checked + span {
-  background: var(--color-inverse);
-  color: var(--color-on-inverse);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .segment input:focus-visible + span {
@@ -620,8 +620,9 @@
   margin-bottom: var(--space-8);
   padding: var(--space-8);
   border-radius: var(--radius-lg);
-  background: var(--color-inverse);
-  color: var(--color-on-inverse);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
   animation: rise 320ms var(--ease-out);
 }
 
@@ -736,23 +737,6 @@
   white-space: nowrap;
 }
 
-.compare-track {
-  height: 6px;
-  border-radius: 3px;
-  background: rgb(112 132 156 / 0.35);
-}
-
-.compare-fill {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--color-on-inverse);
-}
-
-.compare-fill-total {
-  background: var(--color-accent);
-}
-
 .compare-note {
   margin-top: var(--space-2);
   font-size: var(--text-sm);
@@ -800,7 +784,7 @@
 }
 
 .result-table tr[aria-current="true"] {
-  background: rgb(11 116 222 / 0.16);
+  background: var(--color-accent-soft);
 }
 
 .result-table tr[aria-current="true"] > :first-child {
@@ -836,16 +820,6 @@
   gap: var(--space-3);
   padding-top: var(--space-5);
   border-top: 1px solid rgb(112 132 156 / 0.4);
-}
-
-.result .button-on-dark {
-  border-color: rgb(112 132 156 / 0.65);
-  background: transparent;
-  color: var(--color-on-inverse);
-}
-
-.result .button-on-dark:hover {
-  background: rgb(112 132 156 / 0.25);
 }
 
 .result-saved {
@@ -1070,7 +1044,6 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: 6px var(--space-3);
-  border: 1px solid var(--color-accent);
   border-radius: var(--radius-sm);
   background: var(--color-accent-soft);
   font-size: var(--text-sm);
@@ -1176,13 +1149,16 @@
   .predict-page.test-orders-page .result {
     align-items: stretch;
     padding: 0;
+    border: 0;
     background: none;
+    box-shadow: none;
   }
 
   .test-orders-page .result-details {
     padding: var(--space-4) var(--space-6);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-    background: var(--color-inverse);
+    background: var(--color-surface);
   }
 
   .test-orders-page .result-headline {
@@ -1239,6 +1215,10 @@
 }
 
 /* One estimate, no table beside it */
+.predict-page .result-single .result-time {
+  color: var(--color-accent-text);
+}
+
 .predict-page .result-single {
   grid-template-columns: minmax(0, 1fr);
 }

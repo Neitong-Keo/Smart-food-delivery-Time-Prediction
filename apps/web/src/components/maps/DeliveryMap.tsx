@@ -5,7 +5,6 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 
 import { SchematicMap } from "@/components/maps/SchematicMap";
-import { useDocumentTheme } from "@/hooks/use-document-theme";
 import type { MapEngineState } from "@/hooks/use-map-engine";
 import { createDeliveryMap, type DeliveryMapController } from "@/services/maps/map.service";
 import type { LatLng, RouteSummary } from "@/types/location";
@@ -35,7 +34,6 @@ export function DeliveryMap({
   onOutside,
 }: DeliveryMapProps) {
   const [failed, setFailed] = useState(false);
-  const theme = useDocumentTheme();
   const origin = { lat: restaurant.latitude, lng: restaurant.longitude };
 
   if (engine.status === "unavailable" || failed) {
@@ -45,9 +43,7 @@ export function DeliveryMap({
     return <div className="skeleton map-canvas" role="status" aria-label="Loading map" />;
   }
   return (
-    // A new theme rebuilds the map, so its style, pins, and route are always in step.
     <MapCanvas
-      key={theme}
       restaurant={restaurant}
       location={location}
       route={route}

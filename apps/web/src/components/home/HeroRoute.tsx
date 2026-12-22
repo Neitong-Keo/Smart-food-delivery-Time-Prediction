@@ -40,7 +40,7 @@ export function HeroRoute() {
           </g>
           <g transform="translate(520 140) rotate(4)">
             <g className="hero-map-destination">
-              <circle r="20" fill="#0b74de" stroke="#fff" strokeWidth="3" />
+              <circle r="20" fill="#0a69cc" stroke="#fff" strokeWidth="3" />
               <House x={-9} y={-9} width={18} height={18} color="#ffffff" />
             </g>
           </g>

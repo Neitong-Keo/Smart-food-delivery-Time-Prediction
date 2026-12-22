@@ -101,7 +101,7 @@ export function PredictionResult({
           {saveState === "saved" ? <Check size={16} aria-hidden /> : null}
           {saveState === "saved" ? "Saved" : "Save to history"}
         </button>
-        <button type="button" className="button button-on-dark" onClick={onNewOrder}>
+        <button type="button" className="button button-secondary" onClick={onNewOrder}>
           New order
         </button>
         <Link href="/history" className="text-link result-history-link">

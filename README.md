@@ -202,8 +202,7 @@ The defaults work for local development. Set API variables in the terminal befor
 | `CORS_ALLOW_ORIGINS` | API | `http://localhost:3600` | Comma-separated website origins |
 | `NEXT_PUBLIC_API_BASE_URL` | Website | `http://localhost:8600` | API address |
 | `NEXT_PUBLIC_PREDICTION_MODE` | Website | `api` | `mock` returns demo times without calling `/api/predict` |
-| `NEXT_PUBLIC_MAP_STYLE_LIGHT_URL` | Website | OpenFreeMap Positron | Light map style |
-| `NEXT_PUBLIC_MAP_STYLE_DARK_URL` | Website | OpenFreeMap Dark | Dark map style |
+| `NEXT_PUBLIC_MAP_STYLE_LIGHT_URL` | Website | OpenFreeMap Positron | Map style |
 | `NEXT_PUBLIC_GEOCODING_URL` | Website | `https://photon.komoot.io` | Address search |
 | `NEXT_PUBLIC_ROUTING_URL` | Website | `https://router.project-osrm.org` | Road routes |
 

@@ -70,13 +70,6 @@
   background: var(--color-accent);
 }
 
-.header-controls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-
 /* Buttons */
 .button {
   display: inline-flex;
@@ -535,27 +528,6 @@ a.route-step-inner:hover {
   box-shadow: var(--shadow-sm);
 }
 
-:root[data-theme="dark"] .maplibregl-map .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-  filter: invert(1);
-}
-
-:root[data-theme="dark"] .maplibregl-map .maplibregl-ctrl-group button + button {
-  border-top-color: var(--color-border);
-}
-
-:root[data-theme="dark"] .maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-}
-
-:root[data-theme="dark"] .maplibregl-map .maplibregl-ctrl-attrib a {
-  color: var(--color-text);
-}
-
-:root[data-theme="dark"] .maplibregl-map .maplibregl-ctrl-attrib-button {
-  filter: invert(1);
-}
-
 .map-pin {
   display: grid;
   place-items: center;
@@ -577,7 +549,7 @@ a.route-step-inner:hover {
 }
 
 .map-pin-delivery {
-  background: #0b74de;
+  background: #0a69cc;
   color: #ffffff;
 }
 

@@ -37,14 +37,6 @@ export const ONBOARDING_STEPS: TourStep[] = [
     targetId: "route-preview-card",
     highlightSummary: "Change the controls in the sample route explorer to try your own combinations.",
   },
-  {
-    id: "theme-and-keys",
-    title: "Choose your theme",
-    description:
-      "Use the theme button in the header to switch between light and dark mode.",
-    targetId: "theme-toggle-control",
-    highlightSummary: "Select Finish to close the tour and try the sample route.",
-  },
 ];
 
 export function createInitialTourState(): TourState {

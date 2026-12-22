@@ -295,7 +295,7 @@
 }
 
 /* Charts drawn by the report-figures notebook: white PNGs, so keep a light
-   backing and rounded corners in dark mode too. */
+   backing and rounded corners on any background. */
 .notebook-figure {
   display: block;
   width: 100%;
