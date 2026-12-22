@@ -7,6 +7,7 @@ import { DeliveryMap } from "@/components/maps/DeliveryMap";
 import { Notice } from "@/components/ui/Notice";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useMapEngine } from "@/hooks/use-map-engine";
+import { useRowMotion } from "@/hooks/use-row-motion";
 import { useOrderRoute, useTestOrderCheck, useTestOrders } from "@/hooks/use-test-orders";
 import type { CheckedPrediction, OrderFeature, TestOrder, TestOrderCheck } from "@/services/api/test-orders.service";
 import type { LatLng } from "@/types/location";
@@ -201,6 +202,7 @@ function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: bo
   const destination = point(features, "Delivery_location");
   const { route, failed } = useOrderRoute(`test-order-${order.index}`, origin, destination);
   const ranked = rankByError(check.predictions);
+  const rowRef = useRowMotion(ranked.map((prediction) => prediction.model_id));
   const inputs = features.filter((feature) => feature.model_input);
 
   return (
@@ -238,16 +240,27 @@ function OrderCheck({ check, isLoading }: { check: TestOrderCheck; isLoading: bo
             </thead>
             <tbody>
               {ranked.map((prediction, index) => (
-                <tr key={prediction.model_id} aria-current={index === 0 ? "true" : undefined}>
+                <tr
+                  key={prediction.model_id}
+                  ref={rowRef(prediction.model_id)}
+                  aria-current={index === 0 ? "true" : undefined}
+                >
                   <td className="result-rank">{index + 1}</td>
                   <th scope="row">
                     {prediction.model_name}
                     {prediction.selected && <span className="result-table-tag">Demo</span>}
                   </th>
                   <td className="is-numeric">
-                    {prediction.predicted_minutes === null ? "—" : prediction.predicted_minutes.toFixed(1)}
+                    {/* A new key per order replays the fade, so changed numbers are noticed. */}
+                    <span key={order.index} className="check-value">
+                      {prediction.predicted_minutes === null ? "—" : prediction.predicted_minutes.toFixed(1)}
+                    </span>
                   </td>
-                  <td className="is-numeric check-diff">{diff(prediction.error_minutes)}</td>
+                  <td className="is-numeric check-diff">
+                    <span key={order.index} className="check-value">
+                      {diff(prediction.error_minutes)}
+                    </span>
+                  </td>
                   <td className="is-numeric">{prediction.test_mae === null ? "—" : prediction.test_mae.toFixed(1)}</td>
                 </tr>
               ))}

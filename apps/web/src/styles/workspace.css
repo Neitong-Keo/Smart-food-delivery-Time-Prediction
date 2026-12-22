@@ -1065,6 +1065,11 @@
   opacity: 0.78;
 }
 
+.check-value {
+  display: inline-block;
+  animation: value-in 480ms var(--ease-out);
+}
+
 .check-table .check-diff {
   font-weight: var(--weight-semibold);
 }
@@ -1253,6 +1258,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .check-value,
   .predict-page .result-time {
     animation: none;
   }
