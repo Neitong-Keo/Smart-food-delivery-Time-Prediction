@@ -11,7 +11,7 @@ export default function HomePage() {
           Predict a food delivery time
         </h1>
         <p className="home-lede">
-          Pick a restaurant, drop a pin, and see when your order will arrive.
+          Pick a restaurant, choose a dish, and see when your order will arrive.
         </p>
         <div className="home-actions">
           <Link href="/restaurants" className="button button-primary button-lg">

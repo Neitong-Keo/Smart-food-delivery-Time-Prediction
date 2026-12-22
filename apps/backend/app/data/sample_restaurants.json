@@ -1,75 +1,195 @@
 [
   {
     "id": "restaurant_001",
-    "name": "Brigade Grill",
+    "name": "Brigade Dosa House",
     "address": "Residency Road, Ashok Nagar, Bengaluru, India",
     "latitude": 12.972532,
     "longitude": 77.608179,
-    "cuisine": "Grill",
+    "cuisine": "South Indian",
     "rating": 4.7,
-    "image_url": "/images/restaurants/beef-lok-lak.jpg",
+    "image_url": "/images/dishes/masala-dosa.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "masala-dosa",
+        "name": "Masala dosa",
+        "description": "Crisp rice crepe with potato filling and chutneys",
+        "image_url": "/images/dishes/masala-dosa.jpg"
+      },
+      {
+        "id": "idli-sambar",
+        "name": "Idli sambar",
+        "description": "Steamed rice cakes with lentil stew",
+        "image_url": "/images/dishes/idli-sambar.jpg"
+      },
+      {
+        "id": "medu-vada",
+        "name": "Medu vada",
+        "description": "Crisp lentil doughnuts with coconut chutney",
+        "image_url": "/images/dishes/medu-vada.jpg"
+      }
+    ]
   },
   {
     "id": "restaurant_002",
-    "name": "Basil Kitchen",
+    "name": "Koramangala Biryani House",
     "address": "Koramangala 6th Block, Bengaluru, India",
     "latitude": 12.939496,
     "longitude": 77.625999,
-    "cuisine": "Thai",
+    "cuisine": "Biryani",
     "rating": 4.5,
-    "image_url": "/images/restaurants/basil-chicken.jpg",
+    "image_url": "/images/dishes/chicken-biryani.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "chicken-biryani",
+        "name": "Hyderabadi chicken biryani",
+        "description": "Spiced basmati rice with chicken",
+        "image_url": "/images/dishes/chicken-biryani.jpg"
+      },
+      {
+        "id": "veg-biryani",
+        "name": "Vegetable biryani",
+        "description": "Spiced basmati rice with vegetables",
+        "image_url": "/images/dishes/veg-biryani.jpg"
+      },
+      {
+        "id": "gulab-jamun",
+        "name": "Gulab jamun",
+        "description": "Milk dumplings in rose syrup",
+        "image_url": "/images/dishes/gulab-jamun.jpg"
+      }
+    ]
   },
   {
     "id": "restaurant_003",
-    "name": "Hinoki Ramen",
+    "name": "JP Nagar Idli Corner",
     "address": "J.P. Nagar, Bengaluru, India",
     "latitude": 12.906229,
     "longitude": 77.596791,
-    "cuisine": "Japanese",
+    "cuisine": "South Indian",
     "rating": 4.6,
-    "image_url": "/images/restaurants/ramen.jpg",
+    "image_url": "/images/dishes/idli-sambar.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "idli-sambar",
+        "name": "Idli sambar",
+        "description": "Steamed rice cakes with lentil stew",
+        "image_url": "/images/dishes/idli-sambar.jpg"
+      },
+      {
+        "id": "medu-vada",
+        "name": "Medu vada",
+        "description": "Crisp lentil doughnuts with coconut chutney",
+        "image_url": "/images/dishes/medu-vada.jpg"
+      },
+      {
+        "id": "bisi-bele-bath",
+        "name": "Bisi bele bath",
+        "description": "Karnataka rice and lentils with vegetables",
+        "image_url": "/images/dishes/bisi-bele-bath.jpg"
+      }
+    ]
   },
   {
     "id": "restaurant_004",
-    "name": "Indiranagar Sushi Bar",
+    "name": "Indiranagar Tandoor",
     "address": "100 Feet Road, Indiranagar, Bengaluru, India",
     "latitude": 12.979166,
     "longitude": 77.640709,
-    "cuisine": "Japanese",
+    "cuisine": "Tandoor",
     "rating": 4.4,
-    "image_url": "/images/restaurants/sushi.jpg",
+    "image_url": "/images/dishes/tandoori-chicken.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "tandoori-chicken",
+        "name": "Tandoori chicken",
+        "description": "Yogurt-marinated chicken from the clay oven",
+        "image_url": "/images/dishes/tandoori-chicken.jpg"
+      },
+      {
+        "id": "paneer-tikka",
+        "name": "Paneer tikka",
+        "description": "Grilled cottage cheese with peppers",
+        "image_url": "/images/dishes/paneer-tikka.jpg"
+      },
+      {
+        "id": "butter-chicken",
+        "name": "Butter chicken",
+        "description": "Chicken in a creamy tomato gravy",
+        "image_url": "/images/dishes/butter-chicken.jpg"
+      }
+    ]
   },
   {
     "id": "restaurant_005",
-    "name": "Soi Seven Thai",
+    "name": "Punjabi Rasoi",
     "address": "Koramangala 5th Block, Bengaluru, India",
     "latitude": 12.934179,
     "longitude": 77.615797,
-    "cuisine": "Thai",
+    "cuisine": "North Indian",
     "rating": 4.3,
-    "image_url": "/images/restaurants/pad-thai.jpg",
+    "image_url": "/images/dishes/butter-chicken.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "butter-chicken",
+        "name": "Butter chicken",
+        "description": "Chicken in a creamy tomato gravy",
+        "image_url": "/images/dishes/butter-chicken.jpg"
+      },
+      {
+        "id": "dal-makhani",
+        "name": "Dal makhani",
+        "description": "Slow-cooked black lentils with butter",
+        "image_url": "/images/dishes/dal-makhani.jpg"
+      },
+      {
+        "id": "palak-paneer",
+        "name": "Palak paneer",
+        "description": "Cottage cheese in spinach gravy",
+        "image_url": "/images/dishes/palak-paneer.jpg"
+      }
+    ]
   },
   {
     "id": "restaurant_006",
-    "name": "Binnamangala Wok Room",
+    "name": "Chaat Junction",
     "address": "Old Binnamangala, Indiranagar, Bengaluru, India",
     "latitude": 12.98041,
     "longitude": 77.640489,
-    "cuisine": "Asian noodles",
+    "cuisine": "Street food",
     "rating": 4.2,
-    "image_url": "/images/restaurants/stir-fried-noodles.jpg",
+    "image_url": "/images/dishes/pani-puri.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "pani-puri",
+        "name": "Pani puri",
+        "description": "Crisp shells with potato and spiced water",
+        "image_url": "/images/dishes/pani-puri.jpg"
+      },
+      {
+        "id": "samosa",
+        "name": "Samosa",
+        "description": "Fried pastry with a spiced filling",
+        "image_url": "/images/dishes/samosa.jpg"
+      },
+      {
+        "id": "pav-bhaji",
+        "name": "Pav bhaji",
+        "description": "Buttery vegetable mash with soft rolls",
+        "image_url": "/images/dishes/pav-bhaji.jpg"
+      }
+    ]
   },
   {
     "id": "restaurant_007",
@@ -77,82 +197,222 @@
     "address": "Vittal Mallya Road, Bengaluru, India",
     "latitude": 12.972161,
     "longitude": 77.596014,
-    "cuisine": "Indian",
+    "cuisine": "North Indian",
     "rating": 4.6,
-    "image_url": "/images/restaurants/curry.jpg",
+    "image_url": "/images/dishes/veg-thali.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "veg-thali",
+        "name": "Vegetarian thali",
+        "description": "Curries, rice, bread and yogurt on one plate",
+        "image_url": "/images/dishes/veg-thali.jpg"
+      },
+      {
+        "id": "palak-paneer",
+        "name": "Palak paneer",
+        "description": "Cottage cheese in spinach gravy",
+        "image_url": "/images/dishes/palak-paneer.jpg"
+      },
+      {
+        "id": "gulab-jamun",
+        "name": "Gulab jamun",
+        "description": "Milk dumplings in rose syrup",
+        "image_url": "/images/dishes/gulab-jamun.jpg"
+      }
+    ]
   },
   {
     "id": "restaurant_008",
-    "name": "Forno Pizza House",
+    "name": "Bombay Pav Stop",
     "address": "Kadubeesanahalli, Bengaluru, India",
     "latitude": 12.949934,
     "longitude": 77.699386,
-    "cuisine": "Italian",
+    "cuisine": "Street food",
     "rating": 4.4,
-    "image_url": "/images/restaurants/pizza.jpg",
+    "image_url": "/images/dishes/vada-pav.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "vada-pav",
+        "name": "Vada pav",
+        "description": "Potato fritter in a bread roll",
+        "image_url": "/images/dishes/vada-pav.jpg"
+      },
+      {
+        "id": "pav-bhaji",
+        "name": "Pav bhaji",
+        "description": "Buttery vegetable mash with soft rolls",
+        "image_url": "/images/dishes/pav-bhaji.jpg"
+      },
+      {
+        "id": "samosa",
+        "name": "Samosa",
+        "description": "Fried pastry with a spiced filling",
+        "image_url": "/images/dishes/samosa.jpg"
+      }
+    ]
   },
   {
     "id": "restaurant_009",
-    "name": "Double Stack Burgers",
+    "name": "Delhi Chole Point",
     "address": "Sarjapur Road, Bengaluru, India",
     "latitude": 12.913041,
     "longitude": 77.683237,
-    "cuisine": "Burgers",
+    "cuisine": "North Indian",
     "rating": 4.1,
-    "image_url": "/images/restaurants/burger.jpg",
+    "image_url": "/images/dishes/chole-bhature.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "chole-bhature",
+        "name": "Chole bhature",
+        "description": "Spiced chickpeas with fried bread",
+        "image_url": "/images/dishes/chole-bhature.jpg"
+      },
+      {
+        "id": "samosa",
+        "name": "Samosa",
+        "description": "Fried pastry with a spiced filling",
+        "image_url": "/images/dishes/samosa.jpg"
+      },
+      {
+        "id": "jalebi",
+        "name": "Jalebi",
+        "description": "Fried spirals soaked in syrup",
+        "image_url": "/images/dishes/jalebi.jpg"
+      }
+    ]
   },
   {
     "id": "restaurant_010",
-    "name": "Ember Grill House",
+    "name": "Ember Tikka House",
     "address": "Jyoti Nivas College Road, Koramangala, Bengaluru, India",
     "latitude": 12.933298,
     "longitude": 77.614293,
-    "cuisine": "Grill",
+    "cuisine": "Tandoor",
     "rating": 4.5,
-    "image_url": "/images/restaurants/grill.jpg",
+    "image_url": "/images/dishes/paneer-tikka.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "paneer-tikka",
+        "name": "Paneer tikka",
+        "description": "Grilled cottage cheese with peppers",
+        "image_url": "/images/dishes/paneer-tikka.jpg"
+      },
+      {
+        "id": "tandoori-chicken",
+        "name": "Tandoori chicken",
+        "description": "Yogurt-marinated chicken from the clay oven",
+        "image_url": "/images/dishes/tandoori-chicken.jpg"
+      },
+      {
+        "id": "dal-makhani",
+        "name": "Dal makhani",
+        "description": "Slow-cooked black lentils with butter",
+        "image_url": "/images/dishes/dal-makhani.jpg"
+      }
+    ]
   },
   {
     "id": "restaurant_011",
-    "name": "Green Bowl Pantry",
+    "name": "Green Leaf Veg Kitchen",
     "address": "Ambalipura, Bengaluru, India",
     "latitude": 12.914264,
     "longitude": 77.6784,
-    "cuisine": "Healthy",
+    "cuisine": "North Indian",
     "rating": null,
-    "image_url": "/images/restaurants/salad-bowl.jpg",
+    "image_url": "/images/dishes/palak-paneer.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "palak-paneer",
+        "name": "Palak paneer",
+        "description": "Cottage cheese in spinach gravy",
+        "image_url": "/images/dishes/palak-paneer.jpg"
+      },
+      {
+        "id": "dal-makhani",
+        "name": "Dal makhani",
+        "description": "Slow-cooked black lentils with butter",
+        "image_url": "/images/dishes/dal-makhani.jpg"
+      },
+      {
+        "id": "veg-biryani",
+        "name": "Vegetable biryani",
+        "description": "Spiced basmati rice with vegetables",
+        "image_url": "/images/dishes/veg-biryani.jpg"
+      }
+    ]
   },
   {
     "id": "restaurant_012",
-    "name": "Daybreak Coffee",
+    "name": "Namma Bisi Bele",
     "address": "New BEL Road, Bengaluru, India",
     "latitude": 13.029198,
     "longitude": 77.570997,
-    "cuisine": "Cafe",
+    "cuisine": "South Indian",
     "rating": 4.3,
-    "image_url": "/images/restaurants/coffee.jpg",
+    "image_url": "/images/dishes/bisi-bele-bath.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "bisi-bele-bath",
+        "name": "Bisi bele bath",
+        "description": "Karnataka rice and lentils with vegetables",
+        "image_url": "/images/dishes/bisi-bele-bath.jpg"
+      },
+      {
+        "id": "masala-dosa",
+        "name": "Masala dosa",
+        "description": "Crisp rice crepe with potato filling and chutneys",
+        "image_url": "/images/dishes/masala-dosa.jpg"
+      },
+      {
+        "id": "idli-sambar",
+        "name": "Idli sambar",
+        "description": "Steamed rice cakes with lentil stew",
+        "image_url": "/images/dishes/idli-sambar.jpg"
+      }
+    ]
   },
   {
     "id": "restaurant_013",
-    "name": "Sugar Ring Bakery",
+    "name": "Mithai Mahal",
     "address": "Doddanekundi, Bengaluru, India",
     "latitude": 12.975377,
     "longitude": 77.696664,
-    "cuisine": "Desserts",
+    "cuisine": "Sweets",
     "rating": null,
-    "image_url": "/images/restaurants/donuts.jpg",
+    "image_url": "/images/dishes/gulab-jamun.jpg",
     "city_type": "Metropolitan",
-    "time_zone": "Asia/Kolkata"
+    "time_zone": "Asia/Kolkata",
+    "menu": [
+      {
+        "id": "gulab-jamun",
+        "name": "Gulab jamun",
+        "description": "Milk dumplings in rose syrup",
+        "image_url": "/images/dishes/gulab-jamun.jpg"
+      },
+      {
+        "id": "jalebi",
+        "name": "Jalebi",
+        "description": "Fried spirals soaked in syrup",
+        "image_url": "/images/dishes/jalebi.jpg"
+      },
+      {
+        "id": "samosa",
+        "name": "Samosa",
+        "description": "Fried pastry with a spiced filling",
+        "image_url": "/images/dishes/samosa.jpg"
+      }
+    ]
   }
 ]

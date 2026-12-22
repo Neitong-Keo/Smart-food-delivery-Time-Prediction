@@ -1,3 +1,10 @@
+export interface Dish {
+  id: string;
+  name: string;
+  description: string;
+  image_url: string | null;
+}
+
 export interface Restaurant {
   id: string;
   name: string;
@@ -9,6 +16,7 @@ export interface Restaurant {
   image_url: string | null;
   city_type: string;
   time_zone?: string | null;
+  menu: Dish[];
 }
 
 export interface RestaurantListResponse {

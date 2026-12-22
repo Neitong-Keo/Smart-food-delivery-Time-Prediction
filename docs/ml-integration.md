@@ -214,7 +214,7 @@ docker run -t -i -p 5000:5000 -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backen
 
 - **Some rows have no usable road route.** In the Kaggle preview, 5 of 47 valid rows were more than 500 m from a road. Report how many rows the enrichment step kept.
 - **Kaggle's delivery points look generated or shifted.** In 41,513 of 41,944 rows with usable coordinate pairs, the delivery point was offset by nearly the same positive amount in latitude and longitude. OSRM measures a mapped route between those points. The source does not establish how the locations or delivery times were recorded.
-- **The sample catalog uses Bengaluru restaurant coordinates from Zomato rows with usable routes.** Restaurant names, cuisines, and ratings are examples. Validation metrics cover the dataset's held-out orders across Indian cities.
+- **The sample catalog uses Bengaluru restaurant coordinates from Zomato rows with usable routes.** Restaurant names, cuisines, ratings, and menus are examples. Validation metrics cover the dataset's held-out orders across Indian cities.
 
 ## Changing the features
 

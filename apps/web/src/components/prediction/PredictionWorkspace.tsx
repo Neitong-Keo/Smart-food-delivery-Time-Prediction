@@ -1,19 +1,24 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { MapPin } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { RouteSteps } from "@/components/flow/RouteSteps";
 import { WorkspaceSkeleton } from "@/components/flow/WorkspaceSkeleton";
 import { DeliveryMap } from "@/components/maps/DeliveryMap";
+import { ManualLocation } from "@/components/maps/ManualLocation";
+import { MapStatusNotice } from "@/components/maps/MapStatusNotice";
+import { PlaceSearch } from "@/components/maps/PlaceSearch";
 import { OrderTimePicker } from "@/components/prediction/OrderTimePicker";
 import { PredictionIssues } from "@/components/prediction/PredictionIssues";
 import { PredictionResult, type SaveState } from "@/components/prediction/PredictionResult";
 import { DEFAULT_RIDER, RiderControls } from "@/components/prediction/RiderControls";
+import { RestaurantImage } from "@/components/restaurants/RestaurantImage";
 import { Notice } from "@/components/ui/Notice";
 import { useDeliveryDraft, type DeliveryDraft } from "@/hooks/use-delivery-draft";
+import { useDeliveryLocation } from "@/hooks/use-delivery-location";
 import { useDeliveryRoute } from "@/hooks/use-delivery-route";
 import { shownResult, useLivePrediction } from "@/hooks/use-live-prediction";
 import { useMapEngine } from "@/hooks/use-map-engine";
@@ -22,6 +27,7 @@ import { useRestaurant } from "@/hooks/use-restaurants";
 import { formatKm, toLocalIsoString } from "@/lib/format";
 import { buildPredictionRequest } from "@/lib/prediction-request";
 import { historyRepository } from "@/services/history/history.repository";
+import type { LatLng } from "@/types/location";
 import type { AssignedRider } from "@/types/prediction";
 
 type OrderDetails = Partial<Pick<DeliveryDraft, "isFestival" | "orderPlacedAt">>;
@@ -47,6 +53,12 @@ export function PredictionWorkspace() {
   const { restaurant, status, error, retry } = useRestaurant(isHydrated ? draft.restaurantId : null);
   const engine = useMapEngine();
   const { location } = draft;
+  const delivery = useDeliveryLocation();
+  const { pickPoint, reportOutside } = delivery;
+  const handleMapPick = useCallback(
+    (point: LatLng, source: "map" | "drag") => void pickPoint(point, source),
+    [pickPoint],
+  );
   const { route, status: routeStatus, warning, retry: retryRoute } = useDeliveryRoute(restaurant, location);
   const [rider, setRider] = useState<AssignedRider>(DEFAULT_RIDER);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -54,7 +66,7 @@ export function PredictionWorkspace() {
   const routeReady = routeStatus === "ready" && route !== null;
 
   const preview = usePredictionPreview(
-    restaurant && location && routeReady
+    restaurant && routeReady
       ? { restaurant, location, route, isFestival: draft.isFestival, orderPlacedAt: draft.orderPlacedAt }
       : null,
   );
@@ -63,7 +75,7 @@ export function PredictionWorkspace() {
 
   const request = useMemo(
     () =>
-      restaurant && location && route && routeReady && !isBlocked
+      restaurant && route && routeReady && !isBlocked
         ? buildPredictionRequest({ restaurant, location, route, isFestival: draft.isFestival }, placedAt)
         : null,
     [restaurant, location, route, routeReady, isBlocked, draft.isFestival, placedAt],
@@ -83,24 +95,27 @@ export function PredictionWorkspace() {
     );
   }
 
-  if (!draft.restaurantId || !location) {
+  const dish = restaurant?.menu.find((item) => item.id === draft.dishId);
+  const menuHref = `/restaurants/${encodeURIComponent(draft.restaurantId ?? "")}`;
+
+  if (!draft.restaurantId || (restaurant && !dish)) {
     const needsRestaurant = !draft.restaurantId;
     return (
       <div className="container page">
         <RouteSteps current="prediction" />
         <div className="empty-state">
           <h1 className="page-heading">
-            {needsRestaurant ? "Choose a restaurant first" : "Set a delivery location first"}
+            {needsRestaurant ? "Choose a restaurant first" : "Choose a dish first"}
           </h1>
-          <Link href={needsRestaurant ? "/restaurants" : "/delivery"} className="button button-primary">
-            {needsRestaurant ? "Browse restaurants" : "Set delivery location"}
+          <Link href={needsRestaurant ? "/restaurants" : menuHref} className="button button-primary">
+            {needsRestaurant ? "Browse restaurants" : "See the menu"}
           </Link>
         </div>
       </div>
     );
   }
 
-  if (!restaurant) {
+  if (!restaurant || !dish) {
     return (
       <div className="container page">
         <RouteSteps current="prediction" />
@@ -121,7 +136,6 @@ export function PredictionWorkspace() {
 
   const updateOrder = (details: OrderDetails) => setOrderDetails(details);
   const result = shownResult(active);
-  const city = typeof preview?.model_input.City === "string" ? preview.model_input.City : null;
 
   const save = async () => {
     if (!result || !route) return;
@@ -130,7 +144,8 @@ export function PredictionWorkspace() {
       await historyRepository.add({
         restaurantId: restaurant.id,
         restaurantName: restaurant.name,
-        restaurantImageUrl: restaurant.image_url,
+        restaurantImageUrl: dish.image_url,
+        dishName: dish.name,
         destination: location.address,
         distanceKm: route.distanceKm,
         mapsDurationMinutes: route.durationMinutes,
@@ -156,18 +171,45 @@ export function PredictionWorkspace() {
       <div className="predict-layout">
         <div className="predict-config">
           <section className="config-card" aria-label="Order">
-            <div className="trip-line">
-              <span className="trip-line-name">{restaurant.name}</span>
-              <ArrowRight size={14} aria-hidden />
-              <span className="trip-line-name">{location.address}</span>
-            </div>
-            <p className="trip-line-meta">
-              {route && routeReady ? `${formatKm(route.distanceKm)} by road` : "Finding the road route"}
-              {city ? ` · ${city}` : ""} ·{" "}
-              <Link href="/delivery" className="text-link">
+            <div className="origin-row">
+              <RestaurantImage src={dish.image_url} alt="" className="origin-photo" size={56} />
+              <div className="origin-copy">
+                <p className="origin-name">{dish.name}</p>
+                <p className="origin-address">from {restaurant.name}</p>
+              </div>
+              <Link href={menuHref} className="text-link">
                 Change
               </Link>
-            </p>
+            </div>
+
+            <div className="destination">
+              <MapPin size={18} aria-hidden />
+              <div>
+                <p className="destination-label">
+                  {delivery.isResolving ? "Finding the address" : "Delivering to"}
+                </p>
+                <p className="destination-address">{location.address}</p>
+                <p className="destination-label">
+                  {route && routeReady
+                    ? `${formatKm(route.distanceKm)} by road`
+                    : routeStatus === "error"
+                      ? "No road route"
+                      : "Finding the road route"}
+                </p>
+              </div>
+            </div>
+
+            <PlaceSearch
+              near={{ lat: restaurant.latitude, lng: restaurant.longitude }}
+              onSelect={delivery.pickResolved}
+              onError={delivery.setError}
+            />
+            {engine.status === "ready" && (
+              <p className="map-hint">Or click the map or drag the pin to change the address.</p>
+            )}
+            <MapStatusNotice engine={engine} />
+            {engine.status === "unavailable" && <ManualLocation onPick={pickPoint} />}
+            {delivery.error && <Notice tone="warning">{delivery.error}</Notice>}
 
             {warning && (
               <Notice
@@ -181,32 +223,41 @@ export function PredictionWorkspace() {
                 {warning}
               </Notice>
             )}
-
-            <OrderTimePicker
-              value={draft.orderPlacedAt}
-              timeZone={restaurant.time_zone}
-              onChange={(orderPlacedAt) => updateOrder({ orderPlacedAt })}
-            />
-
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={draft.isFestival}
-                onChange={(event) => updateOrder({ isFestival: event.target.checked })}
-              />
-              During a festival
-            </label>
           </section>
 
-          <RiderControls rider={rider} onChange={setRider} />
+          <details className="conditions">
+            <summary>
+              Trip conditions
+              <span className="conditions-now">
+                {rider.weather}, {rider.traffic} traffic, {rider.extra_deliveries} other{" "}
+                {rider.extra_deliveries === 1 ? "order" : "orders"} on the trip
+              </span>
+            </summary>
+            <section className="config-card" aria-label="Order time">
+              <OrderTimePicker
+                value={draft.orderPlacedAt}
+                timeZone={restaurant.time_zone}
+                onChange={(orderPlacedAt) => updateOrder({ orderPlacedAt })}
+              />
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={draft.isFestival}
+                  onChange={(event) => updateOrder({ isFestival: event.target.checked })}
+                />
+                During a festival
+              </label>
+            </section>
+            <RiderControls rider={rider} onChange={setRider} />
+          </details>
+
+          <p className="map-hint">
+            The dish doesn&apos;t change the estimate. In the data, snacks, meals, drinks and buffets
+            all took about the same time.
+          </p>
 
           {/* Range warnings appear with the result; only a refusal belongs here. */}
           {preview && <PredictionIssues issues={preview.issues.filter((issue) => issue.severity === "blocked")} />}
-          {isBlocked && (
-            <Link href="/delivery" className="button button-primary button-block">
-              Change delivery location
-            </Link>
-          )}
         </div>
 
         <div className="predict-output">
@@ -223,7 +274,15 @@ export function PredictionWorkspace() {
             />
           )}
           <div className="predict-map">
-            <DeliveryMap engine={engine} restaurant={restaurant} location={location} route={route} />
+            <DeliveryMap
+              engine={engine}
+              restaurant={restaurant}
+              location={location}
+              route={route}
+              interactive
+              onPick={handleMapPick}
+              onOutside={reportOutside}
+            />
           </div>
         </div>
       </div>

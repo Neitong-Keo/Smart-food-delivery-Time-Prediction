@@ -9,7 +9,7 @@ import type {
   PredictionRequest,
   PredictionResponse,
 } from "@/types/prediction";
-import type { Restaurant, RestaurantListResponse } from "@/types/restaurant";
+import type { Dish, Restaurant, RestaurantListResponse } from "@/types/restaurant";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -20,6 +20,13 @@ const isNonEmptyString = (value: unknown): value is string =>
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 const isNullableString = (value: unknown) => value === null || typeof value === "string";
+
+const isDish = (value: unknown): value is Dish =>
+  isRecord(value) &&
+  isNonEmptyString(value.id) &&
+  isNonEmptyString(value.name) &&
+  isNonEmptyString(value.description) &&
+  isNullableString(value.image_url);
 
 export function parseRestaurant(value: unknown): Restaurant {
   if (
@@ -33,7 +40,9 @@ export function parseRestaurant(value: unknown): Restaurant {
     !isNullableString(value.cuisine) ||
     !(value.rating === null || isFiniteNumber(value.rating)) ||
     !isNullableString(value.image_url) ||
-    !(value.time_zone === undefined || isNullableString(value.time_zone))
+    !(value.time_zone === undefined || isNullableString(value.time_zone)) ||
+    !Array.isArray(value.menu) ||
+    !value.menu.every(isDish)
   ) {
     throw new Error("Invalid restaurant record.");
   }

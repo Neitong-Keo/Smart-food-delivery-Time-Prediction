@@ -49,10 +49,10 @@ export function HeroRoute() {
 
       <div className="hero-ticket">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/restaurants/beef-lok-lak.jpg" alt="" width={72} height={72} />
+        <img src="/images/dishes/masala-dosa.jpg" alt="" width={72} height={72} />
         <div className="hero-ticket-copy">
           <p className="hero-ticket-label">Example order</p>
-          <p className="hero-ticket-name">Brigade Grill</p>
+          <p className="hero-ticket-name">Brigade Dosa House</p>
           <p className="hero-ticket-meta">4.7 km by road</p>
         </div>
         <p className="hero-ticket-time">

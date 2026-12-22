@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { BrandMark } from "@/components/layout/BrandMark";
 
-const DEMO_PATHS = ["/restaurants", "/delivery", "/predict", "/history"];
+const DEMO_PATHS = ["/restaurants", "/predict", "/history"];
 
 const NAV_ITEMS = [
   {

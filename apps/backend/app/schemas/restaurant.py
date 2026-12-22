@@ -9,6 +9,15 @@ from pydantic import BaseModel, Field, field_validator
 CityType = Literal["Metropolitan", "Urban", "Semi-Urban"]
 
 
+class Dish(BaseModel):
+    """One menu item. The model doesn't use it: order type had no effect on delivery time."""
+
+    id: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    description: str = Field(min_length=1)
+    image_url: str | None = None
+
+
 class Restaurant(BaseModel):
     """A restaurant and the stored coordinates used as the delivery origin."""
 
@@ -22,6 +31,7 @@ class Restaurant(BaseModel):
     image_url: str | None = None
     city_type: CityType
     time_zone: str | None = None
+    menu: list[Dish] = Field(min_length=1)
 
     @field_validator("time_zone")
     @classmethod

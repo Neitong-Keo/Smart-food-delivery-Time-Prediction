@@ -154,33 +154,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Route figures */
-.route-figures {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.route-figure dt {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-.route-figure dd {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.015em;
-}
-
-.route-figure dd.route-figure-empty {
-  color: var(--color-text-subtle);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  letter-spacing: 0;
-  line-height: 1.9;
-}
-
 /* Fallback location controls */
 .manual-location {
   display: flex;
@@ -505,29 +478,28 @@
   gap: var(--space-3);
 }
 
-.trip-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
+.conditions > summary {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   font-weight: var(--weight-semibold);
+  cursor: pointer;
 }
 
-.trip-line svg {
-  flex: none;
-  color: var(--color-accent);
-}
-
-.trip-line-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.trip-line-meta {
-  margin-top: calc(var(--space-3) * -1);
+.conditions-now {
+  display: block;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+.conditions-now::first-letter {
+  text-transform: uppercase;
+}
+
+.conditions > .config-card {
+  margin-top: var(--space-3);
 }
 
 .check-row {
@@ -1346,6 +1318,7 @@
   font-weight: var(--weight-semibold);
 }
 
+.history-restaurant .restaurant-photo-empty,
 .history-restaurant img {
   flex-shrink: 0;
   width: 2.75rem;

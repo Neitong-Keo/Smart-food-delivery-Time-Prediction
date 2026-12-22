@@ -1,4 +1,12 @@
-import type { LatLng } from "@/types/location";
+import type { DeliveryLocation, LatLng } from "@/types/location";
+
+/** Where an order goes until the user moves the pin: a real Bengaluru drop-off from the dataset. */
+export const DEFAULT_DELIVERY: DeliveryLocation = {
+  lat: 12.992532,
+  lng: 77.628179,
+  address: "Ramakrishna Road, Cox Town, Bengaluru",
+  source: "preset",
+};
 
 /** Sample drop-off areas offered only when the map cannot load. */
 export const DEMO_DELIVERY_AREAS: ReadonlyArray<LatLng & { id: string; name: string }> = [

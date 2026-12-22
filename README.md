@@ -2,7 +2,7 @@
 
 A food delivery web app that estimates how long an order will take, in three parts:
 
-- **Demo**: choose a Bengaluru restaurant, drop a pin on the map, pick when the order is placed, set the assigned rider, and get one estimated delivery time.
+- **Demo**: choose a Bengaluru restaurant, pick one of its three Indian dishes, and get one estimated delivery time. The address, order time and trip conditions start with defaults you can change.
 - **Test orders**: browse every order in the test set and see how close each of the five models comes to its actual delivery time.
 - **Technical**: a report that walks through the [Zomato delivery dataset](https://www.kaggle.com/datasets/saurabhbadole/zomato-delivery-operations-analytics-dataset), the exploratory analysis, outliers and cleaning, the data split, training and evaluation.
 
@@ -67,9 +67,9 @@ npm.cmd run dev
 Open [http://localhost:3600](http://localhost:3600), then:
 
 1. Select **Start demo** and choose a restaurant.
-2. Search for an address or click the map. Drag the pin to adjust it. The map stays inside the Bengaluru delivery area from the dataset.
-3. Select **Confirm delivery location**.
-4. Choose the order time (now, or a day and time in the restaurant's time zone), and under **Assigned rider** set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. The estimate appears as soon as the route is ready and updates whenever a setting changes. It comes from the selected model, XGBoost.
+2. Choose one of its three dishes, then select **Predict delivery time**. The dish doesn't change the estimate, because order type had no effect on delivery time in the data.
+3. The estimate uses a sample Bengaluru address. To change it, search for an address, click the map or drag the pin. The map stays inside the Bengaluru delivery area from the dataset.
+4. Open **Trip conditions** to choose the order time (now, or a day and time in the restaurant's time zone), and under **Assigned rider** set the rider's rating, the other orders on the trip, vehicle condition, weather and traffic. The estimate appears as soon as the route is ready and updates whenever a setting changes. It comes from the selected model, XGBoost.
 5. Open **Test orders** to check the models against real results. It lists all 5,463 orders in the test set, which no model was trained or tuned on. Click one to see its map and road distance, the input data given to the models, and the five models ranked by how close their live predictions are to the actual time. **Overall ranking** ranks the models over the whole test set.
 6. Open **Technical** for the report, or **Prediction history** in the footer for past predictions.
 
@@ -214,7 +214,7 @@ The map services are free, need no accounts, and are shared public servers with 
 | --- | --- |
 | [GET /api/health](http://localhost:8600/api/health) | Service health |
 | [GET /api/restaurants](http://localhost:8600/api/restaurants) | List restaurants, with optional `search` and `cuisine` filters |
-| [GET /api/restaurants/{id}](http://localhost:8600/api/restaurants/restaurant_001) | One restaurant and its coordinates |
+| [GET /api/restaurants/{id}](http://localhost:8600/api/restaurants/restaurant_001) | One restaurant, its coordinates and its menu |
 | POST /api/predict/preview | The exact model inputs and any range warnings |
 | POST /api/predict | Predict a delivery time. Add `model_id` to choose a model |
 | POST /api/predict/compare | Every model's prediction for one order |
@@ -226,7 +226,7 @@ The map services are free, need no accounts, and are shared public servers with 
 | [GET /api/model](http://localhost:8600/api/model) | Active predictor, input columns, limits, and metrics |
 | [GET /docs](http://localhost:8600/docs) | Interactive API documentation |
 
-The [sample restaurants](apps/backend/app/data/sample_restaurants.json) use Bengaluru coordinates from the Zomato dataset with fictional names and ratings. To use a database, implement `RestaurantRepository` in [`restaurants.py`](apps/backend/app/repositories/restaurants.py). History is stored in the browser behind [`PredictionHistoryRepository`](apps/web/src/services/history/history.repository.ts).
+The [sample restaurants](apps/backend/app/data/sample_restaurants.json) use Bengaluru coordinates from the Zomato dataset with fictional names, ratings and menus. To use a database, implement `RestaurantRepository` in [`restaurants.py`](apps/backend/app/repositories/restaurants.py). History is stored in the browser behind [`PredictionHistoryRepository`](apps/web/src/services/history/history.repository.ts).
 
 ## Run with Docker Compose
 
@@ -276,13 +276,13 @@ Tests that need the real dataset are skipped until the Parquet files exist. Once
 
 | Path | Contents |
 | --- | --- |
-| [`apps/web/`](apps/web/) | Next.js app: the demo (restaurants, delivery map, prediction, history, route explorer) and the technical report |
+| [`apps/web/`](apps/web/) | Next.js app: the demo (restaurants, dishes, prediction with a delivery map, history, route explorer) and the technical report |
 | [`apps/web/public/report/`](apps/web/public/report/) | Report data exported by `ml.scripts.export_report`, and the chart images drawn by the report figures notebook in `figures/` |
 | [`apps/backend/app/`](apps/backend/app/) | FastAPI application, restaurant repository, and prediction services |
 | [`apps/backend/ml/`](apps/backend/ml/) | Dataset configuration, cleaning, road routes, notebooks, and baseline training |
 | [`apps/backend/tests/`](apps/backend/tests/) | API, ingestion, routing, and baseline tests |
 | [`docs/ml-integration.md`](docs/ml-integration.md) | How to train and connect the model |
 | [`docs/architecture.md`](docs/architecture.md) | Project overview, architecture, and status |
-| [`docs/image-credits.md`](docs/image-credits.md) | Sources for the restaurant photos |
+| [`docs/image-credits.md`](docs/image-credits.md) | Sources for the dish photos |
 | [`infra/README.md`](infra/README.md) | Container setup |
 | [`report/`](report/) | The ML course report: Typst source, build scripts, and the finished `ML_Report.pdf` |

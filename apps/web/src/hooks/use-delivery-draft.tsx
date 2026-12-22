@@ -10,13 +10,15 @@ import {
   type ReactNode,
 } from "react";
 
+import { DEFAULT_DELIVERY } from "@/lib/demo-locations";
 import { isValidLatLng } from "@/lib/geo";
 import { isZonedIsoString } from "@/lib/order-time";
 import type { DeliveryLocation, RouteSummary } from "@/types/location";
 
 export interface DeliveryDraft {
   restaurantId: string | null;
-  location: DeliveryLocation | null;
+  dishId: string | null;
+  location: DeliveryLocation;
   route: RouteSummary | null;
   isFestival: boolean;
   /** Chosen order time in the restaurant's local time, with its UTC offset. Null means "now". */
@@ -26,7 +28,8 @@ export interface DeliveryDraft {
 interface DeliveryDraftContextValue {
   draft: DeliveryDraft;
   isHydrated: boolean;
-  selectRestaurant: (id: string) => void;
+  /** Choosing a dish also chooses its restaurant. */
+  selectDish: (restaurantId: string, dishId: string) => void;
   setLocation: (location: DeliveryLocation) => void;
   setRoute: (route: RouteSummary | null) => void;
   setOrderDetails: (
@@ -35,10 +38,11 @@ interface DeliveryDraftContextValue {
   resetDraft: () => void;
 }
 
-const STORAGE_KEY = "smart-delivery-draft-v4";
+const STORAGE_KEY = "smart-delivery-draft-v5";
 const EMPTY_DRAFT: DeliveryDraft = {
   restaurantId: null,
-  location: null,
+  dishId: null,
+  location: DEFAULT_DELIVERY,
   route: null,
   isFestival: false,
   orderPlacedAt: null,
@@ -52,11 +56,12 @@ function readStoredDraft(): DeliveryDraft {
       | Partial<DeliveryDraft>
       | null;
     if (!stored) return EMPTY_DRAFT;
-    const location = stored.location && isValidLatLng(stored.location) ? stored.location : null;
+    const location = stored.location && isValidLatLng(stored.location) ? stored.location : DEFAULT_DELIVERY;
     return {
       restaurantId: typeof stored.restaurantId === "string" ? stored.restaurantId : null,
+      dishId: typeof stored.dishId === "string" ? stored.dishId : null,
       location,
-      route: location && stored.route?.key ? stored.route : null,
+      route: stored.route?.key ? stored.route : null,
       isFestival: stored.isFestival === true,
       orderPlacedAt:
         typeof stored.orderPlacedAt === "string" && isZonedIsoString(stored.orderPlacedAt)
@@ -86,15 +91,18 @@ export function DeliveryDraftProvider({ children }: { children: ReactNode }) {
     }
   }, [draft, isHydrated]);
 
-  const selectRestaurant = useCallback((id: string) => {
-    setDraft((current) =>
-      current.restaurantId === id ? current : { ...current, restaurantId: id, route: null },
-    );
+  const selectDish = useCallback((restaurantId: string, dishId: string) => {
+    setDraft((current) => ({
+      ...current,
+      restaurantId,
+      dishId,
+      route: current.restaurantId === restaurantId ? current.route : null,
+    }));
   }, []);
 
   const setLocation = useCallback((location: DeliveryLocation) => {
     setDraft((current) => {
-      const moved = current.location?.lat !== location.lat || current.location?.lng !== location.lng;
+      const moved = current.location.lat !== location.lat || current.location.lng !== location.lng;
       return { ...current, location, route: moved ? null : current.route };
     });
   }, []);
@@ -110,8 +118,8 @@ export function DeliveryDraftProvider({ children }: { children: ReactNode }) {
   const resetDraft = useCallback(() => setDraft(EMPTY_DRAFT), []);
 
   const value = useMemo(
-    () => ({ draft, isHydrated, selectRestaurant, setLocation, setRoute, setOrderDetails, resetDraft }),
-    [draft, isHydrated, selectRestaurant, setLocation, setRoute, setOrderDetails, resetDraft],
+    () => ({ draft, isHydrated, selectDish, setLocation, setRoute, setOrderDetails, resetDraft }),
+    [draft, isHydrated, selectDish, setLocation, setRoute, setOrderDetails, resetDraft],
   );
 
   return <DeliveryDraftContext.Provider value={value}>{children}</DeliveryDraftContext.Provider>;

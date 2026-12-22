@@ -1,4 +1,5 @@
 import { Check, Star } from "lucide-react";
+import Link from "next/link";
 
 import { RestaurantImage } from "@/components/restaurants/RestaurantImage";
 import type { Restaurant } from "@/types/restaurant";
@@ -7,16 +8,14 @@ interface RestaurantCardProps {
   restaurant: Restaurant;
   isSelected: boolean;
   eager: boolean;
-  onSelect: (id: string) => void;
 }
 
-export function RestaurantCard({ restaurant, isSelected, eager, onSelect }: RestaurantCardProps) {
+export function RestaurantCard({ restaurant, isSelected, eager }: RestaurantCardProps) {
   return (
-    <button
-      type="button"
+    <Link
+      href={`/restaurants/${encodeURIComponent(restaurant.id)}`}
       className="restaurant-card"
-      aria-pressed={isSelected}
-      onClick={() => onSelect(restaurant.id)}
+      data-selected={isSelected}
     >
       <div className="restaurant-photo">
         <RestaurantImage src={restaurant.image_url} alt="" eager={eager} />
@@ -39,6 +38,6 @@ export function RestaurantCard({ restaurant, isSelected, eager, onSelect }: Rest
         {restaurant.cuisine && <p className="restaurant-cuisine">{restaurant.cuisine}</p>}
         <p className="restaurant-address">{restaurant.address}</p>
       </div>
-    </button>
+    </Link>
   );
 }

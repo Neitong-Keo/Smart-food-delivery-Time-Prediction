@@ -106,6 +106,8 @@ export interface PredictionHistoryEntry {
   restaurantId: string;
   restaurantName: string;
   restaurantImageUrl: string | null;
+  /** Missing on entries saved before the demo had menus. */
+  dishName?: string;
   destination: string;
   distanceKm: number;
   /** Only present on entries saved before predictions required a road route. */

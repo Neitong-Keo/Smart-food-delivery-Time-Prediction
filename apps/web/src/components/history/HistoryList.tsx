@@ -58,7 +58,7 @@ export function HistoryList() {
       {!isLoading && entries.length === 0 && (
         <div className="empty-state">
           <h2>No predictions yet</h2>
-          <p>Choose a restaurant and set a location to get your first delivery time.</p>
+          <p>Choose a restaurant and a dish to get your first delivery time.</p>
           <Link href="/restaurants" className="button button-primary">
             Predict delivery time
           </Link>
@@ -84,7 +84,10 @@ export function HistoryList() {
                   <td>
                     <div className="history-restaurant">
                       <RestaurantImage src={entry.restaurantImageUrl} alt="" size={44} />
-                      {entry.restaurantName}
+                      <div>
+                        {entry.restaurantName}
+                        {entry.dishName && <span className="history-subnote">{entry.dishName}</span>}
+                      </div>
                     </div>
                   </td>
                   <td className="history-destination">{entry.destination}</td>
