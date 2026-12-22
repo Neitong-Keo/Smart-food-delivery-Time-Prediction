@@ -276,7 +276,7 @@ Tests that need the real dataset are skipped until the Parquet files exist. Once
 
 | Path | Contents |
 | --- | --- |
-| [`apps/web/`](apps/web/) | Next.js app: the demo (restaurants, dishes, prediction with a delivery map, route explorer) and the technical report |
+| [`apps/web/`](apps/web/) | Next.js app: the demo (restaurants, dishes, prediction with a delivery map) and the technical report |
 | [`apps/web/public/report/`](apps/web/public/report/) | Report data exported by `ml.scripts.export_report`, and the chart images drawn by the report figures notebook in `figures/` |
 | [`apps/backend/app/`](apps/backend/app/) | FastAPI application, restaurant repository, and prediction services |
 | [`apps/backend/ml/`](apps/backend/ml/) | Dataset configuration, cleaning, road routes, notebooks, and baseline training |

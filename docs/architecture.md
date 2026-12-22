@@ -5,7 +5,7 @@ The project estimates food delivery duration in minutes, first from what is know
 ## Application architecture
 
 - **Next.js frontend** runs on port `3600`. [Frontend source](../apps/web/src/)
-  - **Demo**: `/` (landing) → `/restaurants` → `/restaurants/{id}` (choose its snack, meal or drink) → `/predict`. The predict page shows one estimate from the selected model straight away, using a sample address and default conditions. The address, order time and assigned rider can be changed there. The dish isn't a model input. `/test-orders` lists every test order and ranks the four models' live predictions against its actual time. `/explore` (an illustrative route explorer that doesn't use the model) is linked from the footer.
+  - **Demo**: `/` (landing) → `/restaurants` → `/restaurants/{id}` (choose its snack, meal or drink) → `/predict`. The predict page shows one estimate from the selected model straight away, using a sample address and default conditions. The address, order time and assigned rider can be changed there. The dish isn't a model input. `/test-orders` lists every test order and ranks the four models' live predictions against its actual time.
   - **Technical**: `/technical` and six sections in reading order: `/data`, `/eda`, `/outliers`, `/split`, `/training` and `/evaluation`. They share a sidebar layout in [`app/technical/layout.tsx`](../apps/web/src/app/technical/layout.tsx). Tables read precomputed JSON from [`public/report/`](../apps/web/public/report/), and the charts are PNGs drawn by the [report figures notebook](../apps/backend/ml/notebooks/04_report_figures.ipynb) in `public/report/figures/`. The dataset table reads pages from the API.
   - API and map access live in `src/services/`, with state in `src/hooks/`. `src/components/charts/` holds the figure frame, its data table and the notebook image.
 - **FastAPI backend** runs on port `8600`. It exposes health, restaurants, predictions, the model list and the dataset table. Restaurants sit behind a repository. Predictions sit behind a `Predictor` interface with demo and trained-model implementations, and a `ModelRegistry` holds every model the API serves. [FastAPI application](../apps/backend/app/)
@@ -75,6 +75,5 @@ Adding rider age would lower validation MAE by 0.74 minutes. It is left out so t
 | Completed | Road distances: 37,700 orders have an OSRM route. |
 | Completed | Four models, using the order and the assigned rider, trained, compared and saved. |
 | Completed | Model serving: the API loads all saved models, checks their columns and applies the input limits. |
-| Completed | Demo app with map limits, and an order time picker. |
+| Completed | Demo app with map limits and an order time picker. |
 | Completed | Technical report pages. |
-| Open | Whether to keep `/explore`. See the handoff questions. |
