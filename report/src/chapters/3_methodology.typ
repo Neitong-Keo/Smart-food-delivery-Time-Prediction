@@ -4,7 +4,7 @@
 = METHODOLOGY <ch_methodology>
 
 This chapter explains the dataset, what we found in the data analysis, how we
-prepared the data, the model inputs, the data split, the five models and how we
+prepared the data, the model inputs, the data split, the four models and how we
 evaluated them. It ends with the tools we used. @fig_pipeline shows the whole
 workflow. The dark boxes are the steps where learning happens, and the second
 row runs from right to left.
@@ -251,7 +251,7 @@ orders are used only once, after every choice is made.
 
 == Models
 
-All five models use the same pipeline: the missing-value and encoding steps
+All four models use the same pipeline: the missing-value and encoding steps
 from @sec_missing, followed by the model. Each model is a scikit-learn pipeline
 @pedregosa2011 saved as one file, so the application runs exactly the steps
 that were trained. Every model receives the same nine inputs and returns one
@@ -292,47 +292,40 @@ understand, but each input always has the same effect. It cannot learn, for
 example, that delivery time stops rising after 17 km, or that traffic matters
 more on long routes.
 
-=== Decision Tree
+=== Neural Network
 
-A decision tree @breiman1984 works like a flowchart. It asks a series of yes or
-no questions about the order, such as "Is the traffic a jam?" or "Is the road
-distance above 10 km?". Each answer leads to the next question until the order
-reaches a final group, called a leaf. The prediction is the average delivery
-time of the training orders in that leaf.
+A neural network is built from small units called neurons, arranged in layers
+@goodfellow2016. Each neuron multiplies its inputs by weights, adds them
+together with a starting value called the bias, and passes the result through
+an activation function. Our network has two hidden layers, with 25 and 15
+neurons, and one output neuron that gives the delivery time:
 
-To build the tree, the algorithm tries every input $j$ and every threshold $t$.
-It keeps the question that splits the orders into two groups with the most
-similar delivery times inside each group:
+$ bold(h)_1 = "ReLU"(bold(W)_1 bold(x) + bold(b)_1), quad
+  bold(h)_2 = "ReLU"(bold(W)_2 bold(h)_1 + bold(b)_2), quad
+  hat(y) = bold(w)_3 dot bold(h)_2 + b_3 $
 
-$ min_(j, t) [ sum_(i in L) (y_i - overline(y)_L)^2 + sum_(i in R) (y_i - overline(y)_R)^2 ] $
+where $bold(h)_1$ and $bold(h)_2$ are the outputs of the hidden layers, and
+$bold(W)$, $bold(w)$, $bold(b)$ and $b$ are the weights and biases. The
+activation function is $"ReLU"(z) = max(0, z)$. It adds bends, so the network
+can learn curves and combinations of inputs that linear regression cannot.
+Without it, the layers together would be only one linear model.
 
-where $L$ and $R$ are the orders that answer yes and no, and $overline(y)_L$
-and $overline(y)_R$ are their mean delivery times. The algorithm then asks a
-new question inside each group. It repeats this until the tree reaches its
-maximum depth or a leaf would hold too few orders. Our tree asks at most 8
-questions in a row. A tree can learn combinations of inputs that linear
-regression cannot, but a single tree tends to memorise noise in the training
-data.
-
-=== Random Forest
-
-A random forest @breiman2001 is a group of decision trees whose predictions
-are averaged. Each tree is trained on a different random sample of the training
-orders. At each question, it can only choose from a random subset of the
-inputs. As a result, the trees differ from each other and make different
-mistakes. The forest predicts the average of all the trees:
-
-$ hat(y) = 1/B sum_(b=1)^B T_b (bold(x)) $
-
-where $B$ is the number of trees (200 in our model) and $T_b (bold(x))$ is the
-prediction of tree $b$ for the order. When many trees are averaged, their
-mistakes partly cancel out. This makes the forest more accurate and more stable
-than a single tree.
+Training repeats four steps: predict, measure the squared error, find how much
+each weight contributed to it (backpropagation @rumelhart1986), and move every
+weight a small step in the direction that lowers the error (gradient descent).
+This works best when all values have a similar size. The network therefore
+standardises its inputs and the delivery time to a mean of 0 and a standard
+deviation of 1, and converts its answer back to minutes. To avoid memorising
+the training data, it holds back a random 10% of its training orders and stops
+when the error on them no longer improves.
 
 === XGBoost
 
-XGBoost @chen2016 also uses many decision trees, but it builds them one after
-another. Each new tree learns from the mistakes of the trees before it. The
+XGBoost @chen2016 predicts with many decision trees. A decision tree asks a
+series of yes or no questions about the order, such as "Is the traffic a jam?"
+or "Is the road distance above 10 km?", until the order reaches a final group,
+called a leaf. Each leaf gives one value. XGBoost builds its trees one after
+another, and each new tree learns from the mistakes of the trees before it. The
 first prediction is a simple starting value. The first tree learns how far that
 value is from the actual delivery times. The second tree learns the error that
 is still left, and so on. Each new tree corrects a small part of the remaining
@@ -359,9 +352,8 @@ large trees and large leaf values are penalised.
 
 === Choice of Models
 
-The five models form a ladder, from the simplest possible answer to the
-strongest common method for tabular data. Each step adds one idea, so the
-comparison shows what each idea is worth on our data.
+We compare a baseline with three models from different families. Each family
+learns in a different way, so the comparison shows which way suits our data.
 
 - The median baseline is the reference point. Without it, an error of four
   minutes has no meaning, because we cannot tell whether the inputs helped at
@@ -370,42 +362,37 @@ comparison shows what each idea is worth on our data.
   much of the delivery time a straight-line relationship can explain. The data
   analysis already suggested it would fall short, because delivery time stops
   rising after 17 km and the inputs affect each other.
-- The decision tree can learn thresholds and combinations of inputs, such as a
-  long route in a traffic jam. A person can read its questions. It is also the
-  building block of the two ensemble models.
-- The random forest averages many trees to fix the main weakness of a single
-  tree, which is memorising noise.
+- The neural network can learn curves and combinations of inputs, such as a
+  long route in a traffic jam. Neural networks are best known for images, sound
+  and text, and on tabular data tree ensembles often perform as well or better
+  @grinsztajn2022. We include a small one to test this on our own data.
 - XGBoost builds trees that correct each other. Gradient-boosted trees are a
   standard choice for tabular data like ours, and XGBoost had the lowest
-  validation error of the five in our tuning.
+  validation error of the four in our tuning.
 
-The ladder worked as expected. On the test orders, the error fell at every
-step, from 7.30 minutes for the baseline to 4.98, 4.19, 3.93 and 3.90 minutes
-(@tab_results). We selected XGBoost because it had the lowest validation error.
-This choice was made on the validation orders, so the test orders played no
-part in it. The application still serves all five models and ranks them for
-each order, as @sec_ranking explains.
+On the test orders, the error fell from 7.30 minutes for the baseline to 4.98
+for linear regression and 3.90 for both the neural network and XGBoost
+(@tab_results). Learning curves and combinations therefore lowers the error by
+about one more minute, and two very different methods reach the same accuracy.
+We selected XGBoost because it had the lowest validation error. This choice was
+made on the validation orders, so the test orders played no part in it. The
+application still serves all four models and ranks them for each order, as
+@sec_ranking explains.
 
-The course also covered logistic regression, support vector machines, neural
-networks and K-Means clustering. We considered each one but did not train them,
-for the reasons below. These reasons come from what each method is designed for
-and from its known limits. We did not measure them on this dataset.
+The course also covered logistic regression, support vector machines and
+K-Means clustering. We considered each one but did not train them, for the
+reasons below. These reasons come from what each method is designed for and
+from its known limits. We did not measure them on this dataset.
 
 - Logistic regression is a classification model. It gives a probability to
   each of a fixed set of classes and picks the most likely one. Our target is a
   delivery time in minutes, which can take any value, so this is a regression
   problem. Linear regression is the version of the same idea that predicts a
-  number, and it is already one of our five models.
+  number, and it is already one of our four models.
 - Support vector machines @cortes1995 look for the boundary with the widest
   margin between groups, and a version for regression exists. They become slow
   on large datasets, especially with curved kernels, and we train on more than
-  30,000 orders. They are also sensitive to the scale of the inputs, need
-  careful tuning, and are hard to explain.
-- Neural networks learn patterns through layers of neurons and work best on
-  images, sound and text. They need a lot of data, more computing time and
-  careful tuning, and it is hard to see how they reach a prediction. On tabular
-  data of this size, tree ensembles usually perform as well or better
-  @grinsztajn2022.
+  30,000 orders. They also need careful tuning and are hard to explain.
 - K-Means is an unsupervised method. It groups similar orders into clusters
   without using the delivery time, so it cannot predict the delivery time by
   itself. Our data includes the actual delivery time of every order, so a
@@ -422,12 +409,12 @@ were not used, and the random seed was fixed at 42. The settings are:
 - Maximum depth: the largest number of questions a tree can ask in a row. A
   deeper tree can describe more detailed situations, but it can also learn
   noise.
-- Minimum orders per leaf: the smallest number of training orders a leaf can
-  hold. Larger leaves give smoother predictions, and smaller leaves give more
-  detailed ones.
-- Number of trees: how many trees a random forest averages, or how many
-  correcting trees XGBoost adds.
-- Learning rate: the share of each correction that XGBoost keeps.
+- Number of trees: how many correcting trees XGBoost adds.
+- Hidden layers: how many neurons the two hidden layers of the neural network
+  have. Wider layers can describe more detail but have more weights to learn.
+- Learning rate: the step size. For XGBoost, it is the share of each correction
+  that is kept. For the neural network, it is how far each update moves the
+  weights.
 - Positive weights: an option that forces every weight of linear regression to
   be zero or above.
 
@@ -453,58 +440,27 @@ model is better.
   caption: [Linear regression settings],
 ) <tab_tune_linear>
 
-==== Decision Tree
+==== Neural Network
 
-Depth matters much more than leaf size (@tab_tune_tree). Going from depth 3 to
-5 lowers the validation MAE from about 5.48 to 4.94 minutes, and depth 8 lowers
-it again to 4.28. A tree of depth 3 can only separate eight groups of orders.
-That is too few to describe the combinations of traffic, weather, rider and
-distance. At depth 8, leaves of 20 orders are slightly better than leaves of
-80. Smaller leaves allow more detailed groups, and 20 orders are still enough
-for a stable average.
+The learning rate matters more than the size of the network
+(@tab_tune_network). A learning rate of 0.01 gives about 4.00 minutes with both
+sizes, compared with 4.08 to 4.14 minutes at 0.001. The wider network does not
+improve the result, so 25 and 15 neurons are enough for nine inputs. The first
+two rows differ by only 0.002 minutes, which is too small to call one size
+better than the other.
 
 #figure(
   table(
-    columns: (30%, 40%, 30%),
+    columns: (40%, 30%, 30%),
     align: (left, left, right),
-    table.header([*Depth*], [*Orders per leaf*], [*Validation MAE*]),
-    [*8*], [*20*], [*4.283*],
-    [8], [80], [4.340],
-    [5], [20], [4.940],
-    [5], [80], [4.944],
-    [3], [80], [5.472],
-    [3], [20], [5.488],
+    table.header([*Hidden layers*], [*Learning rate*], [*Validation MAE*]),
+    [*25 and 15 neurons*], [*0.01*], [*4.003*],
+    [50 and 25 neurons], [0.01], [4.005],
+    [25 and 15 neurons], [0.001], [4.082],
+    [50 and 25 neurons], [0.001], [4.137],
   ),
-  caption: [Decision tree settings],
-) <tab_tune_tree>
-
-==== Random Forest
-
-Depth again decides most of the result (@tab_tune_forest). Forests of depth 16
-reach about 4.02 to 4.03 minutes, compared with 4.22 to 4.24 minutes at depth
-8. A single tree this deep would learn noise, but averaging many trees cancels
-most of it. The forest can therefore use deeper trees than the single decision
-tree. Leaves of 5 orders are slightly better than leaves of 20. The number of
-trees hardly matters, because 200 trees improve on 100 by only 0.002 minutes.
-We kept 200 trees because the rule selects the lowest error, but 100 trees
-would perform almost the same at half the cost.
-
-#figure(
-  table(
-    columns: (22%, 30%, 20%, 28%),
-    align: (left, left, left, right),
-    table.header([*Depth*], [*Orders per leaf*], [*Trees*], [*Validation MAE*]),
-    [*16*], [*5*], [*200*], [*4.022*],
-    [16], [5], [100], [4.024],
-    [16], [20], [100], [4.028],
-    [16], [20], [200], [4.029],
-    [8], [5], [100], [4.219],
-    [8], [5], [200], [4.220],
-    [8], [20], [100], [4.237],
-    [8], [20], [200], [4.238],
-  ),
-  caption: [Random forest settings],
-) <tab_tune_forest>
+  caption: [Neural network settings],
+) <tab_tune_network>
 
 ==== XGBoost
 
@@ -535,9 +491,7 @@ selected setting is depth 5, a learning rate of 0.1 and 300 trees.
   caption: [XGBoost settings],
 ) <tab_tune_xgb>
 
-Across the three tree models, depth had the largest effect. Leaf size and
-learning rate came next, and the number of trees mattered least once there were
-enough trees. After tuning, we retrained every model with its selected settings
+After tuning, we retrained every model with its selected settings
 on the training and validation orders together (30,953 orders). This lets the
 final models learn from the most recent data before they are scored on the test
 orders.
@@ -562,20 +516,20 @@ the same test orders as before (@tab_cv).
     ),
     [Median baseline], [Training median], [Same], [7.301], [7.301],
     [Linear Regression], [Unrestricted], [Same], [4.984], [4.984],
-    [Decision Tree], [Depth 8, 20 per leaf], [Same], [4.191], [4.191],
-    [Random Forest], [Depth 16, 5 per leaf, 200 trees], [Same], [3.930], [3.930],
+    [Neural Network], [25 and 15 neurons, rate 0.01], [50 and 25 neurons, rate 0.01], [3.901], [3.951],
     [XGBoost], [Depth 5, rate 0.1, 300 trees], [Depth 5, rate 0.1, 150 trees], [3.898], [3.912],
   ),
   caption: [Single split against cross-validation],
 ) <tab_cv>
 
-Cross-validation picked the same setting for four of the five models. For
-XGBoost, it chose 150 trees instead of 300. This matches the earlier finding
-that the two are almost equal at a learning rate of 0.1. That choice scored
-0.014 minutes worse on the test orders, and XGBoost remained the selected
-model. The error of the best settings changed by only about 0.07 to 0.10
-minutes from one fold to the next. This shows that the single validation week
-gave a reliable choice. Cross-validation did not improve the result and takes
+Cross-validation picked the same setting for two of the four models. For the
+neural network it chose the wider layers, and for XGBoost it chose 150 trees
+instead of 300. Both match the earlier finding that these settings are almost
+equal. The new choices scored 0.049 and 0.014 minutes worse on the test orders.
+XGBoost remained the selected model, with a mean validation MAE of 4.01 minutes
+compared with 4.08 for the neural network. From one fold to the next, the error
+of the best settings varied by about 0.07 to 0.15 minutes, and the neural
+network varied the most. Cross-validation did not improve the result and takes
 five times longer, so the training workflow keeps the single validation split.
 The check can be rerun with `python -m ml.scripts.check_cross_validation`.
 
@@ -613,8 +567,8 @@ models and backend, and TypeScript for the website.
 ==== scikit-learn
 
 #logo([scikit-learn], "scikit-learn.svg")[
-scikit-learn provides linear regression, the decision tree, the random forest
-and the median baseline @pedregosa2011. It also provides the imputers, the
+scikit-learn provides linear regression, the neural network and the median
+baseline @pedregosa2011. It also provides the imputers, the
 one-hot encoder, the pipelines, the grid search helpers and permutation
 importance. Each trained pipeline is saved with joblib, so the application
 loads the same model that was trained.
@@ -623,7 +577,7 @@ loads the same model that was trained.
 ==== XGBoost
 
 #logo([XGBoost], "xgboost.png", width: 4.2cm)[
-XGBoost is the gradient-boosted trees library behind the best of the five
+XGBoost is the gradient-boosted trees library behind the best of the four
 models @chen2016. It fits into a scikit-learn pipeline like the other models,
 so it shares their preprocessing.
 ]

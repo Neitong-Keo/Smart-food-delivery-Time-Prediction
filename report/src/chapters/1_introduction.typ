@@ -5,7 +5,7 @@ the service by whether that time is kept. This project uses supervised machine
 learning to predict the delivery time of an order in minutes. The prediction
 uses the order, its route and the rider who accepted it. We cleaned a public
 dataset of 45,584 food orders and added the road distance of each order with a
-route planner. We then compared five regression models under the same rules
+route planner. We then compared four regression models under the same rules
 and served them in a web application, where anyone can place a test order on a
 map and see the estimate of every model. This chapter presents the project, the
 problem, the goal and objectives, and the project plan.
@@ -17,7 +17,7 @@ training workflow. The website has three parts:
 
 - *Demo page:* choose a restaurant in Bengaluru, place a pin where the food
   should go, and enter the order time and the details of the rider who
-  accepted the order. Five models predict the delivery time. The page
+  accepted the order. Four models predict the delivery time. The page
   highlights the model that was most accurate on similar past orders, and a
   table lists the estimate of every model.
 - *Test orders page:* replay real orders that no model saw during training and
@@ -63,9 +63,9 @@ that serves the models.
 
 - Clean the dataset with counted rules and add the road distance of every
   order with OSRM.
-- Train and tune five models with the same inputs and the same time-based
+- Train and tune four models with the same inputs and the same time-based
   split. Score each model once on the test orders with MAE, RMSE and R².
-- Serve all five models in a web application.
+- Serve all four models in a web application.
 
 == Planning of Project
 
@@ -110,7 +110,7 @@ cell marks a period when the task was worked on.
       ..task-row([ ], [x], [ ], [ ], [ ], [ ]),
       table.cell(align: left)[EDA notebook, prepared data, model comparison],
       ..task-row([ ], [ ], [x], [ ], [ ], [ ]),
-      table.cell(align: left)[Five models, release checks, technical report pages],
+      table.cell(align: left)[Model comparison, release checks, technical report pages],
       ..task-row([ ], [ ], [ ], [x], [ ], [ ]),
       table.cell(align: left)[Rider-assigned models, ranking, test orders page],
       ..task-row([ ], [ ], [ ], [ ], [x], [ ]),
@@ -126,5 +126,5 @@ work. This covered the audit notebook, cleaning rules, exploratory analysis,
 first time-based baseline and prepared data partitions. Rith Seyhak built the
 web interface, including the restaurant list, delivery map, prediction page and
 the split between the demo and technical pages. Sao Visal added the road
-distances, trained and served the five models, built the model ranking and the
+distances, trained and served the four models, built the model ranking and the
 test orders page, and deployed the application.

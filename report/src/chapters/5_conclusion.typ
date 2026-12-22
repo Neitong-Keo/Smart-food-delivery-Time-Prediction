@@ -3,7 +3,7 @@
 We built a model that predicts how long a food order will take after a rider
 accepts it, and a web application that serves it. On the newest orders, which
 no model had seen, XGBoost reached an MAE of 3.90 minutes, compared with 7.30
-for the median baseline. The random forest was close behind at 3.93 minutes.
+for the median baseline. The neural network was almost equal, also at 3.90 minutes.
 
 == Completed Tasks
 
@@ -19,7 +19,7 @@ done.
     [*Chronological split and median baseline*], [Completed],
     [*Exploratory analysis*], [Completed],
     [*Road distances for every order with OSRM*], [Completed],
-    [*Five models trained, tuned and tested on the same split*], [Completed],
+    [*Four models trained, tuned and tested on the same split*], [Completed],
     [*Permutation importance and checks of left-out inputs*], [Completed],
     [*Web application with map, rider form and model ranking*], [Completed],
     [*Test orders page and technical report pages*], [Completed],

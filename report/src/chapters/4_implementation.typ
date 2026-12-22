@@ -4,7 +4,7 @@
 
 This chapter explains how we built the methodology into a working system. It
 first shows how the workflow scripts, backend and website fit together. It then
-explains how the application chooses which of the five models to show for an
+explains how the application chooses which of the four models to show for an
 order. Finally, it presents the results: the test scores of every model, the
 inputs the models rely on, where they make their largest errors, and how the
 predictions behave in the deployed application.
@@ -20,7 +20,7 @@ code, API and tests all read this file, so they cannot drift apart.
 The browser loads the website from the Next.js server. Next.js serves the pages
 and forwards `/api` requests to the FastAPI backend (@fig_architecture). The
 browser calls the map services directly, using OpenFreeMap for map tiles,
-Photon for address search and OSRM for routes. FastAPI loads the five saved
+Photon for address search and OSRM for routes. FastAPI loads the four saved
 pipelines when it starts and reads the test predictions used for the ranking.
 
 If OSRM cannot find a route, the application asks the user to move the pin. It
@@ -38,7 +38,7 @@ the trip changes the estimate.
       arr-right,
       node[*Next.js server*\ pages, forwards `/api`],
       arr-right,
-      node(dark: true)[*FastAPI*\ 5 pipelines, input limits, ranking],
+      node(dark: true)[*FastAPI*\ 4 pipelines, input limits, ranking],
     )
     #v(4pt)
     #grid(columns: (1fr, 16pt, 1fr, 16pt, 1fr), arr-down, [], [], [], arr-up)
@@ -60,7 +60,7 @@ the trip changes the estimate.
 The test scores show which model is best on average, but a different model may
 be best for a particular order. For example, one model may do better on short
 trips in light traffic and another in a jam. The application therefore ranks
-the five models for each order by their error on the most similar test orders.
+the four models for each order by their error on the most similar test orders.
 The distance between the current order $a$ and a test order $b$ adds up the
 differences of the inputs. Each difference is scaled so that one unit means a
 comparable change:
@@ -87,7 +87,8 @@ these orders during training or tuning.
 are in minutes. Every model beats the median baseline by a wide margin. XGBoost
 has the lowest error on both sets, with 3.98 minutes on validation and 3.90 on
 test, and an $R^2$ of 0.70. The baseline reaches 7.30 minutes and an $R^2$ of
-about 0. The random forest is only 0.03 minutes behind XGBoost. For every
+about 0. The neural network is practically tied with XGBoost: its test MAE is
+also 3.90 minutes, and its RMSE is 0.03 minutes higher. For every
 model, the test error is slightly lower than the validation error, so tuning
 did not overfit the validation set.
 
@@ -100,8 +101,7 @@ did not overfit the validation set.
     ),
     [Median baseline], [7.77], [9.71], [7.30], [9.17], [−0.01],
     [Linear Regression], [5.10], [6.40], [4.98], [6.23], [0.54],
-    [Decision Tree], [4.28], [5.54], [4.19], [5.40], [0.65],
-    [Random Forest], [4.02], [5.16], [3.93], [5.06], [0.69],
+    [Neural Network], [4.00], [5.13], [3.90], [5.01], [0.70],
     [*XGBoost*], [*3.98*], [*5.10*], [*3.90*], [*4.97*], [*0.70*],
   ),
   caption: [Validation and test scores],
@@ -112,8 +112,8 @@ did not overfit the validation set.
   caption: [MAE of each model],
 ) <fig_mae>
 
-Rider rating, traffic and weather are the most important inputs for every
-tree-based model. Road distance, vehicle condition and the number of other
+Rider rating, traffic and weather are the most important inputs for both the
+neural network and XGBoost. Road distance, vehicle condition and the number of other
 orders come next (@fig_importance). Shuffling the rating or the traffic raises
 the XGBoost error by about 1.5 minutes each. Order hour adds almost nothing
 once traffic is known. This is probably because traffic already carries most of
@@ -124,13 +124,14 @@ the time-of-day effect seen in the data analysis.
   caption: [Permutation importance],
 ) <fig_importance>
 
-The errors of the trained models are centred on zero, and most are within
+The errors of the trained models are centred close to zero, and most are within
 about six minutes. The baseline errors are spread much more widely
 (@fig_error_hist). The errors also depend on how long the delivery took
 (@fig_by_actual). Every model predicts too much time for the shortest
 deliveries and too little for the longest. For XGBoost, the overestimate is 3.6
 minutes for orders of 10 to 19 minutes, and the underestimate is 4.8 minutes
-for orders of 40 minutes or more. The models pull unusual cases towards the
+for orders of 40 minutes or more. The neural network underestimates these long
+orders slightly more, by 5.4 minutes. The models pull unusual cases towards the
 average, because the inputs do not fully explain why a delivery was unusually
 fast or slow.
 
@@ -146,28 +147,39 @@ fast or slow.
 
 === Qualitative Analysis
 
-We placed test orders in the deployed application. We started with an 8.2 km
-order on a Saturday evening. The rider rating was 4.7, the weather was sunny,
-traffic was low and there was one other order on the trip. The trained models
-agreed on 18 to 19 minutes, and XGBoost was ranked first. We then changed only
-the conditions to fog, a traffic jam and two other orders on the trip. The
-trained models now predicted 34 to 37 minutes (@fig_app_busy). For this kind of
-order, the random forest had the lowest error on similar test orders, 3.94
-minutes compared with 3.98 for XGBoost, so it was ranked first. The two best
-models are close on average, and the ranking picks the one that did better on
-orders like this one.
+We compared the models on one order under two sets of conditions. The order was
+8.2 km long, on a Saturday evening, with a rider rated 4.7. In the quiet case,
+the weather was sunny, traffic was low and there was one other order on the
+trip. We then changed only the conditions to fog, a traffic jam and two other
+orders on the trip. @tab_scenarios shows the predictions, with each model's
+average error on the 300 most similar test orders.
 
 #figure(
-  image("../media/app-predict-busy.png", width: 100%),
-  caption: [Prediction for a busy evening order],
-) <fig_app_busy>
+  table(
+    columns: (28%, 18%, 18%, 18%, 18%),
+    align: (left, right, right, right, right),
+    table.header(
+      [*Model*], [*Quiet: predicted*], [*Quiet: similar error*], [*Busy: predicted*], [*Busy: similar error*],
+    ),
+    [Median baseline], [25], [5.36], [25], [6.19],
+    [Linear Regression], [18], [5.00], [34], [5.18],
+    [Neural Network], [19], [3.57], [36], [4.05],
+    [*XGBoost*], [*18*], [*3.52*], [*35*], [*3.98*],
+  ),
+  caption: [Predictions for one order in two situations (minutes)],
+) <tab_scenarios>
+
+The three trained models agree closely and add 16 or 17 minutes for the busy
+conditions, while the baseline cannot react. XGBoost has the lowest error on
+similar orders in both cases, so it is ranked first. The neural network is less
+than 0.1 minutes behind each time.
 
 === Discussion
 
 The results show that classical machine learning models can predict food
 delivery time well, using only what an app knows when a rider accepts an order.
-The two ensemble models are within about four minutes on a typical order, which
-is almost half the error of the baseline. The models also rely on the inputs
+The neural network and XGBoost are within about four minutes on a typical order,
+which is almost half the error of the baseline. The models also rely on the inputs
 that the data analysis pointed to. However, long deliveries are underestimated
 by about five minutes. The scores also describe how well the models fit this
 dataset, not how they would perform in a real city (@sec_limitations).
