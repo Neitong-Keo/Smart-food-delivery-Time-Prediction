@@ -17,7 +17,7 @@
   #set align(center)
   #set text(fill: white)
 
-  #text(size: 14pt)[Machine Learning report on]
+  #text(size: 14pt)[Fundamentals of Machine Learning report on]
 
   #v(0.5cm)
   #text(size: 28pt, weight: "bold")[Smart Food Delivery Time Prediction]
